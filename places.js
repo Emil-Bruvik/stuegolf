@@ -1,0 +1,46 @@
+// Things people built, and rocks in the sea: walls, roads, bridges, houses. Used on the three famous courses.
+const Places = (() => {
+  const T = THREE, M = (c, o) => Scene3D.mat(c, o), box = (g, w, h, d, m, x, y, z, ry = 0) => { const e = new T.Mesh(new T.BoxGeometry(w, h, d), m); e.position.set(x, y, z); e.rotation.y = ry; g.add(e); return e; };
+  const paint = (w, h, f, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), Phys.rng(w * 3 + h)); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+  let art; const ART = () => art ??= {
+    stone: paint(256, 128, (x, r) => { x.fillStyle = '#6f6a60'; x.fillRect(0, 0, 256, 128); for (let y = 0; y < 128; y += 21) for (let i = -20 - (y % 2) * 12; i < 256;) { const w = 18 + r() * 26, v = 118 + r() * 60; x.fillStyle = `rgb(${v | 0},${v * .95 | 0},${v * .85 | 0})`; x.beginPath(); x.roundRect ? x.roundRect(i + 1.5, y + 1.5, w - 3, 18, 5) : x.rect(i + 1.5, y + 1.5, w - 3, 18); x.fill(); i += w; } }, true),
+    front: paint(256, 256, (x, r) => { x.fillStyle = '#b3a68d'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { const v = 150 + r() * 50; x.fillStyle = `rgba(${v | 0},${v * .93 | 0},${v * .8 | 0},.35)`; x.fillRect(r() * 256, r() * 256, 10 + r() * 22, 5); } for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = 14 + i * 64, Y = 12 + j * 64; x.fillStyle = '#e6e0d2'; x.fillRect(X - 3, Y - 3, 38, 48); x.fillStyle = '#2f3a44'; x.fillRect(X, Y, 32, 42); x.fillStyle = 'rgba(190,212,226,.35)'; x.fillRect(X, Y, 32, 14); x.fillStyle = '#e6e0d2'; x.fillRect(X, Y + 20, 32, 2.5); x.fillRect(X + 15, Y, 2.5, 42); } }),
+  };
+  // a house of w x d metres with n floors, a pitched roof and chimneys
+  function house(w, d, floors, wall, roofC = '#4a4d52', chimneys = 2) {
+    const g = new T.Group(), h = floors * 3.1, roof = M(roofC), side = wall.isMaterial ? wall : M(wall); box(g, w, h + 2, d, side, 0, h / 2 - 1, 0); const r = d * .36, v = [[-w / 2 - .3, h, d / 2 + .4], [w / 2 + .3, h, d / 2 + .4], [w / 2 + .3, h + r, 0], [-w / 2 - .3, h + r, 0], [-w / 2 - .3, h, -d / 2 - .4], [w / 2 + .3, h, -d / 2 - .4]], p = []; for (const i of [0, 1, 2, 0, 2, 3, 5, 4, 3, 5, 3, 2]) p.push(...v[i]); const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(p, 3)); q.computeVertexNormals(); g.add(new T.Mesh(q, roof));
+    const e = []; for (const k of [-1, 1]) e.push(...(k > 0 ? [[w / 2, h, d / 2], [w / 2, h, -d / 2], [w / 2, h + r * .97, 0]] : [[-w / 2, h, -d / 2], [-w / 2, h, d / 2], [-w / 2, h + r * .97, 0]]).flat()); const s = new T.BufferGeometry(); s.setAttribute('position', new T.Float32BufferAttribute(e, 3)); s.computeVertexNormals(); g.add(new T.Mesh(s, M('#a5987f')));
+    for (let i = 0; i < chimneys; i++) box(g, .9, 1.9, 1.3, M('#8d8069'), (i / Math.max(1, chimneys - 1) - .5) * (w - 1.4), h + r + .3, 0); return g;
+  }
+  const front = (u, v) => { const t = ART().front.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(u, v); return new T.MeshLambertMaterial({ map: t }); };
+  const MAKE = {
+    // a row of tall stone houses in the edge of town; n = how many
+    row: n => { const g = new T.Group(), R = Phys.rng(n * 7 + 3); for (let i = 0; i < n; i++) { const w = 11 + R() * 5, f = 3 + (R() * 1.9 | 0), h = house(w, 11, f, front(w / 14, f / 4), ['#454a52', '#5a5048', '#3f444a'][i % 3], 2); h.position.x = (i - (n - 1) / 2) * 14.6; if (R() < .5) { const b = box(h, 3.4, f * 3.1 - .5, 1.6, front(.25, f / 4), (R() - .5) * 4, f * 1.55, 5.9); b.name = 'bay'; } g.add(h); } return g; },
+    // a solid old clubhouse with a balcony; no particular one
+    clubhouse: () => { const g = new T.Group(), a = house(20, 13, 2, front(1.4, .5), '#474c53', 3), b = house(9, 16, 3, front(.6, .75), '#474c53', 1); b.position.set(-9, 0, 1); g.add(a, b); box(g, 12, .3, 3, M('#8f8470'), 4, 3.3, 7.6); for (const x of [-1, 3, 7, 9.6]) box(g, .25, 3.4, .25, M('#ece6d8'), x, 1.6, 8.8); box(g, 12, .1, .1, M('#ece6d8'), 4, 4.4, 9); return g; },
+    hotel: () => { const g = new T.Group(), w = M('#d8cdb4'), gl = M('#3b4854'); for (const [x, l, f] of [[-14, 26, 4], [14, 30, 5]]) { box(g, l, f * 3.3 + 2, 15, w, x, f * 1.65 - 1, 0); for (let i = 0; i < f; i++) { box(g, l + .8, .25, 16.4, M('#efe8d8'), x, i * 3.3 + 3.1, 0); for (const s of [-1, 1]) for (let k = 0; k < 6; k++) box(g, 2.6, 1.9, .2, gl, x + (k - 2.5) * l / 6.4, i * 3.3 + 1.6, s * 7.5); } box(g, l + 1, .5, 16.6, M('#55595e'), x, f * 3.3 + .3, 0); } return g; },
+    // long dark-green sheds, over whose corner one drives
+    sheds: () => { const g = new T.Group(); for (const z of [-17, 0, 17]) { const h = house(16.4, 24.6, 1, '#33483c', '#2a3330', 0); h.rotation.y = Math.PI / 2; h.position.set(0, 0, z); g.add(h); } return g; },
+    lodge: () => { const g = new T.Group(), a = house(34, 13, 2, '#e9e2d2', '#8a5b42', 3), b = house(14, 18, 2, '#e9e2d2', '#8a5b42', 1); b.position.set(18, 0, 2); g.add(a, b); for (let i = 0; i < 9; i++) box(g, 2, 2.1, .2, M('#34424e'), -14 + i * 3.4, 1.7, 6.6), box(g, 2, 1.8, .2, M('#34424e'), -14 + i * 3.4, 4.8, 6.6); return g; },
+    house: () => { const g = house(16, 11, 2, '#ddd2bd', '#7a5a48', 1); for (let i = 0; i < 4; i++) box(g, 2.2, 1.9, .2, M('#34424e'), -5.4 + i * 3.6, 1.8, 5.6), box(g, 2.2, 1.7, .2, M('#34424e'), -5.4 + i * 3.6, 4.8, 5.6); return g; },
+    // a small, old stone bridge over a burn, running along the hole
+    stonebridge: () => { const g = new T.Group(), m = new T.MeshLambertMaterial({ map: ART().stone }), n = 14, L = 8.4; for (let i = 0; i < n; i++) { const a = (i + .5) / n, y = .25 + Math.sin(a * Math.PI) * 1.05, z = (a - .5) * L, t = Math.cos(a * Math.PI) * 1.05 * Math.PI / L, slab = box(g, 2.3, .34, L / n * 1.12, m, 0, y, z); slab.rotation.x = -t; for (const k of [-1, 1]) { const p = box(g, .28, .72, L / n * 1.12, m, k * 1.12, y + .32, z); p.rotation.x = -t; if (Math.abs(a - .5) > .2) box(g, .28, y + 1.1, L / n * 1.05, m, k * 1.12, y / 2 - .6, z); } } return g; },
+  };
+  // a wall that follows the ground
+  function wall(H, [a, b, c, d, h]) {
+    const n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / 2.5)), pos = [], nor = [], uv = [], idx = [], l = Math.hypot(c - a, d - b), nx = (d - b) / l, nz = -(c - a) / l, w = .24; const P = (i, k, y) => { const t = i / n, x = a + (c - a) * t, z = b + (d - b) * t; return [x + nx * w * k, H.h(x, z) + y, -(z + nz * w * k)]; };
+    for (const [k0, y0, k1, y1, N] of [[1, -.5, 1, h, [nx, 0, -nz]], [1, h, -1, h, [0, 1, 0]], [-1, h, -1, -.5, [-nx, 0, nz]]]) for (let i = 0; i < n; i++) { const s = pos.length / 3; for (const [q, k, y] of [[i, k0, y0], [i + 1, k0, y0], [i + 1, k1, y1], [i, k1, y1]]) { pos.push(...P(q, k, y)); nor.push(...N); uv.push(q / n * l / 2.4, N[1] ? k * .2 : (y + .5) / 1.25); } idx.push(s, s + 1, s + 2, s, s + 2, s + 3); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return new T.Mesh(g, new T.MeshLambertMaterial({ map: ART().stone, side: T.DoubleSide }));
+  }
+  function put(H, W, r) {
+    for (const w of H.walls) if (!w[5]) W.add(wall(H, w));
+    if (!H.jp) for (const [kind, x, z, k = 1, turn = 0] of H.props || []) { const g = MAKE[kind](kind === 'row' ? k : undefined); if (kind !== 'row') g.scale.setScalar(k); g.rotation.y = turn; g.position.set(x, H.h(x, z) - (kind === 'stonebridge' ? -.1 : .2), -z); W.add(g); }
+    if (H.coast || H.links) { // rocks where the sea meets the land
+      const list = [], rock = (x, z, k) => list.push([x, z, k]); for (let i = 0; i < 900 && list.length < (H.coast ? 210 : 60); i++) { const x = (r() - .5) * 236, z = -40 + r() * (H.len + 130), [wet] = H.edge(x, z); if (wet > .72 && wet < .999 || wet === 1 && r() < .1 && H.edge(x * .86, z)[0] < 1) rock(x, z, (H.coast ? 1.2 : .7) + r() * (H.coast ? 3 : 1.4)); }
+      if (list.length) { const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const n = .72 + .5 * Nature.noise(p.getX(i) * 1.9 + 5, p.getY(i) * 1.9 + p.getZ(i) * 1.3); p.setXYZ(i, p.getX(i) * n, p.getY(i) * n, p.getZ(i) * n); } g.computeVertexNormals(); const m = new T.InstancedMesh(g, M('#ffffff'), list.length), o = new T.Object3D(), c = new T.Color(); list.forEach(([x, z, k], i) => { o.position.set(x, Math.max(-5.4, H.h(x, z) - .3), -z); o.rotation.set(r(), r() * 6, r()); o.scale.set(k * (.8 + r() * .6), k * (.5 + r() * .5), k * (.8 + r() * .6)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(H.coast ? '#8d8271' : '#7d7a70').multiplyScalar(.75 + r() * .4)); }); m.frustumCulled = false; W.add(m); }
+    }
+  }
+  // far out: the white island with its gannets and light, and the green hill behind the town
+  function island(rock) { const g = Nature.peak({ top: 125, rad: 210, deep: .8, pow: .42, rough: .55, seed: 21, line: 1, snow: 78 }, rock), l = new T.Mesh(new T.CylinderGeometry(4, 5, 30, 10), new T.MeshBasicMaterial({ color: '#f2efe6', fog: false })); l.position.set(-70, 74, 60); g.add(l); return g; }
+  return { put, island, house, ART };
+})();

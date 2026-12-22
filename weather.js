@@ -23,7 +23,7 @@ const Weather = (() => {
 
   function begin(change, players) { const kind = change ? draw({ clear: 3, cloudy: 2, fog: 1.4 }, {}) : 'clear'; return { kind, from: null, seen: { [kind]: 1 }, left: change ? last(players) : Infinity, change }; }
   // One shot has been played. Answers true when the weather has just changed
-  function tick(w, players) { if (!w.change || --w.left > 0) return false; w.from = w.kind; w.kind = draw(NEXT[w.kind], w.seen); w.seen[w.kind] = (w.seen[w.kind] || 0) + 1; w.left = last(players); return true; }
+  function tick(w, players) { if (!w.change || --w.left > 0) return false; w.from = w.kind; w.kind = draw(NEXT[w.kind], w.seen); if (w.mild && w.kind === 'snow') w.kind = 'fog'; w.seen[w.kind] = (w.seen[w.kind] || 0) + 1; w.left = last(players); return true; }
   function wind(w, disc) { const a = Math.random() * 6.283, v = between(KINDS[w.kind][disc ? 'dw' : 'gw']); return { x: Math.sin(a) * v, z: Math.cos(a) * v }; }
   return { KINDS, begin, tick, wind };
 })();

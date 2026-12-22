@@ -31,7 +31,7 @@ const Disc = (() => {
   const putt = (H, pos, dir, m, bank, spin, rise) => fly(H, pos, dir, puttV(m, rise), bank * .5, spin, PUTTER, puttLift(m) + rise * 3);
 
   function step(H, b, dt, wind) {
-    b.t += dt;
+    b.t += dt; const x0 = b.x, z0 = b.z;
     if (b.mode === 'air') {
       const n = b.n, k = b.k, x = b.vx - (wind ? wind.x : 0), y = b.vy, z = b.vz - (wind ? wind.z : 0), v = Math.hypot(x, y, z) || 1e-6, d = [x / v, y / v, z / v];
       const nd = n[0] * d[0] + n[1] * d[1] + n[2] * d[2], al = Phys.clamp(-Math.asin(Phys.clamp(nd, -1, 1)), -.8, .8), CL = Phys.clamp(k.cl + 2 * al, -.9, 1.1), CD = k.cd + 2.1 * (al + .05) ** 2;
@@ -40,7 +40,7 @@ const Disc = (() => {
       // the spinning disc slowly leans over: with the spin while fast, against it as it slows
       const w = b.spin * (k.turn * Phys.clamp((v - k.vt) / 6, 0, 1.4) - k.fade * Phys.clamp((k.vf - v) / 6, 0, 1.5)), f = Math.hypot(b.vx, b.vz) || 1, r = [b.vz / f, 0, -b.vx / f];
       const q = n.map((c, i) => c + r[i] * w * dt), e = Math.hypot(...q); b.n = q.map(c => c / e);
-      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (H.walls?.length) Phys.walls(H, b, x0, z0);
       const g = H.h(b.x, b.z); b.apex = Math.max(b.apex, b.y - g);
       if (H.basket) {
         const c = H.cup, o = Math.hypot(b.x - c.x, b.z - c.z), up = b.y - H.basketY;

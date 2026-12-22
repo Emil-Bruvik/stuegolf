@@ -42,15 +42,26 @@ The dotted line shows a flight that misses the trees, with the release angle to 
 - **Stuegolf fjord:** nine invented golf holes on a headland.
 - **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide for bunkers, creeks, knolls and height, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. The ponds, the rivers on 2, 6 and 7, the kinds of trees, and most of the humps, slopes and green shapes are added for fun. This is a fan-made version, not an official one.
 - **Kawasemi, Japan:** nine invented holes (par 34) by a lake below Mount Fuji: cherry blossom, a bamboo grove, raked gravel bunkers, red maples, koi ponds, tea fields and an avenue of torii gates. It is not a real course.
-- **Disc golf** has its own nine invented holes at each place.
+- **Pebble Beach, USA:** the 4th to the 10th along the cliffs, then the 17th and 18th (par 35).
+- **North Berwick, Scotland:** Point Garry (out), Sea, Trap, Pit, Perfection, Redan, Gate, Point Garry (in) and Home (par 35), with stone walls to play over and the Bass Rock out at sea.
+- **St Andrews, Scotland:** nine holes from the Old Course (par 35): Burn, Dyke, Short, High, Heathery, Long, Corner of the Dyke, Road and Tom Morris.
+- **Disc golf** has its own nine invented holes at each place. The two Scottish places share a set, mirrored.
 
-Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside, and in Japan cherry, bamboo, garden, maple, tea or shrine. It decides which kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
+The three famous courses are fan-made versions, not official ones, and have no connection with the clubs. Order, par and length follow published scorecards as far as they were found, and the well-known hazards follow written descriptions. Exact shapes, slopes, bunker positions, buildings and plants are estimated or invented.
+
+Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside, in Japan cherry, bamboo, garden, maple, tea or shrine, and by the open sea cypress or dunes. It decides which kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
 
 ### Hills and slopes
 
 Fairways climb, drop, lean to one side, run through valleys and over ridges, change width, and are sometimes broken by rough. Greens can be raised, sunken or in two levels. The panel shows how far up or down the target is.
 
 Slopes matter in golf: an uphill lie sends the ball higher and shorter, a downhill lie lower. With the ball above your feet it curves left, below them right. The suggested aim and strength allow for this, and lay up short of water that you would only just clear.
+
+Stone walls stop a low ball or disc, and it bounces back off them.
+
+## The golf cart
+
+In golf, a cart takes the players from the green to the next tee, with a map of the coming hole on its screen. Tap the picture, press Space, or tap **Skip the ride** on any phone to go straight there. While you play it waits near longer shots. **Cart rides** in the menu turns it off, and Nearest the pin has no rides.
 
 ## The bag
 
@@ -84,7 +95,7 @@ Grass, ferns, flowers, bushes, logs, stumps and rocks follow the theme of the ho
 
 ## Weather
 
-A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers. Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
+A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers (no snow at Pebble Beach). Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
 
 The dotted line shows the planned shot. With Help on *Lots*, aim and strength already allow for the wind. On *Some*, the line shows the drift but the aiming is up to you. On *None*, the wind is left out of the line. Choose **Always sunny** in the menu for a calm round.
 
@@ -97,6 +108,8 @@ Each course has its own piece, written for this game and played live by the brow
 | Stuegolf fjord | A slow waltz: harp, fiddle, flute | Gulls, songbirds, waves |
 | Voss GK | A lively halling: fiddle, guitar, mouth harp, foot stomps | Songbirds, cuckoo, sheep, bells, rivers |
 | Kawasemi, Japan | Koto, bamboo flute, drum and temple bell | Bush warbler, cicadas, wind chime, a bamboo water pipe |
+| Pebble Beach | An easy-going tune on nylon guitar, with flute | Gulls, sea lions, songbirds |
+| North Berwick and St Andrews | A slow air over a drone: harp, flute, fiddle | Skylarks, gulls, sheep |
 
 The music steps back while someone is about to swing and sounds duller in rain and fog. Birds go quiet in bad weather, and crickets come out in the evening. Shots, bounces and tree hits sound different by club, ground and tree, and each course has its own little tunes for good and bad holes.
 
@@ -114,6 +127,8 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `golfer.js` | The player's body and every swing and throw (`GOLF` and `THROW`) |
 | `nature.js` | Sky and clouds, mountains, forest, trees and the texture of grass |
 | `plants.js` | Grass, flowers and bushes, and which grow on which kind of hole (`MIX`) |
+| `places.js` | Stone walls, houses, bridges, sea rocks and the Bass Rock |
+| `cart.js` | The golf cart, its map screen, and where it drives and waits |
 | `sound.js` | The music, the instruments, and the sounds of nature and play |
 | `net.js` | Connects phones and screen |
 | `game.js` | The big screen: turns, scores, who may swing |
@@ -122,7 +137,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 
 There is no build step and no server of our own. After a change, raise `VERSION` at the bottom of `index.html`, so that browsers fetch the new files instead of their stored copies. Phones talk to the screen directly over WebRTC. The free public PeerJS service introduces them to each other, and relays the traffic if a direct connection is not possible. Names and swing speeds are kept only in the players' own browsers.
 
-To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), the shape of the ground in `SHAPES` (`physics.js`), and the forgiveness is in `swung()` (`game.js`).
+To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN`, `PEBBLE`, `BERWICK`, `ANDREWS` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), the shape of the ground in `SHAPES` (`physics.js`), and the forgiveness is in `swung()` (`game.js`).
 
 ## Run it locally
 

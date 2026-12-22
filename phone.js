@@ -50,6 +50,7 @@
     }
     if (aim) return put(`${v.who} is up`, v.late ? 'You are in from the next game.' : 'Give them some room.', false);
     if (v.ph === 'result') return put('Next', [v.own ? '' : v.who + ':', v.say && v.say.replace(/[.!]?$/, m => m || '.'), v.line].filter(Boolean).join(' '), true, !v.own);
+    if (v.ph === 'ride') return put('Skip the ride', `On the way to ${v.next || 'the next hole'}.`, true);
     if (v.ph === 'card') return put('Next hole', 'The scorecard is on the big screen.', true);
     if (v.ph === 'end') return put('Play again', v.say || '', true);
     put('In play', 'Watch the big screen.', false);

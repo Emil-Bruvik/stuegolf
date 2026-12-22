@@ -42,6 +42,26 @@ const Sound = (() => {
       },
       form: [{ s: 'A', with: ['bass'] }, { s: 'A', lead: 'koto', with: ['bass', 'rin'] }, { s: 'B', lead: 'shaku', with: ['ripple', 'pad', 'taiko'] }, { rest: 3 }, { s: 'A', lead: 'koto', second: 'shaku', with: ['bass', 'pad'] }, { s: 'B', lead: 'shaku', with: ['ripple', 'pad', 'rin'], low: 1 }, { s: 'A', lead: 'koto', with: ['bass', 'rin'] }, { rest: 5 }],
     },
+    { // Along the coast road in California: easy-going, on a nylon guitar
+      name: 'Coast Road', style: 'coast', beats: 4, spb: 60 / 94,
+      parts: {
+        A: { ch: chords('A2 E3 G#3 C#4 | F#2 E3 A3 C#4 | D3 A3 C#4 F#4 | E2 D3 G#3 B3 | A2 E3 G#3 C#4 | C#3 G#3 B3 E4 | D3 A3 C#4 F#4 | E2 D3 G#3 B3'),
+          mel: bars('r .5, C#5 .5, E5 1, G#5 1.5, F#5 .5 | E5 2, C#5 2 | r .5, D5 .5, F#5 1, A5 1.5, G#5 .5 | F#5 1.5, E5 .5, D5 1, B4 1 | C#5 1.5, E5 .5, B4 1, C#5 1 | E5 3, G#4 1 | A4 1, C#5 1, F#5 1.5, E5 .5 | B4 4') },
+        B: { ch: chords('D3 A3 C#4 F#4 | C#3 G#3 B3 E4 | B2 F#3 A3 D4 | A2 E3 G#3 C#4 | D3 A3 C#4 F#4 | C#3 G#3 B3 E4 | B2 F#3 A3 D4 | E2 D3 G#3 B3'),
+          mel: bars('A5 1.5, F#5 .5, C#5 2 | G#5 1.5, E5 .5, B4 2 | F#5 1, D5 1, A4 1, B4 1 | C#5 4 | A5 1, G#5 .5, F#5 .5, E5 2 | G#5 1, E5 1, C#5 2 | D5 1, E5 1, F#5 1, A5 1 | G#5 4') },
+      },
+      form: [{ s: 'A', with: ['pick'] }, { s: 'A', lead: 'guitar', with: ['pick', 'shake'] }, { s: 'B', lead: 'flute', with: ['pick', 'shake', 'pad'] }, { s: 'A', lead: 'guitar', second: 'flute', with: ['pick', 'shake', 'pad'] }, { rest: 3 }, { s: 'B', lead: 'guitar', with: ['pick', 'pad'] }, { s: 'A', lead: 'flute', with: ['pick', 'shake'] }, { rest: 6 }],
+    },
+    { // A slow air for the Scottish links, over a drone
+      name: 'Morning Haar', style: 'air', beats: 4, spb: 60 / 68,
+      parts: {
+        A: { ch: chords('D3 A3 D4 F#4 | D3 A3 D4 F#4 | G2 D3 G3 B3 | D3 A3 D4 F#4 | B2 F#3 B3 D4 | G2 D3 G3 B3 | A2 E3 A3 E4 | D3 A3 D4 F#4'),
+          mel: bars('A4 1, D5 1.5, E5 .5, F#5 1 | E5 1, D5 1, B4 1, A4 1 | B4 1.5, D5 .5, B4 1, A4 1 | F#4 3, A4 1 | B4 1, D5 1.5, E5 .5, F#5 1 | A5 1.5, F#5 .5, E5 1, D5 1 | E5 1.5, F#5 .5, E5 1, B4 1 | D5 4') },
+        B: { ch: chords('D3 A3 D4 F#4 | B2 F#3 B3 D4 | G2 D3 G3 B3 | A2 E3 A3 E4 | B2 F#3 B3 D4 | G2 D3 G3 B3 | A2 E3 A3 C#4 | D3 A3 D4 F#4'),
+          mel: bars('F#5 1, A5 1.5, B5 .5, A5 1 | F#5 1, E5 1, D5 1, E5 1 | F#5 1.5, E5 .5, D5 1, B4 1 | A4 3, B4 1 | D5 1, E5 1, F#5 1, A5 1 | B5 1.5, A5 .5, F#5 1, E5 1 | D5 1, B4 1, E5 1, F#5 1 | D5 4') },
+      },
+      form: [{ s: 'A', with: ['drone', 'roll'] }, { s: 'A', lead: 'flute', with: ['drone', 'roll'] }, { s: 'B', lead: 'fiddle', with: ['drone', 'roll', 'pad'] }, { s: 'A', lead: 'fiddle', second: 'harp', with: ['drone', 'pad'] }, { rest: 3 }, { s: 'B', lead: 'flute', with: ['roll', 'pad'] }, { s: 'A', lead: 'harp', with: ['drone'] }, { rest: 6 }],
+    },
   ];
 
   // ---------- instruments. ctx may also be an offline one, for testing ----------
@@ -76,6 +96,8 @@ const Sound = (() => {
       jaw(t, m, d, v, form) { const f = hz(m), e = t + .5, a = osc('sawtooth', f, t, e), g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * 3.4, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + .42); for (const [k, q, w] of [[1, 9, 1], [2.4, 11, .55]]) { const b = filt('bandpass', form * k, q), x = ctx.createGain(); b.frequency.setValueAtTime(form * k * .72, t); b.frequency.linearRampToValueAtTime(form * k, t + .09); x.gain.value = w; chain(a, b, x, g); } to(g, .2, .22); },
       stomp(t, m, d, v) { const o = osc('sine', 95, t, t + .25), g = ctx.createGain(); o.frequency.exponentialRampToValueAtTime(46, t + .1); g.gain.setValueAtTime(v * .5, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); to(g, .12); },
       taiko(t, m, d, v) { const o = osc('sine', 118, t, t + 1.3), g = ctx.createGain(), n = breath(t, .03, v * .22, 260, .6); o.frequency.exponentialRampToValueAtTime(58, t + .16); g.gain.setValueAtTime(v * .7, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g); to(g, .6); to(n, .5); },
+      shaker(t, m, d, v) { const n = breath(t, .03, v * .1, 6500, .8); to(n, .1, .3); },
+      drone(t, m, d, v) { for (const [k, w] of [[m, 1], [m + 7, .7], [m + 12, .5]]) { const e = t + d + 1.5, a = osc('sawtooth', hz(k), t, e), g = env(t, .5, v * .1 * w, d, .4, 1); a.detune.value = (k - m) * .4 - 3; chain(a, filt('lowpass', 620, .8), g); to(g, .4, (k - m) / 20 - .3); } },
       rin(t, m, d, v) { for (const [k, w, l] of [[1, 1, 5], [2.76, .42, 3], [5.4, .16, 1.6]]) { const o = osc('sine', hz(m) * k, t, t + l), g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * .22 * w, t + .008); g.gain.exponentialRampToValueAtTime(.0002, t + l); o.connect(g); to(g, .7, .3); } },
     };
     return { I, to, env, osc, filt, chain, noise, breath };
@@ -92,6 +114,12 @@ const Sound = (() => {
       if (on('stomp')) { I.stomp(t, 0, 0, .5); I.stomp(t + 3 * b, 0, 0, .3); }
       if (on('jaw')) [0, 1, 2, 3, 4, 5].forEach(k => I.jaw(t + k * b + hum(), 43, 1, (k % 3 ? .2 : .34) * v(), [620, 860, 1080, 760, 1240, 940][(k + n * 2) % 6]));
       if (on('pad')) I.pad(t, [ch[0] + 12, ch[2], ch[3]], b * L, .36);
+    } else if (P.style === 'coast') {
+      if (on('pick')) { I.bass(t + hum(), ch[0], 1, .4 * v()); I.bass(t + 2.5 * b + hum(), n % 2 ? ch[0] : ch[1], 1, .24 * v()); for (const [k, w] of [[1, .2], [1.5, .15], [2.5, .2], [3.5, .19]]) ch.slice(1).forEach((m, i) => I.guitar(t + k * b + i * .01 + hum(), m, 1, w * v())); }
+      if (on('shake')) for (let k = 0; k < 8; k++) I.shaker(t + k * b / 2 + hum(), 0, 0, (k % 2 ? .5 : .28) * v());
+      if (on('pad')) I.pad(t, [ch[1], ch[2], ch[3]], b * L, .32);
+    } else if (P.style === 'air') {
+      if (on('drone')) I.drone(t, 38, b * L, .3); if (on('roll')) [0, 1, 2, 3, 2, 1, 2, 3].forEach((k, i) => I.harp(t + i * b / 2 + hum(), ch[k], 1, (i ? .17 : .28) * v())); if (on('pad')) I.pad(t, [ch[0] + 12, ch[2], ch[3]], b * L, .4);
     } else {
       if (on('bass')) { I.bass(t + hum(), ch[0], 2, .42 * v()); I.koto(t + b * 2 + hum(), ch[1], 1, .16 * v()); if (n % 2) I.koto(t + b * 3 + hum(), ch[2], 1, .13 * v()); }
       if (on('ripple')) [0, 1, 2, 3, 2, 3, 2, 1].forEach((k, i) => { if (i % 4 === 3 && Math.random() < .35) return; I[i ? 'koto' : 'bass'](t + i * b / 2 + hum(), ch[k] + (i > 3 && k === 3 ? 12 : 0), 1, (i ? .15 : .34) * v()); });
@@ -102,7 +130,7 @@ const Sound = (() => {
     }
     const GAIN = { fiddle: .52, flute: .48, shaku: .42, harp: .5, guitar: .66, koto: .8 };
     const sing = (who, up, k) => S.mel[n].forEach(e => { if (e.m === null) return; const T = t + e.at * b + hum(), m = e.m + up; I[who](T, m, e.d * b, GAIN[who] * k * (e.at ? .92 : 1.04) * v());
-      if (e.d * b > .45 && Math.random() < (P.beats === 6 && who === 'fiddle' ? .34 : who === 'koto' ? .16 : 0)) I[who](T - .055, m + (P.beats === 4 ? 1 : 2), .05, GAIN[who] * k * .5); }); // grace notes
+      if (e.d * b > .45 && Math.random() < (P.beats === 6 && who === 'fiddle' ? .34 : who === 'koto' ? .16 : P.style === 'air' && who !== 'harp' ? .3 : 0)) I[who](T - .055, m + (P.beats === 4 && !P.style ? 1 : 2), .05, GAIN[who] * k * .5); }); // grace notes
     if (part.lead) sing(part.lead, part.low ? -12 : 0, 1); if (part.second) sing(part.second, part.second === 'flute' ? 12 : part.second === 'shaku' ? 0 : -12, .42);
   }
   // Every bar in turn: { part, n } or a pause. Goes on for ever
@@ -128,6 +156,8 @@ const Sound = (() => {
       furin(t) { const p = P(), n = 2 + Math.random() * 4 | 0, f = any(2300, 2700); for (let i = 0; i < n; i++) for (const [k, w, l] of [[1, 1, 1.7], [2.42, .35, .9]]) { const s = t + i * any(.16, .5), o = osc('sine', f * k, s, s + l), g = ctx.createGain(); g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(.012 * w, s + .004); g.gain.exponentialRampToValueAtTime(.0001, s + l); o.connect(g); put(g, .7, p); } },
       higurashi(t) { const p = P(), v = any(.006, .012), n = 16; for (let i = 0; i < n; i++) { const k = i / n, s = t + i * (.115 + k * .05), f = 4350 - 520 * k; blip(s, [[0, f], [.07, f * .985]], .085, v * Math.sin(Math.PI * Math.min(1, k * 1.5 + .12)) * (1 - k * .5), 'triangle', p); } },
       cricket(t) { const p = P(), v = any(.004, .009), f = any(4100, 4700), n = 3 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) blip(t + i * .42 + j * .045, [[0, f], [.03, f]], .034, v, 'sine', p, .2); },
+      lark(t) { const p = P(), v = any(.01, .02), n = 22 + Math.random() * 16 | 0; let f = 3400; for (let i = 0; i < n; i++) { f = Phys.clamp(f + any(-600, 600), 2700, 5200); blip(t + i * .085, [[0, f], [.03, f * any(1.02, 1.2)], [.06, f * any(.85, 1)]], .068, v * Math.min(1, (n - i) / 6, (i + 1) / 5), 'sine', p); } }, // a skylark, high up
+      seal(t) { const p = P(), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) { const s = t + i * any(.38, .5), d = any(.2, .3), o = osc('sawtooth', any(150, 190), s, s + d + .1), g = ctx.createGain(); g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(.05, s + .03); g.gain.linearRampToValueAtTime(.0001, s + d); for (const [f, q] of [[520, 4], [1150, 5]]) chain(o, filt('bandpass', f, q), g); put(g, .8, p); } }, // sea lions on the rocks
       owl(t) { const p = P(); for (const [k, d] of [[0, .3], [.7, .16], [.95, .5]]) blip(t + k, [[0, 385], [d, 365]], d, .035, 'sine', p, .8); },
     };
   }
@@ -137,12 +167,16 @@ const Sound = (() => {
     [['gull', .075, DAY], ['songbird', .05, DAY], ['cricket', .16, EVE]],
     [['songbird', .13, DAY], ['cuckoo', .02, DAY], ['sheep', .035, DAY], ['bell', .06, () => 1], ['cricket', .14, EVE], ['owl', .02, EVE]],
     [['uguisu', .06, DAY], ['songbird', .04, DAY], ['shishi', .03, () => 1], ['furin', .03, () => 1], ['higurashi', .07, k => Phys.clamp((k - .5) * 4, 0, 1)], ['cricket', .1, EVE]],
+    [['gull', .07, DAY], ['seal', .045, () => 1], ['songbird', .05, DAY], ['cricket', .14, EVE]],
+    [['lark', .055, DAY], ['gull', .07, DAY], ['sheep', .012, DAY], ['owl', .01, EVE]],
   ];
   // Short tunes when something good or bad happens, in each course's own scale and instrument
   const TUNE = [
     { who: 'harp', up: [74, 78, 81, 86], ok: [69, 74, 78], sad: [77, 74, 69], top: [86, 90, 93, 98] },
     { who: 'guitar', up: [67, 71, 74, 79], ok: [71, 74, 79], sad: [70, 67, 62], top: [79, 83, 85, 91] },
     { who: 'koto', up: [69, 70, 74, 76, 81], ok: [69, 76, 81], sad: [77, 74, 70, 69], top: [81, 82, 86, 88, 93] },
+    { who: 'guitar', up: [69, 73, 76, 80], ok: [73, 76, 81], sad: [71, 68, 64], top: [81, 85, 88, 92] },
+    { who: 'harp', up: [74, 76, 78, 81], ok: [69, 74, 78], sad: [74, 71, 69], top: [83, 86, 88, 90] },
   ];
 
   // ---------- the live player ----------
@@ -177,9 +211,14 @@ const Sound = (() => {
     if (!setup() || !now || !vol.sound) return; const S = TUNE[mood.course], B = tuneBand ??= band(A, bus('sound'), verbN), play = B.I[S.who], t = A.currentTime + .05, run = (l, at, gap, v) => l.forEach((m, i) => play(t + at + i * gap, m, 1, v)); dip(what === 'ace' ? 4 : 2);
     if (what === 'ok') run(S.ok, .1, .13, .34); else if (what === 'sad') run(S.sad, .1, .22, .26); else { run(S.up, .1, .1, .38); if (what !== 'in') run(S.top, .62, .11, .3); if (what === 'ace') { run([...S.up, ...S.top], 1.3, .085, .36); run(S.up.map(m => m - 12), 2.2, .02, .3); if (mood.course === 2) B.I.taiko(t + 1.3, 0, 0, .5), B.I.rin(t + 2.2, 81, 0, .5); } }
   }
-  let tuneBand = null;
+  let tuneBand = null, motor = null;
+  // the electric hum of the golf cart and the gravel under its wheels: k = speed, 0..1
+  function drive(k) {
+    if (!setup()) return; if (!motor) { if (!k) return; const g = A.createGain(), h = A.createGain(), o = A.createOscillator(), o2 = A.createOscillator(), l = A.createBiquadFilter(), n = A.createBufferSource(), f = A.createBiquadFilter(), b = A.createBuffer(1, A.sampleRate, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; n.loop = true; o.type = 'sawtooth'; o2.type = 'triangle'; l.type = 'lowpass'; l.frequency.value = 700; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .5; g.gain.value = h.gain.value = 0; o.connect(l); o2.connect(l); l.connect(g).connect(bus('sound')); n.connect(f).connect(h).connect(bus('sound')); o.start(); o2.start(); n.start(); motor = { g, h, o, o2 }; }
+    set(motor.g.gain, k * .028, .12); set(motor.h.gain, k * .035, .12); set(motor.o.frequency, 60 + 130 * k, .2); set(motor.o2.frequency, 240 + 520 * k, .2);
+  }
   return {
-    PIECES, band, bar, score, room, nature, LIFE, tune, dip, midi,
+    PIECES, drive, band, bar, score, room, nature, LIFE, tune, dip, midi,
     // course, weather, wind speed, time of day, whether a round is on, and how near running water and open water are (0..1)
     mood(m) { Object.assign(mood, m); setup() && apply(); }, volume(m, s) { vol = { music: m, sound: s }; setup() && apply(); }, hush(on) { quiet = on; level(); }, ready: setup,
     get playing() { return A && now ? PIECES[now.course].name : null; },
@@ -195,6 +234,7 @@ Object.assign(SFX, {
   },
   bounce: g => { if (g === 'sand') hiss(.2, 1500, .5, .5); else if (g === 'rock') { tone(1250, .06, .16, 0, 'triangle'); hiss(.04, 3000, .3); } else if (g === 'green') { tone(150, .08, .2, 0, 'triangle'); hiss(.05, 420, .3); } else if (g === 'fairway' || g === 'tee') { tone(125, .08, .24, 0, 'triangle'); hiss(.07, 340, .5); } else hiss(.17, 1900, .3, .5); },
   tree: k => { if (k === 'bamboo') { tone(430, .11, .3); tone(1010, .06, .14); tone(640, .1, .16, .07); hiss(.3, 3600, .16); } else { tone(k === 'snag' ? 300 : 210, .07, .28, 0, 'triangle'); hiss(['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? .4 : .5, ['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? 2300 : 3300, .34, .5); } },
+  wall: () => { tone(1700, .05, .2, 0, 'triangle'); tone(620, .07, .22, 0, 'triangle'); hiss(.05, 2600, .4); }, // stone
   water: () => { hiss(.5, 900, .8, .5); hiss(.9, 380, .6, .5); tone(120, .25, .25); [.16, .27, .36, .49].forEach(t => tone(500 + Math.random() * 700, .07, .07, t)); },
   holed: () => { [0, .07, .13, .18].forEach((t, i) => tone(330 - i * 35, .06, .32, t, 'triangle')); Sound.tune('in'); },
 });
