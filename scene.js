@@ -17,10 +17,17 @@ class Scene3D {
 
   backdrop() {
     const T = THREE, c = document.createElement('canvas'); c.width = 4; c.height = 256;
-    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
-    [[0, '#2e7ea6'], [.28, '#7fbcc8'], [.42, '#f6dcb8'], [.5, '#ffc995'], [1, '#ffc995']].forEach(s => g.addColorStop(...s));
-    x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    const x = c.getContext('2d');
     const map = new T.CanvasTexture(c); map.encoding = T.sRGBEncoding;
+    // each course has its own light: evening on the fjord, a clear day at Voss
+    this.looks = [
+      { sky: [[0, '#2e7ea6'], [.28, '#7fbcc8'], [.42, '#f6dcb8'], [.5, '#ffc995'], [1, '#ffc995']], fog: '#f3d3b4', sea: '#2f7f92' },
+      { sky: [[0, '#1f6fb0'], [.3, '#6db3dc'], [.46, '#cfe8f0'], [.5, '#e3f1ef'], [1, '#e3f1ef']], fog: '#d5e8ea', sea: '#2b6f9b' },
+    ];
+    this.setLook = i => {
+      const l = this.looks[i], g = x.createLinearGradient(0, 0, 0, 256); l.sky.forEach(s => g.addColorStop(...s)); x.fillStyle = g; x.fillRect(0, 0, 4, 256); map.needsUpdate = true;
+      this.s.fog.color.set(l.fog); this.sea.material.color.set(l.sea); this.peak.visible = i === 1;
+    };
     this.sky = new T.Group();
     this.sky.add(new T.Mesh(new T.SphereGeometry(3000, 24, 24), new T.MeshBasicMaterial({ map, side: T.BackSide, fog: false, depthWrite: false })));
     const sun = new T.Mesh(new T.CircleGeometry(120, 40), new T.MeshBasicMaterial({ color: '#fff3d6', fog: false }));
@@ -44,8 +51,16 @@ class Scene3D {
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
       this.sky.add(new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false })));
     });
+    // Lønahorgi, broad and snow-topped above Voss
+    const pos = [], cols = [], n = 26, m = 9, rad = 1080, top = 370, R = Phys.rng(12), lift = [...Array(n)].map(() => .8 + R() * .4), rock = new T.Color('#5f7f86'), wood = new T.Color('#3f6f5c'), ice = new T.Color('#f4f7f8');
+    const pt = (i, j) => { const a = i % n / n * Math.PI * 2, f = j / m, h = top * Math.pow(1 - f, 1.25) * (j ? .82 + .3 * Math.sin(i % n * 2.4 + j) * f * (1 - f) * 2 : 1); return [Math.sin(a) * rad * f * lift[i % n], h - 8, Math.cos(a) * rad * .62 * f]; };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (const t of [[pt(i, j), pt(i, j + 1), pt(i + 1, j + 1)], [pt(i, j), pt(i + 1, j + 1), pt(i + 1, j)]]) {
+      const y = (t[0][1] + t[1][1] + t[2][1]) / 3, c = (y > top * .46 + 30 * Math.sin(i * 1.9) ? ice : y > top * .24 ? rock : wood).clone().multiplyScalar(.9 + .14 * Math.sin(i / n * Math.PI * 2 + 2.2)); for (const v of t) { pos.push(...v); cols.push(c.r, c.g, c.b); }
+    }
+    const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); pg.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    this.peak = new T.Mesh(pg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false })); this.peak.position.set(330, 0, -1500); this.sky.add(this.peak);
     this.s.add(this.sky);
-    const sea = new T.Mesh(new T.CircleGeometry(2900, 48), new T.MeshBasicMaterial({ color: '#2f7f92' }));
+    const sea = this.sea = new T.Mesh(new T.CircleGeometry(2900, 48), new T.MeshBasicMaterial({ color: '#2f7f92' }));
     sea.rotation.x = -Math.PI / 2; sea.position.y = -5; this.s.add(sea);
   }
 
@@ -107,11 +122,15 @@ class Scene3D {
     const r = Phys.rng(H.seed * 31), L = H.len;
     x.fillStyle = '#4d8f3c'; x.fillRect(-130, -60, 260, L + 180);
     for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? '#5a9d45' : '#417f35'; x.globalAlpha = .5; x.beginPath(); x.ellipse((r() - .5) * 240, -50 + r() * (L + 150), .5 + r() * 2.4, .4 + r() * 1.2, 0, 0, 7); x.fill(); }
+    if (H.land) for (let i = 0; i < 900; i++) { // a wooded slope outside the course
+      const a = (r() - .5) * 256, b = -50 + r() * (L + 160); if (H.edge(a, b)[1] > .12) { x.fillStyle = r() < .5 ? '#356f38' : '#2f6535'; x.globalAlpha = .7; x.beginPath(); x.ellipse(a, b, 3 + r() * 5, 2 + r() * 4, 0, 0, 7); x.fill(); }
+    }
+    for (const e of H.deep) for (let i = 0; i < e[2] * e[3] * .55; i++) { const a = r() * 6.3, q = Math.sqrt(r()); x.fillStyle = ['#b7a75a', '#8f9a48', '#6d8a3d'][i % 3]; x.globalAlpha = .75; x.beginPath(); x.ellipse(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .5 + r(), .35 + r() * .5, 0, 0, 7); x.fill(); }
     x.globalAlpha = 1; x.lineCap = x.lineJoin = 'round';
     if (H.par > 3) {
-      path(1); x.strokeStyle = '#5fa547'; x.lineWidth = 40; x.stroke();
-      path(1); x.strokeStyle = '#74bd52'; x.lineWidth = 34; x.stroke();
-      x.save(); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = '#83ca5e'; x.lineWidth = 34; x.lineCap = 'butt'; // mowing bands
+      path(1); x.strokeStyle = '#5fa547'; x.lineWidth = H.fw * 2 + 6; x.stroke();
+      path(1); x.strokeStyle = '#74bd52'; x.lineWidth = H.fw * 2; x.stroke();
+      x.save(); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = '#83ca5e'; x.lineWidth = H.fw * 2; x.lineCap = 'butt'; // mowing bands
       for (let k = 6; k < 38; k += 2) { const a = H.line[k], b = H.line[k + 1]; if (a[1] < 40) continue; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
       x.restore();
     }
@@ -122,11 +141,14 @@ class Scene3D {
     x.fillStyle = '#83ca5e'; x.fillRect(-4, -5, 8, 10);
     for (const e of H.sand) { x.fillStyle = '#3f7a33'; el(e, 1.1); x.fill(); x.fillStyle = '#d9b877'; el(e, 1); x.fill(); x.fillStyle = '#f3dba0'; el([e[0] + .4, e[1] - .4, e[2], e[3]], .88); x.fill(); }
     for (const e of H.water) { x.fillStyle = '#c9b987'; el(e, 1.2); x.fill(); x.fillStyle = '#2f7f92'; el(e, 1.1); x.fill(); }
+    for (const e of H.knoll) { x.fillStyle = '#8d9490'; el(e, .66); x.fill(); x.fillStyle = '#a7ada7'; el([e[0] - e[2] * .12, e[1] + e[3] * .1, e[2], e[3]], .4); x.fill(); x.fillStyle = '#5d8a4b'; for (let i = 0; i < 26; i++) { const a = r() * 6.3, q = r() * .6; x.beginPath(); x.ellipse(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .6 + r() * 1.8, .5 + r(), a, 0, 7); x.fill(); } }
+    if (H.creek) for (const [w, c] of [[6.4, '#8b8468'], [3.9, '#3b87ad'], [1.3, '#79b9d3']]) { x.beginPath(); for (let a = -126; a <= 126; a += 3) x.lineTo(a, H.creekAt(a)); x.strokeStyle = c; x.lineWidth = w; x.stroke(); }
     x.fillStyle = '#1f4d2a'; x.globalAlpha = .38;
     for (const t of H.trees) { x.beginPath(); x.ellipse(t.x + t.h * .42, t.z + t.h * .2, t.h * .5, t.r * .8, .44, 0, 7); x.fill(); }
     x.globalAlpha = 1;
-    // rocky shore all round
-    x.strokeStyle = '#b9a98a'; x.lineWidth = 9; x.strokeRect(-101, -35, 202, L + 105);
+    x.strokeStyle = '#b9a98a'; x.lineWidth = 9; // rocky shore
+    if (!H.land) x.strokeRect(-101, -35, 202, L + 105);
+    else if (H.lake) { const k = H.lake[0] === 'R' ? 1 : -1; x.lineWidth = 7; x.beginPath(); for (let z = -60; z < L + 120; z += 4) x.lineTo(k * (H.shore(z) + 9), z); x.stroke(); }
   }
   ground(H, x0, z0, w, d, res, cell, lift) {
     const T = THREE, c = document.createElement('canvas'); c.width = w * res; c.height = d * res;
@@ -141,10 +163,16 @@ class Scene3D {
   load(H) {
     const T = THREE, M = Scene3D.mat;
     if (this.world) { this.s.remove(this.world); this.world.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
-    const W = this.world = new T.Group(); this.hole = H;
+    const W = this.world = new T.Group(); this.hole = H; this.setLook(H.course);
     W.add(this.ground(H, -124, -48, 248, H.len + 144, 3.4, 2, 0));
     const k = H.gr + 4, gx = H.gx - k, gz = H.len - k, green = this.ground(H, gx, gz, k * 2, k * 2, 24, .8, .035);
     W.add(green);
+    if (H.land) { // the hillside carries on past the edge of the course, except where the lake is
+      const far = (x0, x1, z0, z1) => { const m = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0), M('#3a7340')); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 12.5, -(z0 + z1) / 2); W.add(m); };
+      const k = H.lake ? H.lake[0] === 'R' ? 1 : -1 : 0, e = H.len + 95; if (k !== -1) far(-900, -122, -700, e + 700); if (k !== 1) far(122, 900, -700, e + 700);
+      far(k === -1 ? -80 : -124, k === 1 ? 80 : 124, e, e + 700); far(k === -1 ? -80 : -124, k === 1 ? 80 : 124, -700, -46);
+    }
+    if (H.ruin) for (const [dx, dz, w, d] of [[0, -3.5, 9, .8], [0, 3.5, 9, .8], [-4.5, 0, .8, 7], [4.5, 1.6, .8, 4]]) { const X = H.ruin[0] + dx, Z = H.ruin[1] + dz, m = new T.Mesh(new T.BoxGeometry(w, 1, d), M('#8f958f', { flatShading: true })); m.position.set(X, H.h(X, Z) + .2, -Z); W.add(m); } // old farm foundation
     for (const e of H.water) { const w = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({ color: '#3b91a3' })); w.scale.set(e[2] * 1.3, e[3] * 1.3, 1); w.rotation.x = -Math.PI / 2; w.position.set(e[0], -.62, -e[1]); W.add(w); }
     // trees: spruce as stacked cones, birch as pale trunk and round crown
     const sp = H.trees.filter(t => !t.birch), bi = H.trees.filter(t => t.birch), o = new T.Object3D(), r = Phys.rng(5), col = new T.Color();
@@ -159,7 +187,7 @@ class Scene3D {
     many(new T.CylinderGeometry(.06, .09, 1, 6), bi, t => at(t, .3, 1, .6), '#f1ece2');
     many(new T.IcosahedronGeometry(1, 1), bi, t => { at(t, .68, 1, .32); }, '#b9b83f');
     // boathouses behind the green
-    [[-26, 34, .5], [-13, 40, .2]].forEach(([dx, dz, a], i) => {
+    if (!H.land || H.houses) [[-26, 34, .5], [-13, 40, .2]].forEach(([dx, dz, a], i) => {
       const x = Phys.clamp(H.gx + dx, -80, 80), z = H.len + dz, h = new T.Group(), wall = M(i ? '#d9a441' : '#a8321f');
       const b = new T.Mesh(new T.BoxGeometry(7, 3.6, 5), wall); b.position.y = 1.6;
       const roof = new T.Mesh(new T.CylinderGeometry(0, 3.95, 2.4, 4, 1), M('#39434a')); roof.rotation.y = Math.PI / 4; roof.scale.set(1.35, 1, 1); roof.position.y = 4.55;
@@ -186,7 +214,7 @@ class Scene3D {
     const eye = new T.Vector3(), look = new T.Vector3(); let ease = 3, b = v.ball;
     const g = (x, z) => H.h(x, z), aim = v.mode === 'aim';
     if (v.mode === 'tour') {
-      const a = this.t * .05, R = 62; eye.set(H.gx + Math.sin(a) * R, 25, -H.len + Math.cos(a) * R + 14); look.set(H.gx, 3, -H.len - 8); ease = 50;
+      const a = this.t * .05, R = 62; const y = Math.max(0, g(H.gx, H.len)); eye.set(H.gx + Math.sin(a) * R, 25 + y, -H.len + Math.cos(a) * R + 14); look.set(H.gx, 3 + y, -H.len - 8); ease = 50;
     } else if (aim) {
       const back = v.putt ? 3.6 : 6.6, up = v.putt ? 1.75 : 2.3, s = Math.sin(v.dir), c = Math.cos(v.dir), side = v.putt ? .15 : -.35;
       eye.set(b.x - s * back + c * side, 0, -(b.z - c * back - s * side)); eye.y = Math.max(g(b.x, b.z), g(eye.x, -eye.z)) + up;
