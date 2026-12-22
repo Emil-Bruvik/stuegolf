@@ -343,9 +343,9 @@
   function frame(t) { if (!run) return; requestAnimationFrame(frame); const real = t - t0, dt = Math.min(.1, real / 1000); t0 = t; pace(real); advance(dt); paint(dt); }
   // which kind of swing suits the shot
   function style() {
-    const tee = !disc() && S.kind === 'tee' && S.club < 2; if (disc()) return { shot: S.putt ? 'toss' : who().style === 'fh' ? 'fh' : 'bh', lefty: who().sk.hand < 0, amp: 1, club: 0, tee };
+    const tee = !disc() && S.kind === 'tee' && S.club < 2; if (disc()) return { shot: S.putt ? 'toss' : who().style === 'fh' ? 'fh' : 'bh', lefty: who().sk.hand < 0, amp: 1, club: 0, tee, look: who().c };
     const c = P.CLUBS[S.club], n = S.need, shot = S.putt ? 'putt' : S.kind === 'sand' ? 'bunker' : c.wedge ? S.shot === 1 ? 'chip' : S.shot === 2 ? 'flop' : n < .45 ? 'chip' : n < .88 ? 'pitch' : 'iron' : n < .42 ? 'chip' : S.club < 2 ? 'driver' : 'iron';
-    return { shot, club: S.club, amp: S.putt ? clamp(P.puttM(n) / 12, .15, 1) : shot === 'chip' ? clamp(n / .6, .4, 1.2) : shot === 'pitch' ? clamp(n, .45, 1) : clamp((n - .25) / .65, .35, 1), lefty: false, tee };
+    return { shot, club: S.club, amp: S.putt ? clamp(P.puttM(n) / 12, .15, 1) : shot === 'chip' ? clamp(n / .6, .4, 1.2) : shot === 'pitch' ? clamp(n, .45, 1) : clamp((n - .25) / .65, .35, 1), lefty: false, tee, look: who().c };
   }
   function paint(dt) {
     if (!view || !H) return; const panel = G ? $('bar') : $('home').querySelector('.sheet'), wide = innerWidth > 900;

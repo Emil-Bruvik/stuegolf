@@ -72,9 +72,15 @@ Every wedge can be hit three ways. **Low** lands early and runs, good for a long
 
 The golfer has hips, knees, shoulders, elbows and wrists, and a separate swing for each kind of shot: driver, irons, pitch, chip, flop, bunker and putt. When your phone notices that you start your backswing, so does the player on the screen, and the ball leaves when the club reaches it. In disc golf the same body throws backhand, forehand and putts, right- or left-handed.
 
+Six outfits follow the players' colours: flat cap, cap, visor or bucket hat, some with sunglasses.
+
+## The look
+
+Natural, slightly painted landscape: soft clouds, craggy mountains in the haze, wooded hills, trees with real branches and leaf clumps, muted greens, and long shadows from the sun, which moves through the round. Everything is made by the code (`nature.js`); there are no image or model files. On a slow screen the game steps down by itself: fewer pixels, then no plants, then no shadows.
+
 ## The rough
 
-Grass, ferns, flowers, bushes, logs, stumps and rocks follow the theme of the hole. They are only for show, except the patches of **high grass**: they count as heavy rough and take more off your shot. If the picture stutters, the game first draws fewer pixels and then leaves out the plants.
+Grass, ferns, flowers, bushes, logs, stumps and rocks follow the theme of the hole. They are only for show, except the patches of **high grass**: they count as heavy rough and take more off your shot.
 
 ## Weather
 
@@ -106,6 +112,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `weather.js` | Kinds of weather and how one follows another |
 | `scene.js` | Draws the course, sky and weather (three.js) |
 | `golfer.js` | The player's body and every swing and throw (`GOLF` and `THROW`) |
+| `nature.js` | Sky and clouds, mountains, forest, trees and the texture of grass |
 | `plants.js` | Grass, flowers and bushes, and which grow on which kind of hole (`MIX`) |
 | `sound.js` | The music, the instruments, and the sounds of nature and play |
 | `net.js` | Connects phones and screen |

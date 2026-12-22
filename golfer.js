@@ -3,18 +3,25 @@
 class Person {
   constructor(shadow) {
     const T = THREE, M = Scene3D.mat, V = this.V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), at = (g, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const e = new T.Mesh(g, m); e.position.set(x, y, z); e.scale.set(sx, sy, sz); return e; };
-    const ball = new T.SphereGeometry(1, 18, 14), g = this.g = new T.Group(), skin = this.skin = M('#dfa27c'), dark = M('#26343e'), white = M('#f4f5f2'), hair = M('#4a3225'), cloth = M('#2f4152'); this.shirt = M('#e23b22'); this.up = V(0, 1, 0);
-    this.trunk = new Loft(this.shirt, 11, 20); this.seat = new Loft(cloth, 5, 20); this.belt = new Loft(M('#15191c'), 3, 20); this.neck = new Loft(skin, 3, 12); this.collar = new Loft(this.shirt, 3, 14);
+    const ball = new T.SphereGeometry(1, 18, 14), g = this.g = new T.Group(), skin = this.skin = M('#dfa27c'), dark = this.sole = M('#3a322c'), white = this.leather = M('#f1efe8'), hair = this.hair = M('#4a3225'), cloth = this.cloth = M('#2f4152'), hat = this.hat = M('#5b6672'), lens = M('#15191d', { emissive: '#0d1318' }); this.shirt = M('#e23b22'); this.up = V(0, 1, 0);
+    this.trunk = new Loft(this.shirt, 11, 20); this.seat = new Loft(cloth, 5, 20); this.belt = new Loft(this.strap = M('#5a3222'), 3, 20); this.neck = new Loft(skin, 3, 12); this.collar = new Loft(this.shirt, 3, 14);
     this.legs = [0, 1].map(() => new Loft(cloth, 12, 14)); this.arms = [0, 1].map(() => new Loft(skin, 11, 12)); this.sleeves = [0, 1].map(() => new Loft(this.shirt, 7, 14));
     g.add(...[this.trunk, this.seat, this.belt, this.neck, this.collar, ...this.legs, ...this.arms, ...this.sleeves].map(l => l.mesh));
     // head: +z is where the face points
     const h = this.head = new T.Group(); h.add(at(ball, skin, 0, 0, 0, .083, .108, .1), at(ball, skin, 0, -.05, .022, .062, .066, .074), at(ball, skin, 0, -.012, .1, .014, .024, .02), at(ball, hair, 0, .012, -.018, .087, .1, .095));
     for (const k of [-1, 1]) h.add(at(ball, skin, k * .084, -.012, -.004, .013, .028, .019), at(ball, dark, k * .032, .012, .091, .009, .008, .008), at(ball, hair, k * .032, .03, .09, .018, .005, .008));
-    const cap = at(new T.SphereGeometry(1, 20, 10, 0, 6.2832, 0, 1.45), this.shirt, 0, .03, -.004, .096, .098, .112), brim = at(new T.CylinderGeometry(1, 1, 1, 20, 1, false, -1.35, 2.7), this.shirt, 0, .038, .06, .088, .012, .125); brim.rotation.x = .16; h.add(cap, brim, at(ball, white, 0, .128, -.004, .009, .006, .009)); g.add(h);
+    // four kinds of headgear, and sunglasses for some
+    const dome = new T.SphereGeometry(1, 22, 12, 0, 6.2832, 0, 1.5), rim = (a, b, y, z, m) => { const e = at(new T.CylinderGeometry(1, 1, 1, 22, 1, false, -1.35, 2.7), m, 0, y, z, a, .011, b); e.rotation.x = .16; return e; }, group = (...m) => { const q = new T.Group(); q.add(...m); h.add(q); return q; };
+    const flat = at(new T.SphereGeometry(1, 24, 14), hat, 0, .068, .012, .1, .043, .122), low = at(dome, hat, 0, .022, -.012, .0965, .088, .108); flat.rotation.x = .2; low.rotation.x = .08;
+    const brim = at(new T.CylinderGeometry(.099, .15, .036, 26, 1, true), hat, 0, .035, .006, 1, 1, 1.08); brim.material = Scene3D.mat('#5b6672', { side: T.DoubleSide }); this.brimM = brim.material;
+    this.hats = [group(flat, low, rim(.078, .075, .036, .078, hat)), group(at(dome, hat, 0, .03, -.004, .096, .098, .112), rim(.088, .125, .038, .06, hat), at(ball, hat, 0, .128, -.004, .009, .006, .009)), group(at(new T.CylinderGeometry(.0975, .098, .034, 26, 1, true), brim.material, 0, .05, -.004, 1, 1, 1.15), rim(.09, .125, .042, .062, hat), at(dome, hair, 0, .03, -.01, .0935, .098, .106)), group(at(dome, hat, 0, .03, -.004, .097, .094, .112), brim)];
+    const pane = k => { const e = at(ball, lens, k * .034, .008, .088, .027, .0185, .012); e.rotation.y = k * .3; return e; }; this.shades = group(pane(-1), pane(1), at(new T.BoxGeometry(1, 1, 1), lens, 0, .014, .1, .018, .005, .005), ...[-1, 1].map(k => { const e = at(new T.BoxGeometry(1, 1, 1), lens, k * .077, .012, .04, .004, .007, .1); return e; })); g.add(h);
+    // belt buckle, and the buttons of the polo shirt
+    this.buckle = new T.Group(); this.buckle.add(at(new T.BoxGeometry(1, 1, 1), M('#d8b25a'), 0, 0, 0, .042, .03, .008), at(new T.BoxGeometry(1, 1, 1), this.strap, 0, 0, .002, .027, .017, .008)); this.placket = new T.Group(); this.placket.add(at(new T.BoxGeometry(1, 1, 1), this.trim = M('#8d2a1c'), 0, 0, 0, .026, .105, .006), ...[-.03, .005].map(y => at(ball, white, 0, y, .004, .005, .005, .003))); g.add(this.buckle, this.placket);
     // hands: the lead hand of a golfer wears a glove
-    this.white = white; this.hands = [0, 1].map(() => { const q = new T.Group(); q.add(at(ball, skin, 0, 0, 0, .036, .048, .042), at(ball, skin, .022, -.012, .016, .014, .034, .014)); g.add(q); return q; });
+    this.white = M('#f4f5f2'); this.hands = [0, 1].map(() => { const q = new T.Group(); q.add(at(ball, skin, 0, 0, 0, .036, .048, .042), at(ball, skin, .022, -.012, .016, .014, .034, .014)); g.add(q); return q; });
     // shoes: the origin is the ball of the foot, +x is forward
-    this.shoes = [0, 1].map(() => { const q = new T.Group(); q.add(at(ball, white, -.055, .045, 0, .135, .043, .047), at(ball, white, -.13, .062, 0, .058, .052, .043), at(new T.BoxGeometry(1, 1, 1), dark, -.055, .012, 0, .23, .022, .078)); g.add(q); return q; });
+    this.shoes = [0, 1].map(() => { const q = new T.Group(); q.add(at(ball, white, -.055, .046, 0, .135, .044, .049), at(ball, white, -.13, .064, 0, .06, .054, .045), at(new T.CylinderGeometry(1, 1, 1, 22), dark, -.05, .012, 0, .132, .022, .047), at(new T.BoxGeometry(1, 1, 1), dark, -.12, .014, 0, .1, .028, .076)); g.add(q); return q; });
     // club: the origin is the hands, -y runs down the shaft, +x is the toe
     const c = this.club = new T.Group(); this.shaft = at(new T.CylinderGeometry(.0075, .0055, 1, 8), M('#d3dade'), 0, 0, 0); this.grip = at(new T.CylinderGeometry(.0145, .011, .27, 10), dark, 0, -.02, 0); c.add(this.shaft, this.grip);
     const steel = M('#b9c3c8'), black = M('#1c2226'), blade = (w, hh, d, tilt) => { const q = new T.Group(), e = at(new T.BoxGeometry(1, 1, 1), steel, w * .42, .022, 0, w, hh, d); e.rotation.z = .2; const f = new T.Group(); f.add(e); f.rotation.x = -tilt; q.add(f, at(new T.CylinderGeometry(.008, .01, .06, 8), steel, -.002, .035, 0)); return q; };
@@ -24,6 +31,23 @@ class Person {
     this.disc = new T.Group(); g.add(this.disc);
     const sh = this.shade = new T.Mesh(new T.CircleGeometry(.5, 24), shadow); sh.rotation.x = -Math.PI / 2; g.add(sh);
     this.phase = 'idle'; this.b = 0; this.clock = 0; this.kind = 'iron'; this.amp = 1;
+  }
+
+  // What the player wears: n picks the outfit, col is the player's own colour
+  dress(n, col) {
+    if (this.worn === n + col) return; this.worn = n + col; const [hat, shades, hc, legs, strap, shoe, sole, skin, hair] = [[0, 1, '#66727d', '#e4e1d8', '#5a3222', '#f1efe8', '#6b5a48', '#d69a74', '#3b2a20'], [1, 0, '#f0eee6', '#c2ac86', '#4a3426', '#f1efe8', '#b9b3a6', '#e2ab88', '#6b4a2e'], [2, 1, '#f0eee6', '#2f3c4d', '#22262b', '#6d4630', '#2f241c', '#8a5a3f', '#1d1614'], [3, 0, '#cdbf9f', '#7d8388', '#2a2d30', '#f1efe8', '#3c4248', '#edbd9b', '#a5743c'], [0, 0, '#7a5b44', '#39465a', '#6a4430', '#7a4d33', '#33261d', '#c48662', '#2a1e18'], [1, 1, '#2c3a4a', '#e4e1d8', '#22262b', '#2c3238', '#e8e5dc', '#b37650', '#241a16']][n % 6];
+    this.hats.forEach((q, i) => { q.visible = i === hat; }); this.shades.visible = !!shades; const c = new THREE.Color(col), l = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(l, l, l), .22).multiplyScalar(.8); this.shirt.color.copy(c); this.trim.color.copy(c).multiplyScalar(.62);
+    for (const [m, h] of [[this.hat, hc], [this.brimM, hc], [this.cloth, legs], [this.strap, strap], [this.leather, shoe], [this.sole, sole], [this.skin, skin], [this.hair, hair]]) m.color.set(h);
+  }
+  // The player's own shadow: the whole body pressed flat onto the slope he stands on, away from the sun
+  get cast() {
+    if (this._cast) return this._cast; const G = this._cast = new THREE.Group(); G.matrixAutoUpdate = false; this.dark = new THREE.MeshBasicMaterial({ color: '#0c2118', transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); this.twins = []; return G;
+  }
+  shadow(sun, n, foot, k) {
+    const G = this.cast, L = sun.clone().normalize(), N = this.V(...n).normalize(), d = N.dot(foot) + .025, q = N.dot(L); this.dark.opacity = k; G.visible = k > .03 && q > .05; this.g.updateMatrixWorld(true); this.shade.visible = k < .2; if (!G.visible) return;
+    if (!this.twins.length) this.g.traverse(m => { if (m.isMesh && m !== this.shade) { const t = new THREE.Mesh(m.geometry, this.dark); t.matrixAutoUpdate = false; t.frustumCulled = false; t.renderOrder = 2; this.twins.push([m, t]); G.add(t); } });
+    const a = [L.x, L.y, L.z], b = [N.x, N.y, N.z], e = (i, j) => (i === j ? 1 : 0) - a[i] * b[j] / q; G.matrix.set(e(0, 0), e(0, 1), e(0, 2), a[0] * d / q, e(1, 0), e(1, 1), e(1, 2), a[1] * d / q, e(2, 0), e(2, 1), e(2, 2), a[2] * d / q, 0, 0, 0, 1); G.matrixWorldNeedsUpdate = true;
+    for (const [m, t] of this.twins) { let v = true; for (let o = m; o && o !== this.g; o = o.parent) v &&= o.visible; t.visible = v; if (v) t.matrix.copy(m.matrixWorld); }
   }
 
   // ---------- body ----------
@@ -41,8 +65,10 @@ class Person {
     const V = this.V, { p, u, hf, cf, hl, cl, hips, sh, top } = this.J, S = p.spine, ring = (y, w, d, k, back = 0) => { // k: 0 = pelvis, 1 = chest
       const f = hf.clone().lerp(cf, k), s = u.clone().lerp(S, k).normalize(); if (f.lengthSq() < .02) f.copy(cf); f.addScaledVector(s, -f.dot(s)).normalize(); const l = s.clone().cross(f), c = p.at.clone().addScaledVector(u, Math.min(0, y)).addScaledVector(s, Math.max(0, y)).addScaledVector(f, back); return [c, l, f, w, d]; };
     this.seat.set([ring(-.135, .05, .06, 0), ring(-.115, .125, .1, 0), ring(-.05, .168, .124, 0, -.008), ring(.02, .163, .118, .05, -.004), ring(.075, .15, .108, .12)]);
-    this.belt.set([ring(.066, .1535, .112, .12), ring(.083, .154, .1125, .14), ring(.1, .1525, .111, .16)]);
+    this.belt.set([ring(.06, .158, .117, .12), ring(.08, .1585, .1175, .14), ring(.1, .157, .1155, .17)]);
     this.trunk.set([ring(.085, .15, .108, .15), ring(.12, .15, .11, .22), ring(.18, .15, .111, .4), ring(.24, .158, .114, .6), ring(.31, .17, .12, .8), ring(.37, .178, .122, .95), ring(.42, .19, .118, 1), ring(.462, .182, .102, 1), ring(.49, .138, .086, 1), ring(.512, .085, .07, 1), ring(.525, .05, .055, 1)]);
+    const face = (o, y, k, d, lift = 0) => { const f = hf.clone().lerp(cf, k), s = u.clone().lerp(S, k).normalize(); f.addScaledVector(s, -f.dot(s)).normalize(); o.position.copy(p.at).addScaledVector(s, y).addScaledVector(f, d); const x = s.clone().cross(f); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, s, f)); if (lift) o.rotateX(lift); };
+    face(this.buckle, .08, .14, .119); face(this.placket, .452, 1, .098, -.42);
     const hd = top.clone().addScaledVector(S, .085).addScaledVector(this.up, .07).addScaledVector(cf, .035), f = look.clone().sub(hd).normalize(), hu = S.clone().lerp(this.up, .5).normalize();
     this.neck.set([[top.clone().addScaledVector(S, -.03), cl, cf, .052, .054], [top.clone().lerp(hd, .5), cl, cf, .047, .05], [hd.clone(), cl, cf, .046, .05]]); this.collar.set([[top.clone().addScaledVector(S, -.025), cl, cf, .074, .074], [top.clone().addScaledVector(S, .004), cl, cf, .064, .066], [top.clone().addScaledVector(S, .022), cl, cf, .058, .062]]);
     const x = hu.clone().cross(f).normalize(), y = f.clone().cross(x); this.head.position.copy(hd); this.head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, f));
@@ -50,7 +76,7 @@ class Person {
       const q = p.feet[i], yaw = q.yaw * Math.PI / 180, lift = q.lift || 0, ff = V(Math.cos(yaw), 0, Math.sin(yaw)), shoe = this.shoes[i], toe = V(q.x, q.y || 0, q.z), tip = lift * 1.15;
       shoe.position.copy(toe); shoe.quaternion.setFromAxisAngle(this.up, -yaw).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -tip));
       const an = V(-.125, .095, 0).applyQuaternion(shoe.quaternion).add(toe), pole = ff.clone().addScaledVector(hf, .7), kn = Person.joint(hips[i], an, .425, .42, pole);
-      this.legs[i].limb(hips[i], kn, an, pole, [[-.02, .05], [.06, .086], [.2, .086], [.35, .078], [.46, .064], [.54, .06], [.62, .062], [.74, .06], [.86, .053], [.96, .052], [1, .054], [1.012, .03]]);
+      this.legs[i].limb(hips[i], kn, an, pole, [[-.02, .05], [.06, .086], [.2, .086], [.35, .081], [.46, .072], [.54, .069], [.62, .069], [.74, .067], [.86, .065], [.97, .066], [1.03, .068], [1.032, .045]]);
       const h = hands[i], el = Person.joint(sh[i], h.at, .285, .265, h.pole);
       this.arms[i].limb(sh[i], el, h.at, h.pole, [[.1, .04], [.25, .042], [.4, .04], [.48, .037], [.54, .037], [.62, .041], [.7, .04], [.8, .034], [.92, .026], [1, .024], [1.02, .01]]);
       this.sleeves[i].limb(sh[i], el, h.at, h.pole, [[-.03, .01], [-.022, .034], [.0, .05], [.05, .058], [.17, .057], [.31, .059], [.315, .042]]);
