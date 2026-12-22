@@ -1,6 +1,6 @@
 // Phones and screen talk directly to each other (WebRTC). A public PeerJS server only introduces them.
 const Net = (() => {
-  const PRE = 'stuegolf-no-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', QUIET = 9000;
+  const PRE = 'stuegolf-no-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', QUIET = 20000;
   const dev = location.hostname === 'localhost' ? { host: 'localhost', port: 9000, path: '/' } : {};
   const newCode = () => [...crypto.getRandomValues(new Uint8Array(5))].map(v => ABC[v % ABC.length]).join('');
   const valid = s => new RegExp(`^[${ABC}]{5}$`).test(s);

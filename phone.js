@@ -1,7 +1,7 @@
 // A player's own phone. It shows whose turn it is and sends swings; the big screen decides everything else.
 {
   const code = location.hash.slice(1).toUpperCase(), me = store.get('me') || {}; me.pid ??= Math.random().toString(36).slice(2) + Date.now().toString(36);
-  let link = null, V = null, up = false, why = '', was = false, warned = false, label = '', since = 0, pulled = null;
+  let link = null, V = null, up = false, why = '', was = false, warned = false, label = '', since = -999, pulled = null;
   const keep = () => store.set('me', me), send = d => link?.send(d);
   document.body.dataset.role = 'phone'; show('join', true);
 
@@ -33,7 +33,7 @@
     network: ['No connection', 'Trying again.'], closed: ['Reconnecting', 'Your place in the game is kept.'], browser: ['Not supported', 'Open the link in Safari or Chrome.'], full: ['The game is full', 'Eight players is the most.'], removed: ['You have left the game', 'Scan the code to join again.'],
   };
   function draw() {
-    if ($('club').hidden) return; const b = $('cswing'), v = V, put = (h, s, on, idle) => { if (h !== label) { label = h; since = performance.now(); } b.replaceChildren(h, small(s)); b.disabled = !on; b.classList.toggle('idle', !!idle); };
+    if ($('club').hidden) return; const b = $('cswing'), v = V, put = (h, s, on, idle) => { if (h !== label) { if (label.startsWith('Next')) since = performance.now(); label = h; } b.replaceChildren(h, small(s)); b.disabled = !on; b.classList.toggle('idle', !!idle); };
     const live = up && v, lobby = live && v.ph === 'lobby', aim = live && v.ph === 'aim', go = aim && v.mine, flicks = !motion.on;
     $('cwho').children[0].style.background = live ? COLORS[v.c] || '#fff' : 'transparent'; text($('cwho').children[1], live ? (lobby || !v.who ? me.name : v.own ? me.name : v.who) : me.name || ''); text($('cdist'), live && Number.isFinite(v.dist) ? m1(v.dist) + ' m' : '');
     const dg = live && v.sport === 'disc', sk = me.sk || {}, taught = dg ? sk.bh || sk.fh : sk.full, move = dg ? 'throw' : 'swing';
