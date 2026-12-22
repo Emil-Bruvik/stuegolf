@@ -7,16 +7,21 @@ const Phys = (() => {
   const CLUBS = [
     { id: 'DR', name: 'Driver', v: 64, loft: 13 },
     { id: '3W', name: '3 wood', v: 58, loft: 14 },
+    { id: '2I', name: '2 iron', v: 55.4, loft: 14.5 },
+    { id: '3I', name: '3 iron', v: 53.1, loft: 15.2 },
+    { id: '4I', name: '4 iron', v: 51.1, loft: 16 },
     { id: '5I', name: '5 iron', v: 49, loft: 17 },
-    { id: '7I', name: '7 iron', v: 43.5, loft: 21 },
+    { id: '6I', name: '6 iron', v: 46.2, loft: 19 },
+    { id: '7I', name: '7 iron', v: 43.4, loft: 21 },
+    { id: '8I', name: '8 iron', v: 40.5, loft: 24 },
     { id: '9I', name: '9 iron', v: 37.5, loft: 27 },
-    { id: 'PW', name: 'Pitching wedge', v: 32.5, loft: 33, wedge: true },
-    { id: 'GW', name: 'Gap wedge', v: 29, loft: 37, wedge: true },
-    { id: 'SW', name: 'Sand wedge', v: 25.8, loft: 42, wedge: true, open: 14 }, // open = extra loft from a bunker
-    { id: 'LW', name: 'Lob wedge', v: 23, loft: 50, wedge: true, open: 8 },
+    { id: 'PW', name: 'Pitching wedge', v: 34.2, loft: 33, wedge: true },
+    { id: 'GW', name: 'Gap wedge', v: 30.7, loft: 37, wedge: true },
+    { id: 'SW', name: 'Sand wedge', v: 26.8, loft: 42, wedge: true, open: 14 }, // open = extra loft from a bunker
+    { id: 'LW', name: 'Lob wedge', v: 23.4, loft: 50, wedge: true, open: 8 },
     { id: 'PT', name: 'Putter', v: 7.2, loft: 0 },
   ];
-  const PUTTER = CLUBS.length - 1, SAND = PUTTER - 2;
+  const PUTTER = CLUBS.length - 1, SAND = PUTTER - 2, first = kind => kind === 'tee' ? 0 : kind === 'sand' ? CLUBS.findIndex(c => c.id === '5I') : 1; // the longest club that is any use from there
   // A wedge can also be hit low (it lands early and runs) or high (it lands softly). Those are kept as extra clubs: number + 20 and + 40
   const SHOTS = [{ name: 'Normal', say: 'Pitch' }, { name: 'Low', say: 'Lands early and runs', v: .86, loft: .5 }, { name: 'High', say: 'Stops quickly', v: 1, loft: 1.32 }];
   CLUBS.slice().forEach((c, i) => { if (c.wedge) for (const k of [1, 2]) CLUBS[i + 20 * k] = { ...c, v: c.v * SHOTS[k].v, loft: Math.min(66, c.loft * SHOTS[k].loft), open: k === 2 ? 4 : 0 }; });
@@ -438,8 +443,8 @@ const Phys = (() => {
 
   // Club and strength for a shot of `dist` metres (height included) towards dir. In a bunker the ball must clear the lip.
   function choose(H, pos, dir, dist, kind, soft) {
-    const lie = SURF[kind].lie, first = kind === 'tee' ? 0 : kind === 'sand' ? 2 : 1, on = soft ? 'green' : 'fairway'; let club = first;
-    for (let c = first; c <= SAND; c++) if (full(c, lie, on) >= dist * 1.02) club = c; // the lob wedge is the player's own choice, unless a bunker calls for it
+    const lie = SURF[kind].lie, long = first(kind), on = soft ? 'green' : 'fairway'; let club = long;
+    for (let c = long; c <= SAND; c++) if (full(c, lie, on) >= dist * 1.02) club = c; // the lob wedge is the player's own choice, unless a bunker calls for it
     const fits = c => { const b = strike(H, pos, dir, Math.min(1, need(c, dist, lie, on)), 0, c, lie); while (moving(b) && !b.lip && Math.hypot(b.x - pos.x, b.z - pos.z) < 22) step(H, b, 1 / 120); return !b.lip; };
     if (kind === 'sand') while (club < PUTTER - 1 && !fits(club)) club++;
     return club;
@@ -462,6 +467,6 @@ const Phys = (() => {
   // The flight of a perfect shot, for drawing: points, and where it ends
   function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { SPECIES, THEMES, inTree, under, solve, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { SPECIES, THEMES, inTree, under, solve, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

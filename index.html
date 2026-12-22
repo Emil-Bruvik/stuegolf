@@ -88,7 +88,7 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
 #dist{margin-left:auto;font-size:28px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}#dist small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft);margin-right:10px}
 .pick{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;background:#e6eee6;border-radius:12px;text-align:center;font-weight:600;line-height:1.1}
 .pick button{padding:0;font-size:22px;background:none}.pick small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
-.meter{position:relative;height:30px;border-radius:9px;background:#dfe8df;overflow:hidden;margin-top:10px}
+.bag{position:relative;align-self:stretch;display:grid;align-content:center}.bag select{position:absolute;inset:0;height:100%;opacity:0;padding:0;border:0;cursor:pointer}.bag:not(:has(select:disabled))::after{content:'';position:absolute;right:2px;top:50%;margin-top:-2px;border:5px solid transparent;border-top-color:var(--sea);pointer-events:none}#cpicks .bag::after{position:static!important;justify-self:center;margin-top:3px!important;margin-bottom:-5px}.bag:focus-within{outline:3px solid var(--sea);border-radius:8px}.meter{position:relative;height:30px;border-radius:9px;background:#dfe8df;overflow:hidden;margin-top:10px}
 .meter .f{position:absolute;inset:0 auto 0 0;width:0;background:var(--sea)}
 .meter .n{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--red)}
 .meter span{position:absolute;inset:0;padding:0 10px;font-size:14px;line-height:30px;font-weight:600;text-align:right}
@@ -110,7 +110,7 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
     <div class="row"><div id="who"><i></i><span></span></div><div id="dist"></div></div>
     <div id="aimui">
       <div class="row" style="margin-top:8px">
-        <div class="pick fill"><button id="clubm" aria-label="Shorter club">−</button><div id="clubn"></div><button id="clubp" aria-label="Longer club">+</button></div>
+        <div class="pick fill"><button id="clubm" aria-label="Shorter club">−</button><div class="bag"><div id="clubn"></div><select id="clubs" aria-label="Choose a club"></select></div><button id="clubp" aria-label="Longer club">+</button></div>
         <div class="pick fill"><button id="aiml" aria-label="Aim left">◀</button><div id="aimn"></div><button id="aimr" aria-label="Aim right">▶</button></div>
       </div>
       <div class="row" id="discrow" hidden><div class="pick fill"><button id="angm" aria-label="Less hyzer">−</button><div id="angn"></div><button id="angp" aria-label="More hyzer">+</button></div><button class="fill" id="style"></button></div>
@@ -147,7 +147,7 @@ th:first-child,td:first-child{text-align:left}tfoot td{font-weight:700;font-size
   <button class="big" id="cswing"></button>
   <div class="meter" id="cmeter" hidden><div class="f"></div><div class="n"></div><span></span></div>
   <div class="row" id="cpicks" hidden>
-    <div class="pick fill"><button id="cclubm" aria-label="Shorter club">−</button><div id="cclubn"></div><button id="cclubp" aria-label="Longer club">+</button></div>
+    <div class="pick fill"><button id="cclubm" aria-label="Shorter club">−</button><div class="bag"><div id="cclubn"></div><select id="cclubs" aria-label="Choose a club"></select></div><button id="cclubp" aria-label="Longer club">+</button></div>
     <div class="pick fill"><button id="caiml" aria-label="Aim left">◀</button><div>Aim</div><button id="caimr" aria-label="Aim right">▶</button></div>
   </div>
   <div class="row" id="cdisc" hidden><div class="pick fill"><button id="cangm" aria-label="Less hyzer">−</button><div id="cangn"></div><button id="cangp" aria-label="More hyzer">+</button></div><button class="fill" id="cstyle"></button></div>
@@ -157,10 +157,12 @@ th:first-child,td:first-child{text-align:left}tfoot td{font-weight:700;font-size
 <section id="arm" hidden><button id="disarm">Cancel</button><b></b><p></p><strong id="tilt" hidden></strong></section>
 <div id="note" role="alert" hidden><p style="flex:1"></p><button>OK</button></div>
 
-<script src="swing.js"></script>
-<script src="util.js"></script>
-<script src="lib/peerjs.min.js"></script>
-<script src="net.js"></script>
-<script src="main.js"></script>
+<script>
+  // Raise this number with every change, so that browsers fetch the new files instead of their stored ones
+  const VERSION = 9;
+  for (const s of ['swing', 'util', 'lib/peerjs.min', 'net', 'main']) document.write(`<script src="${s}.js?v=${VERSION}"><\/script>`);
+  // This page may be a stored copy itself: ask the site, and reload once if there is a newer one
+  fetch('index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const n = +/VERSION = (\d+)/.exec(t)?.[1]; if (n > VERSION && sessionStorage.v != n) { sessionStorage.v = n; fetch(location.pathname, { cache: 'reload' }).finally(() => location.reload()); } }).catch(() => {});
+</script>
 </body>
 </html>

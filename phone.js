@@ -46,7 +46,7 @@
       if (flicks) put(v.putt ? 'Putt' : dg ? 'Throw' : 'Hit', dg ? 'Drag down here, then flick up.' : 'Drag down here, then flick up through the ball.', true);
       else put(v.learn ? `Practice ${move}` : v.putt ? 'Putt' : dg ? 'Throw' : 'Swing', (v.own ? '' : `Playing for ${v.who}. `) + (v.learn ? `Tap, then make a full, comfortable ${move}. The game learns your speed.` : 'Tap, stand still, wait for the beep.'), true);
       meter('cmeter', clamp(+v.need || 0, 0, 1.1), pulled || 0, m || ''); text($('cangn'), v.hy || ''); text($('cstyle'), v.style || '');
-      text($('cclubn'), v.club); return;
+      text($('cclubn'), v.club); fill('cclubs', Array.isArray(v.bag) ? v.bag.map(String) : [], v.ci); return;
     }
     if (aim) return put(`${v.who} is up`, v.late ? 'You are in from the next game.' : 'Give them some room.', false);
     if (v.ph === 'result') return put('Next', [v.own ? '' : v.who + ':', v.say && v.say.replace(/[.!]?$/, m => m || '.'), v.line].filter(Boolean).join(' '), true, !v.own);
@@ -61,7 +61,7 @@
   motion.onSwing = r => send({ t: 'swing', speed: +r.speed.toFixed(1), face: +r.face.toFixed(1), ...(r.spin ? { spin: r.spin, bank: +r.bank.toFixed(1), nose: +r.nose.toFixed(1) } : {}) });
   flick($('cswing'), { ok: () => !motion.on && up && V?.ph === 'aim' && V.mine, pull: p => { pulled = p; draw(); }, hit: ({ p, face }) => send({ t: 'swing', p: +p.toFixed(3), face: +face.toFixed(1) }) });
   hold('caiml', () => send({ t: 'ctl', k: 'aim', v: -1 })); hold('caimr', () => send({ t: 'ctl', k: 'aim', v: 1 }));
-  $('cclubm').onclick = () => send({ t: 'ctl', k: 'club', v: -1 }); $('cclubp').onclick = () => send({ t: 'ctl', k: 'club', v: 1 });
+  $('cclubs').onchange = e => send({ t: 'ctl', k: 'pick', v: +e.target.value }); $('cclubm').onclick = () => send({ t: 'ctl', k: 'club', v: -1 }); $('cclubp').onclick = () => send({ t: 'ctl', k: 'club', v: 1 });
   $('cangm').onclick = () => send({ t: 'ctl', k: 'angle', v: -1 }); $('cangp').onclick = () => send({ t: 'ctl', k: 'angle', v: 1 }); $('cstyle').onclick = () => send({ t: 'ctl', k: 'style' }); $('chand').onclick = () => send({ t: 'ctl', k: 'hand' });
   $('clearn').onclick = () => send({ t: 'ctl', k: 'learn' }); $('cgo').onclick = () => send({ t: 'ctl', k: 'start' });
   $('cback').onclick = () => { send({ t: 'ctl', k: 'leave' }); setTimeout(() => { link?.stop(); location.href = location.pathname; }, 250); };

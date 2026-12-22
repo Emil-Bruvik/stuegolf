@@ -19,6 +19,8 @@ const meter = (id, need, fill, label) => {
   text(t, label); t.style.textAlign = need > .55 ? 'left' : 'right'; t.style.color = need > .55 && fill > .2 ? '#fff' : 'var(--ink)';
 };
 // Tap once, or hold to repeat
+// A list laid invisibly over the club's name: tap the name to choose from the whole bag
+const fill = (id, names, at) => { const e = $(id), key = names.join('|'); if (e.dataset.key !== key) { e.dataset.key = key; e.replaceChildren(...names.map((n, i) => Object.assign(document.createElement('option'), { value: i, textContent: n }))); } e.disabled = !names.length; if (names.length) e.value = at; };
 const hold = (id, f) => { let t, r; const b = $(id), stop = () => { clearTimeout(t); clearInterval(r); }; b.onclick = f; b.onpointerdown = () => { stop(); t = setTimeout(() => { r = setInterval(f, 90); }, 400); }; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; };
 
 // ---------- sound ----------

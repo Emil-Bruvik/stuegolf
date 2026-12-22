@@ -52,14 +52,19 @@ Fairways climb, drop, lean to one side, run through valleys and over ridges, cha
 
 Slopes matter in golf: an uphill lie sends the ball higher and shorter, a downhill lie lower. With the ball above your feet it curves left, below them right. The suggested aim and strength allow for this, and lay up short of water that you would only just clear.
 
-## Wedges
+## The bag
 
-| Wedge | Full swing |
-|---|---|
-| Pitching | 96 m |
-| Gap | 81 m |
-| Sand | 66 m |
-| Lob | 51 m |
+| Club | Full swing | Club | Full swing |
+|---|---|---|---|
+| Driver | 222 m | 7 iron | 141 m |
+| 3 wood | 198 m | 8 iron | 130 m |
+| 2 iron | 187 m | 9 iron | 118 m |
+| 3 iron | 178 m | Pitching wedge | 104 m |
+| 4 iron | 170 m | Gap wedge | 88 m |
+| 5 iron | 162 m | Sand wedge | 70 m |
+| 6 iron | 152 m | Lob wedge | 52 m |
+
+Tap the name of the club, on the big screen or the phone, to choose from the whole bag.
 
 Every wedge can be hit three ways. **Low** lands early and runs, good for a long green or a slope up to the flag. **Normal** is a pitch. **High** goes shorter but stops quickly, good over a bunker or onto a raised green. The game suggests the first three wedges; the lob wedge is mostly your own choice.
 
@@ -98,7 +103,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `phone.js` | A player's phone |
 | `util.js`, `main.js` | Shared helpers; picks screen or phone from the link |
 
-There is no build step and no server of our own. Phones talk to the screen directly over WebRTC. The free public PeerJS service introduces them to each other, and relays the traffic if a direct connection is not possible. Names and swing speeds are kept only in the players' own browsers.
+There is no build step and no server of our own. After a change, raise `VERSION` at the bottom of `index.html`, so that browsers fetch the new files instead of their stored copies. Phones talk to the screen directly over WebRTC. The free public PeerJS service introduces them to each other, and relays the traffic if a direct connection is not possible. Names and swing speeds are kept only in the players' own browsers.
 
 To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), the shape of the ground in `SHAPES` (`physics.js`), and the forgiveness is in `swung()` (`game.js`).
 

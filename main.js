@@ -1,6 +1,6 @@
 // A link with a code (…/#K7QF2) opens the player's phone screen. Without one, this device runs the game.
 {
-  const code = location.hash.slice(1).toUpperCase(), load = src => new Promise((ok, no) => document.body.append(Object.assign(document.createElement('script'), { src, onload: ok, onerror: no })));
+  const code = location.hash.slice(1).toUpperCase(), load = src => new Promise((ok, no) => document.body.append(Object.assign(document.createElement('script'), { src: `${src}?v=${VERSION}`, onload: ok, onerror: no })));
   addEventListener('hashchange', () => location.reload());
   (async () => {
     if (Net.valid(code)) return load('phone.js');
