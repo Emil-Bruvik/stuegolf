@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stuegolf</title>
+<meta name="description" content="Living-room golf. Put the course on a big screen, scan the code, and swing your phone like a club.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1d6476">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d6476'/%3E%3Cpath d='M12 5v21' stroke='%23fff' stroke-width='2.5'/%3E%3Cpath d='M13 5l12 5-12 5z' fill='%23e23b22'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Familjen Grotesk";src:url(lib/font.woff2) format("woff2");font-weight:400 700;font-display:swap}
+/* Fjord at golden hour, one palette in both themes: white panels, fir ink, boathouse red */
+:root{color-scheme:light;--ink:#12302b;--soft:#4c665f;--panel:#fffefa;--line:#d5dfd6;--red:#c8321f;--sea:#1d6476;--sun:#ffd9a6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#2f7f92;color:var(--ink);font:500 16px/1.4 'Familjen Grotesk',system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:8px 14px;background:#e6eee6;font-weight:600;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--red);color:#fff;font-size:19px;font-weight:700;min-height:56px;width:100%}
+button:disabled{opacity:.55;cursor:default}
+button.quiet{background:none;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:clamp(44px,12vw,64px);line-height:1;font-weight:700;letter-spacing:-.03em}h2{font-size:32px;line-height:1.05;letter-spacing:-.02em}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:auto;width:min(560px,100%);background:var(--panel);border-radius:22px 22px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom,0px))}
+.row{display:flex;gap:10px;align-items:center}.row>.fill{flex:1}.soft{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The golf course. Drag down and flick up to hit the ball."></canvas>
+
+<style>
+#home header{position:fixed;left:12px;top:12px;background:var(--panel);border-radius:18px;padding:12px 18px 14px;max-width:calc(100% - 24px)}#home h1{font-size:clamp(38px,10vw,52px)}#home .lead{font-size:16px;color:var(--soft);margin-top:4px}
+#home .sheet{display:grid;gap:12px;max-height:74%;overflow:auto}.col{display:grid;gap:12px;align-content:start}
+#players{display:grid;gap:8px}#players i{width:18px;height:18px;border-radius:50%;flex:none}.nm{font-weight:600;font-size:18px;line-height:1.15}.nm small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+#players input,#myname{flex:1;height:44px;font-size:16px;border:0;border-bottom:2px solid var(--line);background:none;border-radius:0;-webkit-user-select:text;user-select:text}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts label{font-size:14px;color:var(--soft)}
+select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 10px;font-weight:600;font-size:16px;color:var(--ink)}
+#lobby{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center}#qr svg{display:block;width:100%;height:auto}
+#lobby b{display:block;font-size:40px;line-height:1;letter-spacing:.04em;margin:4px 0}#lobby p{overflow-wrap:anywhere}
+@media(min-width:900px){#home header{left:24px;top:20px}#home.open .sheet{width:min(1000px,94%);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;padding:28px;bottom:3vh;border-radius:26px;max-height:76%}
+#home.open #lobby{grid-template-columns:1fr;gap:12px;align-content:start}#home.open #qr{width:min(100%,46vh)}#home.open #lobby b{font-size:64px}#home.open #lobby p{font-size:19px}#home.open .nm{font-size:22px}}
+</style>
+<main id="home" hidden>
+  <header><h1>Stuegolf</h1><p class="lead">Golf in the living room. Your phone is the club.</p></header>
+  <div class="sheet">
+    <div id="lobby" hidden><div id="qr" role="img" aria-label="QR code that joins this game"></div><div><p>Scan to join with your own phone, or open <strong id="lurl"></strong> and type</p><b id="lcode"></b><p class="soft" id="lstate" role="status"></p></div></div>
+    <div class="col">
+      <div id="players"></div>
+      <button id="add">Add a player without a phone</button>
+      <button id="invite">Let friends join from their phones</button>
+      <div class="opts">
+        <label>Game<select id="mode"><option value="3">3 holes</option><option value="6">6 holes</option><option value="9">9 holes</option><option value="pin">Nearest the pin</option></select></label>
+        <label>Help<select id="help"><option value="2">Lots</option><option value="1">Some</option><option value="0">None</option></select></label>
+      </div>
+      <button class="go" id="tee">Tee off</button>
+      <button id="resume" hidden>Carry on with the last round</button>
+      <div class="row" id="typecode"><input id="codein" maxlength="5" placeholder="Code from a screen" aria-label="Code from a big screen" autocomplete="off" autocapitalize="characters" class="fill"><button id="codego">Join</button></div>
+    </div>
+  </div>
+</main>
+
+<style>
+#codein{height:46px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 12px;font-size:16px;text-transform:uppercase;-webkit-user-select:text;user-select:text}#codein::placeholder{text-transform:none;color:var(--soft)}
+#join{position:fixed;inset:0;background:linear-gradient(#1d6476,#2e7ea6 30%,#7fbcc8 52%,#ffd9a6 78%,#4d8f3c 78.2%);padding:max(8vh,28px) 22px 22px}
+#join{color:#fff}#join .sheet{display:grid;gap:14px;color:var(--ink)}#join h1+p{font-size:19px;font-weight:600;margin-top:8px}
+</style>
+<section id="join" hidden>
+  <h1>Stuegolf</h1><p>Joining game <span id="jcode"></span></p>
+  <div class="sheet" id="askname"><h2>What should we call you?</h2><input id="myname" maxlength="12" autocomplete="nickname" aria-label="Your name" placeholder="Your name"><button class="go" id="savename">Continue</button></div>
+  <div class="sheet" id="askjoin"><p><strong>Your phone is the club.</strong> Clear two metres around you and grip it hard, with a wrist strap if you have one.</p><button class="go" id="joinas">Join</button><p class="soft">If your phone asks about motion, choose Allow.</p><button class="quiet" id="rename">Change name</button></div>
+</section>
+
+<style>
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#top>*{background:var(--panel);border-radius:14px;padding:8px 12px;pointer-events:auto}
+#hole b{display:block;font-size:19px;line-height:1.15}#hole span{font-size:14px;color:var(--soft)}
+#wind{display:flex;gap:8px;align-items:center;font-weight:700}#wind svg{width:22px;height:22px;transition:transform .3s}
+#menu{min-height:44px}#codechip{font-weight:700;letter-spacing:.06em}#codechip::before{content:"Join ";font-weight:500;letter-spacing:0;color:var(--soft)}@media(max-width:600px){#codechip{display:none}}
+#bar .row+.row{margin-top:10px}#bar{padding-top:12px}
+#who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;overflow:hidden;white-space:nowrap}#who i,#cwho i{width:14px;height:14px;border-radius:50%;flex:none}
+#dist{margin-left:auto;font-size:28px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.pick{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;background:#e6eee6;border-radius:12px;text-align:center;font-weight:600;line-height:1.1}
+.pick button{padding:0;font-size:22px;background:none}.pick small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+.meter{position:relative;height:30px;border-radius:9px;background:#dfe8df;overflow:hidden;margin-top:10px}
+.meter .f{position:absolute;inset:0 auto 0 0;width:0;background:var(--sea)}
+.meter .n{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--red)}
+.meter span{position:absolute;inset:0;padding:0 10px;font-size:14px;line-height:30px;font-weight:600;text-align:right}
+#hint{margin-top:8px;text-align:center}
+#tell{position:fixed;left:0;right:0;top:19%;text-align:center;pointer-events:none;padding:0 16px}
+#tell b{display:inline-block;background:var(--red);color:#fff;font-size:clamp(28px,8vw,44px);line-height:1.05;padding:10px 20px;border-radius:16px;letter-spacing:-.02em}
+#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}#tiles div{font-size:13px;color:var(--soft)}#tiles b{display:block;font-size:23px;line-height:1.1;color:var(--ink);letter-spacing:-.02em}
+</style>
+<section id="play" hidden>
+  <div id="top">
+    <div id="hole"><b></b><span></span></div>
+    <div id="wind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 9h-4.5v11h-5V11H5z" fill="#1d6476"/></svg><span></span></div>
+    <div id="codechip" hidden><b></b></div>
+    <button id="menu">Card</button>
+  </div>
+  <div id="tell" role="status" hidden><b></b></div>
+  <div class="sheet" id="bar">
+    <div class="row"><div id="who"><i></i><span></span></div><div id="dist"></div></div>
+    <div id="aimui">
+      <div class="row" style="margin-top:8px">
+        <div class="pick fill"><button id="clubm" aria-label="Shorter club">−</button><div id="clubn"></div><button id="clubp" aria-label="Longer club">+</button></div>
+        <div class="pick fill"><button id="aiml" aria-label="Aim left">◀</button><div id="aimn"></div><button id="aimr" aria-label="Aim right">▶</button></div>
+      </div>
+      <div class="meter" id="meter"><div class="f"></div><div class="n"></div><span></span></div>
+      <button class="go" id="swing" style="margin-top:10px">Swing with this phone</button>
+      <p class="soft" id="hint"></p>
+      <button class="quiet" id="learn" style="width:100%" hidden></button>
+    </div>
+    <div id="after" hidden><div id="tiles"></div><button class="go" id="next">Next shot</button></div>
+  </div>
+</section>
+
+<style>
+#card{position:fixed;inset:0;background:rgba(18,48,43,.55);display:grid;place-items:center;padding:16px;overflow:auto}
+#card>div{background:var(--panel);border-radius:22px;padding:20px 18px;width:min(520px,100%);display:grid;gap:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis}
+th:first-child,td:first-child{text-align:left}tfoot td{font-weight:700;font-size:20px;border:0}th{font-size:15px}td.under{color:var(--red);font-weight:700}
+</style>
+<section id="card" hidden><div><h2></h2><div id="tbl" style="overflow-x:auto"></div><button class="go" id="cardgo"></button><button id="quit" class="quiet">End this game</button></div></section>
+
+<style>
+#club{position:fixed;inset:0;background:var(--sea);color:#fff;display:flex;flex-direction:column;gap:14px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+#club .big{flex:1;border-radius:26px;background:var(--red);color:#fff;font-size:34px;line-height:1.05;font-weight:700;width:100%}
+#club .big small{display:block;font-size:17px;font-weight:500;margin-top:10px;line-height:1.3}#club .big{touch-action:none}#club .big:disabled,#club .big.idle{background:#164f5e;color:#e6f1f2;opacity:1}
+#club .pick{color:var(--ink)}#cwho{display:flex;gap:8px;align-items:center;font-size:20px;font-weight:700}#cdist{margin-left:auto;font-size:28px}
+#club .quiet{color:#fff}#cgo{color:var(--ink)}#cmeter .f{background:var(--ink)}
+#arm{position:fixed;inset:0;background:var(--ink);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:14px;z-index:5}
+#arm.ready{background:var(--red)}#arm b{font-size:64px;line-height:1;letter-spacing:-.03em}#arm p{font-size:19px;max-width:20em}
+#arm button{position:absolute;top:18px;right:18px;background:rgba(255,255,255,.16);color:#fff}
+#note{position:fixed;left:16px;right:16px;top:76px;margin:auto;max-width:460px;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;z-index:6;display:flex;gap:12px;align-items:flex-start}#note button{background:rgba(255,255,255,.16);color:#fff}
+</style>
+<section id="club" hidden>
+  <div class="row"><div id="cwho"><i></i><span></span></div><div id="cdist"></div></div>
+  <button class="big" id="cswing"></button>
+  <div class="meter" id="cmeter" hidden><div class="f"></div><div class="n"></div><span></span></div>
+  <div class="row" id="cpicks" hidden>
+    <div class="pick fill"><button id="cclubm" aria-label="Shorter club">−</button><div id="cclubn"></div><button id="cclubp" aria-label="Longer club">+</button></div>
+    <div class="pick fill"><button id="caiml" aria-label="Aim left">◀</button><div>Aim</div><button id="caimr" aria-label="Aim right">▶</button></div>
+  </div>
+  <button id="cgo" hidden>Everyone is in, tee off</button>
+  <div class="row"><strong id="cscore"></strong><button class="quiet" id="clearn" hidden style="margin-left:auto">Relearn my swing</button><button class="quiet" id="cback" style="margin-left:auto">Leave</button></div>
+</section>
+<section id="arm" hidden><button id="disarm">Cancel</button><b></b><p></p></section>
+<div id="note" role="alert" hidden><p style="flex:1"></p><button>OK</button></div>
+
+<script src="swing.js"></script>
+<script src="util.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="net.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
