@@ -32,7 +32,7 @@ const Disc = (() => {
       const n = b.n, k = b.k, x = b.vx - (wind ? wind.x : 0), y = b.vy, z = b.vz - (wind ? wind.z : 0), v = Math.hypot(x, y, z) || 1e-6, d = [x / v, y / v, z / v];
       const nd = n[0] * d[0] + n[1] * d[1] + n[2] * d[2], al = Phys.clamp(-Math.asin(Phys.clamp(nd, -1, 1)), -.8, .8), CL = Phys.clamp(k.cl + 2 * al, -.9, 1.1), CD = k.cd + 2.1 * (al + .05) ** 2;
       let l = [n[0] - nd * d[0], n[1] - nd * d[1], n[2] - nd * d[2]]; const m = Math.hypot(...l) || 1; l = l.map(q => q / m);
-      const A = Q * v * v; b.vx += A * (CL * l[0] - CD * d[0]) * dt; b.vy += (A * (CL * l[1] - CD * d[1]) - G) * dt; b.vz += A * (CL * l[2] - CD * d[2]) * dt;
+      const A = Q * (H.air || 1) * v * v; b.vx += A * (CL * l[0] - CD * d[0]) * dt; b.vy += (A * (CL * l[1] - CD * d[1]) - G) * dt; b.vz += A * (CL * l[2] - CD * d[2]) * dt;
       // the spinning disc slowly leans over: with the spin while fast, against it as it slows
       const w = b.spin * (k.turn * Phys.clamp((v - k.vt) / 6, 0, 1.4) - k.fade * Phys.clamp((k.vf - v) / 6, 0, 1.5)), f = Math.hypot(b.vx, b.vz) || 1, r = [b.vz / f, 0, -b.vx / f];
       const q = n.map((c, i) => c + r[i] * w * dt), e = Math.hypot(...q); b.n = q.map(c => c / e);
@@ -44,13 +44,12 @@ const Disc = (() => {
         if (o < .34 && up > .5 && up < 1.66 && !b.clank) { b.clank = true; b.vx *= -.12; b.vz *= -.12; b.vy *= .2; b.ev.push('clank'); }
       }
       for (const t of H.trees) {
-        if (b.hit === t || Math.abs(t.x - b.x) > 4 || Math.abs(t.z - b.z) > 4) continue; const h = (b.y - t.y) / t.h, o = Math.hypot(t.x - b.x, t.z - b.z);
-        if (h < 1 && (o < .34 || h > (t.birch ? .5 : .2) && o < t.r * (t.birch ? .8 : .95 - h * .8))) { b.hit = t; b.vx *= -.1; b.vz *= -.1; b.vy = Math.min(0, b.vy) * .3; b.ev.push('tree'); }
+        if (b.hit !== t && Math.abs(t.x - b.x) < 5 && Math.abs(t.z - b.z) < 5 && Phys.inTree(t, b.x, b.y, b.z)) { b.hit = t; b.vx *= -.1; b.vz *= -.1; b.vy = Math.min(0, b.vy) * .3; b.ev.push('tree'); }
       }
       if (b.y <= g) {
         const s = H.surf(b.x, b.z); b.y = g; if (b.carry === null) b.carry = Math.hypot(b.x - b.x0, b.z - b.z0);
         if (s === 'water' || s === 'out') { b.mode = s; b.ev.push(s); return; }
-        b.vx *= .45; b.vz *= .45; b.vy = 0; b.mode = 'roll'; b.ev.push('land');
+        const g2 = .45 - .1 * (H.soft || 0); b.vx *= g2; b.vz *= g2; b.vy = 0; b.mode = 'roll'; b.ev.push('land');
       }
     } else if (b.mode === 'roll') { // sliding to a stop
       const s = H.surf(b.x, b.z), v = Math.hypot(b.vx, b.vz), mu = { sand: 14, deep: 13, rough: 8, rock: 4 }[s] || 6; if (s === 'water' || s === 'out') { b.mode = s; b.ev.push(s); return; }
@@ -60,18 +59,18 @@ const Disc = (() => {
     }
   }
   const moving = b => b.mode === 'air' || b.mode === 'roll';
-  const run = (H, b, keep) => { const path = []; let i = 0; while (moving(b) && b.t < 14) { if (keep && i++ % 6 === 0) path.push([b.x, b.y, b.z]); step(H, b, 1 / 120); } if (keep) path.push([b.x, b.y, b.z]); return path; };
+  const run = (H, b, keep, wind) => { const path = []; let i = 0; while (moving(b) && b.t < 14) { if (keep && i++ % 6 === 0) path.push([b.x, b.y, b.z]); step(H, b, 1 / 120, wind); } if (keep) path.push([b.x, b.y, b.z]); return path; };
   const memo = {}, F = { flat: true, h: () => 0, surf: () => 'fairway', trees: [] };
   const full = d => memo[d] ??= (() => { const b = toss(F, { x: 0, z: 0 }, 0, 1, 0, 1, d); run(F, b); return Math.hypot(b.x, b.z); })();
 
   // Find the aim and strength that end at the target when the disc leaves the hand at this angle
-  function solve(H, pos, to, disc, bank, spin) {
-    const O = { h: H.h, surf: () => 'fairway', trees: [] }, want = Math.hypot(to.x - pos.x, to.z - pos.z), head = Math.atan2(to.x - pos.x, to.z - pos.z); let dir = head, p = .8;
+  function solve(H, pos, to, disc, bank, spin, wind) {
+    const O = { h: H.h, soft: H.soft, air: H.air, surf: () => 'fairway', trees: [] }, want = Math.hypot(to.x - pos.x, to.z - pos.z), head = Math.atan2(to.x - pos.x, to.z - pos.z); let dir = head, p = .8;
     for (let k = 0; k < 3; k++) {
-      let a = .15, c = 1.1; for (let i = 0; i < 9; i++) { p = (a + c) / 2; const b = toss(O, pos, dir, p, bank, spin, disc); run(O, b); Math.hypot(b.x - pos.x, b.z - pos.z) < want ? a = p : c = p; }
-      const b = toss(O, pos, dir, p, bank, spin, disc); run(O, b); let e = Math.atan2(b.x - pos.x, b.z - pos.z) - head; e -= 2 * Math.PI * Math.round(e / 2 / Math.PI); dir -= e; if (Math.abs(e) < .004) break;
+      let a = .15, c = 1.1; for (let i = 0; i < 9; i++) { p = (a + c) / 2; const b = toss(O, pos, dir, p, bank, spin, disc); run(O, b, false, wind); Math.hypot(b.x - pos.x, b.z - pos.z) < want ? a = p : c = p; }
+      const b = toss(O, pos, dir, p, bank, spin, disc); run(O, b, false, wind); let e = Math.atan2(b.x - pos.x, b.z - pos.z) - head; e -= 2 * Math.PI * Math.round(e / 2 / Math.PI); dir -= e; if (Math.abs(e) < .004) break;
     }
-    const b = toss({ ...H, basket: false }, pos, dir, p, bank, spin, disc), path = run({ ...H, basket: false }, b, true);
+    const b = toss({ ...H, basket: false }, pos, dir, p, bank, spin, disc), path = run({ ...H, basket: false }, b, true, wind);
     return { dir, p, path, clear: !b.hit && moving(b) === false && b.mode === 'stop', miss: Math.hypot(b.x - to.x, b.z - to.z) };
   }
   return { DISCS, PUTTER, HAND, fly, toss, putt, puttV, step, moving, run, full, solve };

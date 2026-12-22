@@ -31,9 +31,21 @@ const SFX = {
   hit: p => { hiss(.09, 2600, .5 + p); tone(190, .08, .3, 0, 'triangle'); }, putt: () => { hiss(.04, 1500, .5); tone(420, .05, .15, 0, 'triangle'); },
   toss: p => { hiss(.28, 900 + 700 * p, .35 + p * .4, 1.4); }, land: () => hiss(.12, 420, .5), clank: () => { tone(870, .16, .22, 0, 'square'); tone(1310, .1, .12, .01, 'triangle'); },
   chains: () => { for (let i = 0; i < 16; i++) tone(2100 + Math.random() * 3200, .06 + Math.random() * .1, .07, Math.random() * .38, 'triangle'); SFX.holed(); },
+  thunder: () => { hiss(2.6, 90, 1.6, .4); hiss(1.5, 180, .7, .5); },
   bounce: () => hiss(.07, 300, .5), tree: () => hiss(.3, 1800, .4), water: () => { hiss(.7, 700, .9, .5); tone(110, .3, .2); },
   holed: () => { [0, .07, .13].forEach((t, i) => tone(300 - i * 40, .07, .3, t, 'triangle')); [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, .12, .35 + i * .09)); },
 };
+
+// Rain and wind in the background, faded in and out
+let amb = null;
+function ambience(K, ws = 0) {
+  if (!ac || ac.state !== 'running' && !amb) return; const t = ac.currentTime;
+  if (!amb) {
+    const n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; amb = {};
+    for (const [k, type, f, q] of [['rain', 'highpass', 1500, .2], ['wind', 'bandpass', 320, .7]]) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l).connect(g).connect(ac.destination); s.start(); amb[k] = g; }
+  }
+  amb.rain.gain.setTargetAtTime(K ? K.rain * .055 : 0, t, 1.6); amb.wind.gain.setTargetAtTime(K ? clamp((ws - 3) / 6, 0, 1) * .11 : 0, t, 1.6);
+}
 
 // Keep the display on while playing; the browser drops this whenever the page is hidden
 let lock = null, awake = false;

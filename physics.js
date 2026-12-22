@@ -29,65 +29,94 @@ const Phys = (() => {
     out:     { name: 'Out of bounds', keep: 0, e: 0, mu: 99, lie: 1 },
   };
 
+  // Trees. h, r = height and crown radius in metres. lo = where the crown starts (share of the height), taper = how much it narrows upwards
+  const SPECIES = {
+    spruce: { h: [7, 14],   r: [1.8, 3],   lo: .16, taper: .8 },
+    pine:   { h: [11, 17],  r: [2.1, 3.1], lo: .56, taper: .3 },
+    larch:  { h: [10, 15],  r: [1.7, 2.4], lo: .2,  taper: .75 },
+    birch:  { h: [6, 10],   r: [2, 2.7],   lo: .36, taper: .15 },
+    aspen:  { h: [10, 15],  r: [1.3, 1.8], lo: .2,  taper: .2 },
+    oak:    { h: [8, 12],   r: [3.3, 4.5], lo: .3,  taper: .1 },
+    rowan:  { h: [4, 6],    r: [1.6, 2.1], lo: .36, taper: .1 },
+    willow: { h: [6, 8],    r: [2.9, 3.7], lo: .16, taper: .15 },
+    apple:  { h: [3.4, 4.6], r: [1.7, 2.3], lo: .34, taper: .1 },
+    snag:   { h: [6, 9],    r: [.5, .7],   lo: .5,  taper: .5 },
+  };
+  // The character of a hole: which trees grow there and what the rough looks like (rough = three greens, deco = what is scattered in it)
+  const THEMES = {
+    meadow:  { mix: { birch: 4, oak: 2, rowan: 3, aspen: 1 },  rough: ['#4d8f3c', '#5a9d45', '#417f35'], deco: 'flowers' },
+    pine:    { mix: { pine: 7, birch: 1, snag: .5 },           rough: ['#5c8a44', '#6d9750', '#4d7a3a'], deco: 'heather' },
+    oak:     { mix: { oak: 5, birch: 2, rowan: 1 },            rough: ['#47883a', '#539442', '#3b7633'], deco: 'leaves' },
+    links:   { mix: { rowan: 1, birch: .6, snag: .3 },         rough: ['#7f9a4c', '#93a95a', '#6c8a42'], deco: 'fescue', few: .3 },
+    spruce:  { mix: { spruce: 8, birch: 1, snag: .4 },         rough: ['#437f39', '#4d8c40', '#387033'], deco: 'moss' },
+    marsh:   { mix: { willow: 4, birch: 3, aspen: 1 },         rough: ['#5c9040', '#6f9e4a', '#4b8038'], deco: 'reeds' },
+    larch:   { mix: { larch: 6, spruce: 2, birch: 1 },         rough: ['#6b8f42', '#7d9c4c', '#5a8039'], deco: 'leaves' },
+    orchard: { mix: { apple: 7, rowan: 1, birch: 1 },          rough: ['#549a40', '#63a84a', '#478a38'], deco: 'flowers' },
+    farm:    { mix: { birch: 3, spruce: 3, oak: 1, rowan: 2 }, rough: ['#58983f', '#68a54b', '#4b8938'], deco: 'flowers', sheep: true },
+    shore:   { mix: { aspen: 3, willow: 2, birch: 2, spruce: 1 }, rough: ['#4f8f42', '#5d9c4c', '#42803a'], deco: 'reeds' },
+  };
+
   // bend = sideways shift of the middle of the hole, gx = sideways position of the green.
-  // Hazards are ellipses [x, z, rx, rz]. tilt = slope of the green (x, z).
+  // Hazards are ellipses [x, z, rx, rz]; a bunker may have its own depth as a fifth number. tilt = slope of the green (x, z).
   // Optional: path = corner points in place of bend, play = length along the hole, fw = half the fairway width,
-  // up = [height at tee, height at green, from z, to z], creek = [z, slant], knoll = rock [x, z, rx, rz, height, trees?],
-  // deep = heavy rough, und = waves on the green, drop = metres down behind the green,
+  // up = [height at tee, height at green, from z, to z], knoll = rock [x, z, rx, rz, height, trees?],
+  // rivers = ['X', z, slant, half width] across the hole or ['Z', x, slant, half width] along it, deep = heavy rough,
+  // und = waves on the green, drop = metres down behind the green, guard = single trees [x, z, kind],
   // lake = places where the shore comes close: [side, from z, to z, shore x].
   const FJORD = [
-    { name: 'Naustet',   par: 4, len: 310, bend: 18,  gx: 6,   gr: 13, amp: 1.3, seed: 1, tilt: [.012, .008],  sand: [[-14, 300, 6, 8], [30, 205, 7, 10]], water: [[36, 290, 14, 22]], lake: [['L', 90, 215, 48]] },
-    { name: 'Tjernet',   par: 3, len: 132, bend: 0,   gx: 0,   gr: 13, amp: .8,  seed: 2, tilt: [-.014, .01],  sand: [[18, 136, 5, 8]], water: [[-4, 88, 30, 17]], lake: [['R', 60, 170, 42]] },
-    { name: 'Svingen',   par: 4, len: 340, bend: 52,  gx: -28, gr: 13, amp: 1.6, seed: 3, tilt: [.01, -.008],  sand: [[-8, 322, 6, 6], [2, 190, 8, 11]], water: [[-30, 212, 17, 32]], lake: [['L', 275, 400, 58]] },
-    { name: 'Gryta',     par: 3, len: 158, bend: 0,   gx: 5,   gr: 14, amp: 1.5, seed: 4, tilt: [.016, .004],  sand: [[-12, 152, 6, 8], [22, 150, 6, 8], [5, 134, 8, 4]], water: [[-22, 112, 16, 14]], lake: [['R', 90, 210, 46]] },
-    { name: 'Langstranda', par: 5, len: 450, bend: -22, gx: 14, gr: 14, amp: 1.4, seed: 5, tilt: [-.01, .012], sand: [[-4, 440, 6, 8], [-42, 230, 8, 10]], water: [[34, 300, 17, 42]], lake: [['L', 350, 520, 40], ['R', 60, 190, 44]] },
-    { name: 'Snarvegen', par: 4, len: 262, bend: -14, gx: 8,   gr: 12, amp: 1.1, seed: 6, tilt: [.008, .016],  sand: [[-9, 252, 6, 9], [22, 240, 6, 6], [2, 205, 7, 5]], water: [[36, 198, 15, 22]], lake: [['L', 50, 185, 46]] },
-    { name: 'Holmen',    par: 3, len: 108, bend: 0,   gx: 0,   gr: 14, amp: .5,  seed: 7, tilt: [-.008, -.01], sand: [], water: [[-32, 104, 15, 28], [32, 104, 15, 28], [0, 70, 30, 14]] },
-    { name: 'Lia',       par: 4, len: 355, bend: -50, gx: 26,  gr: 13, amp: 1.8, seed: 8, tilt: [.014, -.01],  sand: [[8, 345, 6, 8], [-2, 215, 8, 10]], water: [[25, 188, 16, 34]], lake: [['R', 300, 430, 56]] },
-    { name: 'Heimatt',   par: 4, len: 325, bend: 14,  gx: -6,  gr: 15, amp: 1.2, seed: 9, tilt: [-.012, .014], sand: [[14, 318, 6, 9]], water: [[-36, 285, 15, 34]], lake: [['R', 60, 210, 46]] },
+    { name: 'Naustet',   theme: 'meadow', par: 4, len: 310, bend: 18,  gx: 6,   gr: 13, amp: 1.3, seed: 1, tilt: [.012, .008],  sand: [[-14, 300, 6, 8], [30, 205, 7, 10], [-7, 198, 6, 9], [24, 250, 5, 6]], water: [[36, 290, 14, 22], [-34, 262, 10, 15]], rivers: [['X', 126, .1, 3.4]], lake: [['L', 90, 215, 48]], guard: [[-16, 160, 'oak'], [34, 172, 'birch']] },
+    { name: 'Tjernet',   theme: 'pine',   par: 3, len: 132, bend: 0,   gx: 0,   gr: 13, amp: .8,  seed: 2, tilt: [-.014, .01],  sand: [[18, 136, 5, 8], [-18, 127, 5, 7]], water: [[-4, 83, 30, 15]], lake: [['R', 60, 170, 42]] },
+    { name: 'Svingen',   theme: 'oak',    par: 4, len: 340, bend: 52,  gx: -28, gr: 13, amp: 1.6, seed: 3, tilt: [.01, -.008],  sand: [[-8, 322, 6, 6], [2, 190, 8, 11], [39, 196, 5, 8], [36, 222, 5, 7]], water: [[-30, 212, 17, 32], [50, 118, 12, 20]], lake: [['L', 275, 400, 58]], guard: [[-7, 146, 'oak'], [-4, 238, 'oak']] },
+    { name: 'Gryta',     theme: 'links',  par: 3, len: 158, bend: 0,   gx: 5,   gr: 14, amp: 1.5, seed: 4, tilt: [.016, .004],  sand: [[-12, 152, 6, 8], [22, 150, 6, 8], [2, 132, 2.8, 2.6, 1.1], [13, 128, 2.6, 2.8, 1.1], [-8, 128, 2.7, 2.7, 1.1]], water: [[-24, 104, 15, 14]], lake: [['R', 90, 210, 46]] },
+    { name: 'Langstranda', theme: 'links', par: 5, len: 450, bend: -22, gx: 14, gr: 14, amp: 1.4, seed: 5, tilt: [-.01, .012], sand: [[-4, 440, 6, 8], [-42, 230, 8, 10], [9, 208, 3, 3, 1.1], [-26, 190, 3, 3.2, 1.1], [-22, 350, 6, 7], [17, 366, 3, 3, 1.1], [3, 336, 3, 3, 1.1]], water: [[34, 300, 17, 42]], rivers: [['X', 398, .06, 3]], lake: [['L', 350, 520, 40], ['R', 60, 190, 44]] },
+    { name: 'Snarvegen', theme: 'spruce', par: 4, len: 262, bend: -14, gx: 8,   gr: 12, amp: 1.1, seed: 6, tilt: [.008, .016],  sand: [[-9, 252, 6, 9], [22, 240, 6, 6], [2, 205, 7, 5], [-19, 186, 5, 7]], water: [[36, 198, 15, 22]], rivers: [['X', 146, -.14, 4.6]], lake: [['L', 50, 185, 46]], guard: [[17, 168, 'spruce']] },
+    { name: 'Holmen',    theme: 'marsh',  par: 3, len: 108, bend: 0,   gx: 0,   gr: 14, amp: .5,  seed: 7, tilt: [-.008, -.01], sand: [[0, 126, 7, 3.4]], water: [[-32, 104, 15, 28], [32, 104, 15, 28], [0, 70, 30, 14], [-26, 34, 9, 13]] },
+    { name: 'Lia',       theme: 'larch',  par: 4, len: 355, bend: -50, gx: 26,  gr: 13, amp: 1.8, seed: 8, tilt: [.014, -.01],  sand: [[8, 345, 6, 8], [-2, 215, 8, 10], [-33, 228, 5, 8], [-14, 262, 3, 3, 1.1]], water: [[25, 188, 16, 34], [-46, 150, 11, 18]], rivers: [['X', 300, .12, 2.6]], lake: [['R', 320, 430, 56]], guard: [[6, 160, 'larch']] },
+    { name: 'Heimatt',   theme: 'orchard', par: 4, len: 325, bend: 14,  gx: -6,  gr: 15, amp: 1.2, seed: 9, tilt: [-.012, .014], sand: [[14, 318, 6, 9], [20, 192, 6, 8], [-12, 176, 5, 7], [-24, 334, 5, 7]], water: [[-36, 285, 15, 34]], rivers: [['X', 236, .12, 5]], lake: [['R', 60, 210, 46]] },
   ];
 
   // Voss Golfklubb, from the 58 tees. Par and length of every hole are the club's own scorecard. Holes 4, 5, 8 and 9
-  // follow the club's written hole guide. Its guide to 1, 2, 3, 6 and 7 was not to be found, so their shapes are made up. The ponds (water) are added for fun.
+  // follow the club's written hole guide. Its guide to 1, 2, 3, 6 and 7 was not to be found, so their shapes are made up.
+  // The ponds, the rivers of 2, 6 and 7 and the kinds of trees are added for fun.
   const V = { name: 'Voss GK', land: true, water: [], sand: [] };
   const VOSS = [
-    { ...V, par: 4, play: 385, len: 383, bend: 26,  gx: 10,  gr: 14, amp: 1.1, seed: 21, tilt: [.008, .012], fw: 18, up: [2, 1], sand: [[-9, 370, 6, 7], [32, 200, 6, 9]], water: [[-32, 262, 14, 28]], houses: true },
-    { ...V, par: 4, play: 349, len: 346, bend: -34, gx: -14, gr: 13, amp: 1.2, seed: 22, tilt: [.012, .008], lake: [['R', 110, 390, 40]], sand: [[5, 334, 6, 7]], water: [[-46, 316, 13, 24]] },
-    { ...V, par: 3, play: 112, len: 112, bend: 0,   gx: 0,   gr: 12, amp: .8,  seed: 23, tilt: [-.012, .012], up: [3, 1.5], sand: [[-16, 108, 5, 8], [14, 103, 6, 5]], water: [[20, 72, 14, 15]] },
-    { ...V, par: 5, play: 467, len: 464, bend: 18,  gx: -10, gr: 14, amp: 1.3, seed: 24, tilt: [-.008, .014], und: .13, up: [1, 7, 392, 446], creek: [368, .12],
-      sand: [[-7, 286, 5, 6], [8, 292, 5, 6], [-1, 304, 6, 5], [14, 310, 5, 6], [-27, 455, 5, 8], [8, 450, 6, 6]], knoll: [[50, 212, 17, 26, 7]], ruin: [-36, 150], water: [[-40, 322, 13, 24]] },
-    { ...V, par: 3, play: 145, len: 145, bend: 0,   gx: 0,   gr: 13, amp: .5,  seed: 25, tilt: [.01, .012], up: [12, 1, 14, 84], creek: [114, .08], sand: [[18, 146, 5, 8]], water: [[-30, 112, 16, 13]] },
-    { ...V, par: 4, play: 320, len: 318, bend: 30,  gx: 16,  gr: 13, amp: 1.4, seed: 26, tilt: [-.01, .014], up: [1, 6, 150, 296], sand: [[0, 306, 6, 7], [32, 312, 5, 8]], water: [[54, 112, 14, 32]] },
-    { ...V, par: 4, play: 272, len: 270, bend: -20, gx: -6,  gr: 12, amp: 1.2, seed: 27, tilt: [.014, .006], up: [6, 1, 20, 150], sand: [[-22, 262, 6, 7], [9, 250, 6, 6], [-10, 196, 7, 7]], water: [[25, 190, 13, 27]] },
-    { ...V, par: 4, play: 380, len: 352, path: [[0, 0], [10, 262], [-60, 352]], gx: -60, gr: 17, amp: .8, seed: 28, tilt: [0, .016], fw: 22, up: [6, 1, 30, 200],
+    { ...V, theme: 'farm', par: 4, play: 385, len: 383, bend: 26,  gx: 10,  gr: 14, amp: 1.1, seed: 21, tilt: [.008, .012], fw: 18, up: [2, 1], sand: [[-9, 370, 6, 7], [32, 200, 6, 9], [-4, 216, 6, 8], [29, 300, 5, 7]], water: [[-32, 262, 14, 28], [54, 330, 11, 18]], guard: [[-12, 158, 'oak']], houses: true },
+    { ...V, theme: 'shore', par: 4, play: 349, len: 346, bend: -34, gx: -14, gr: 13, amp: 1.2, seed: 22, tilt: [.012, .008], lake: [['R', 110, 390, 40]], sand: [[5, 334, 6, 7], [-39, 206, 5, 8], [-6, 188, 5, 7]], water: [[-46, 316, 13, 24]], rivers: [['X', 258, .1, 4]] },
+    { ...V, theme: 'spruce', par: 3, play: 112, len: 112, bend: 0,   gx: 0,   gr: 12, amp: .8,  seed: 23, tilt: [-.012, .012], up: [3, 1.5], sand: [[-16, 108, 5, 8], [14, 103, 6, 5], [-4, 94, 3, 2.6, 1.1]], water: [[20, 72, 14, 15]] },
+    { ...V, theme: 'farm', par: 5, play: 467, len: 464, bend: 18,  gx: -10, gr: 14, amp: 1.3, seed: 24, tilt: [-.008, .014], und: .13, up: [1, 7, 392, 446], rivers: [['X', 368, .12, 1.9]],
+      sand: [[-7, 286, 5, 6], [8, 292, 5, 6], [-1, 304, 6, 5], [14, 310, 5, 6], [-27, 455, 5, 8], [8, 450, 6, 6]], knoll: [[50, 212, 17, 26, 7]], ruin: [-36, 150], water: [[-40, 322, 13, 24], [44, 128, 12, 18]], guard: [[-22, 196, 'oak'], [-24, 240, 'rowan']] },
+    { ...V, theme: 'marsh', par: 3, play: 145, len: 145, bend: 0,   gx: 0,   gr: 13, amp: .5,  seed: 25, tilt: [.01, .012], up: [12, 1, 14, 84], rivers: [['X', 114, .08, 1.9]], sand: [[18, 146, 5, 8]], water: [[-30, 112, 16, 13]] },
+    { ...V, theme: 'pine', par: 4, play: 320, len: 318, bend: 30,  gx: 16,  gr: 13, amp: 1.4, seed: 26, tilt: [-.01, .014], up: [1, 6, 150, 296], sand: [[0, 306, 6, 7], [32, 312, 5, 8], [3, 198, 5, 8], [37, 184, 5, 8]], water: [[54, 112, 14, 32]], rivers: [['Z', -20, 0, 3]], guard: [[38, 226, 'pine']] },
+    { ...V, theme: 'larch', par: 4, play: 272, len: 270, bend: -20, gx: -6,  gr: 12, amp: 1.2, seed: 27, tilt: [.014, .006], up: [6, 1, 20, 150], sand: [[-22, 262, 6, 7], [9, 250, 6, 6], [-10, 196, 7, 7], [-27, 172, 5, 7]], water: [[25, 190, 13, 27], [-44, 222, 11, 18]], rivers: [['X', 112, -.1, 4]] },
+    { ...V, theme: 'spruce', par: 4, play: 380, len: 352, path: [[0, 0], [10, 262], [-60, 352]], gx: -60, gr: 17, amp: .8, seed: 28, tilt: [0, .016], fw: 22, up: [6, 1, 30, 200],
       sand: [[-40, 338, 6, 6], [-58, 329, 7, 5], [-38, 358, 5, 7]], knoll: [[-44, 236, 25, 40, 8, true]], deep: [[-88, 350, 9, 24]], water: [[47, 196, 13, 36]] },
-    { ...V, par: 5, play: 480, len: 478, bend: -16, gx: 4,   gr: 14, amp: .9, seed: 29, tilt: [.01, .012], und: .14, up: [1, 7, 404, 460], creek: [328, -.1], drop: 6, lake: [['R', 60, 400, 38]],
+    { ...V, theme: 'shore', par: 5, play: 480, len: 478, bend: -16, gx: 4,   gr: 14, amp: .9, seed: 29, tilt: [.01, .012], und: .14, up: [1, 7, 404, 460], rivers: [['X', 328, -.1, 1.9]], drop: 6, lake: [['R', 60, 400, 38]],
       sand: [[-14, 420, 6, 6], [15, 430, 6, 6], [-17, 446, 5, 7], [23, 454, 5, 7], [-14, 470, 5, 8], [22, 476, 5, 8]], deep: [[-46, 130, 16, 80], [-48, 290, 16, 80]], houses: true },
   ];
   // Disc golf at the same two places: own holes, invented. guard = trees that block the straight line. gr = the 10 m putting circle, fw = half the gap in the trees.
   const D = { disc: true, gr: 10, fw: 8, amp: 1, tilt: [0, 0], sand: [], water: [], bend: 0, gx: 0 };
   const FJORD_DISC = [
-    { ...D, name: 'Naustet',     par: 3, len: 74,  bend: 6,   gx: 4,  seed: 41, guard: [[1, 40]], lake: [['L', 20, 120, 24]] },
-    { ...D, name: 'Tjernet',     par: 3, len: 62,  seed: 42, fw: 11, water: [[-2, 36, 26, 13]] },
-    { ...D, name: 'Svingen',     par: 4, len: 138, path: [[0, 0], [14, 72], [-26, 138]], gx: -26, seed: 43, fw: 9, amp: 1.5 },
-    { ...D, name: 'Gryta',       par: 3, len: 70,  gx: -4, seed: 44, guard: [[-2, 34, 1]], up: [9, 0, 8, 58], water: [[18, 62, 9, 14]] },
-    { ...D, name: 'Langstranda', par: 4, len: 172, bend: -18, gx: 8, seed: 45, guard: [[-6, 96], [2, 140, 1]], fw: 11, lake: [['R', 20, 230, 27]] },
-    { ...D, name: 'Snarvegen',   par: 3, len: 88,  bend: -26, gx: -6, seed: 46, guard: [[-4, 60]], fw: 7, amp: 1.4 },
-    { ...D, name: 'Holmen',      par: 3, len: 56,  seed: 47, fw: 14, amp: .5, water: [[-25, 54, 11, 22], [25, 54, 11, 22], [0, 30, 26, 10]] },
-    { ...D, name: 'Lia',         par: 3, len: 98,  bend: 22, gx: 10, seed: 48, guard: [[8, 58, 1]], up: [0, 7, 30, 90], fw: 8, amp: 1.6 },
-    { ...D, name: 'Heimatt',     par: 3, len: 82,  gx: -3, seed: 49, fw: 10, water: [[17, 78, 9, 17]], lake: [['L', 40, 150, 30]] },
+    { ...D, name: 'Naustet',     theme: 'meadow', par: 3, len: 74,  bend: 6,   gx: 4,  seed: 41, guard: [[1, 40, 'oak']], lake: [['L', 20, 120, 24]] },
+    { ...D, name: 'Tjernet',     theme: 'pine',   par: 3, len: 62,  seed: 42, fw: 11, water: [[-2, 36, 26, 13]] },
+    { ...D, name: 'Svingen',     theme: 'oak',    par: 4, len: 138, path: [[0, 0], [14, 72], [-26, 138]], gx: -26, seed: 43, fw: 9, amp: 1.5, rivers: [['X', 104, .1, 2.6]] },
+    { ...D, name: 'Gryta',       theme: 'links',  par: 3, len: 70,  gx: -4, seed: 44, guard: [[-2, 34, 'birch']], up: [9, 0, 8, 58], water: [[18, 62, 9, 14]] },
+    { ...D, name: 'Langstranda', theme: 'shore',  par: 4, len: 172, bend: -18, gx: 8, seed: 45, guard: [[-6, 96, 'pine'], [2, 140, 'birch']], fw: 11, rivers: [['X', 122, -.08, 3]], lake: [['R', 20, 230, 27]] },
+    { ...D, name: 'Snarvegen',   theme: 'spruce', par: 3, len: 88,  bend: -26, gx: -6, seed: 46, guard: [[-4, 60, 'spruce']], fw: 7, amp: 1.4 },
+    { ...D, name: 'Holmen',      theme: 'marsh',  par: 3, len: 56,  seed: 47, fw: 14, amp: .5, water: [[-25, 54, 11, 22], [25, 54, 11, 22], [0, 30, 26, 10]] },
+    { ...D, name: 'Lia',         theme: 'larch',  par: 3, len: 98,  bend: 22, gx: 10, seed: 48, guard: [[8, 58, 'larch']], up: [0, 7, 30, 90], fw: 8, amp: 1.6, rivers: [['X', 36, .12, 2.4]] },
+    { ...D, name: 'Heimatt',     theme: 'orchard', par: 3, len: 82,  gx: -3, seed: 49, fw: 10, water: [[17, 78, 9, 17]], guard: [[-1, 48, 'apple']], lake: [['L', 40, 150, 30]] },
   ];
   const W = { ...D, name: 'Voss', land: true };
   const VOSS_DISC = [
-    { ...W, par: 3, len: 78,  bend: -8, gx: -4, seed: 51, guard: [[-2, 46, 1]], up: [2, 1], fw: 10, houses: true },
-    { ...W, par: 3, len: 66,  gx: 2, seed: 52, fw: 8, lake: [['R', 10, 120, 24]] },
-    { ...W, par: 3, len: 94,  bend: 26, gx: 8, seed: 53, guard: [[6, 50]], fw: 7, amp: 1.4 },
-    { ...W, par: 4, len: 164, bend: 14, gx: -10, seed: 54, guard: [[6, 60, 1]], up: [1, 7, 118, 154], creek: [102, .12], knoll: [[-24, 66, 12, 18, 5, true]], fw: 10, ruin: [30, 44] },
-    { ...W, par: 3, len: 90,  seed: 55, up: [14, 1, 8, 62], creek: [68, .08], fw: 11, water: [[-22, 66, 12, 9]] },
-    { ...W, par: 3, len: 72,  bend: -20, gx: -10, seed: 56, guard: [[-4, 34]], up: [0, 6, 20, 64], fw: 7 },
-    { ...W, par: 3, len: 58,  gx: 3, seed: 57, guard: [[2, 30, 1]], fw: 9, water: [[-14, 50, 9, 16]] },
-    { ...W, par: 4, len: 142, path: [[0, 0], [6, 82], [-36, 142]], gx: -36, seed: 58, up: [5, 1, 14, 80], knoll: [[-32, 70, 16, 24, 7, true]], fw: 9 },
-    { ...W, par: 4, len: 176, bend: -10, gx: 5, seed: 59, creek: [120, -.1], up: [1, 6, 132, 166], drop: 5, fw: 12, lake: [['R', 20, 240, 32]], houses: true },
+    { ...W, theme: 'farm',   par: 3, len: 78,  bend: -8, gx: -4, seed: 51, guard: [[-2, 46, 'birch']], up: [2, 1], fw: 10, water: [[20, 60, 8, 13]], houses: true },
+    { ...W, theme: 'shore',  par: 3, len: 66,  gx: 2, seed: 52, fw: 8, lake: [['R', 10, 120, 24]] },
+    { ...W, theme: 'pine',   par: 3, len: 94,  bend: 26, gx: 8, seed: 53, guard: [[6, 50, 'pine']], fw: 7, amp: 1.4, rivers: [['Z', -11, 0, 2.4]] },
+    { ...W, theme: 'oak',    par: 4, len: 164, bend: 14, gx: -10, seed: 54, guard: [[6, 60, 'oak']], up: [1, 7, 118, 154], rivers: [['X', 102, .12, 2.4]], knoll: [[-24, 66, 12, 18, 5, true]], fw: 10, ruin: [30, 44] },
+    { ...W, theme: 'spruce', par: 3, len: 90,  seed: 55, up: [14, 1, 8, 62], rivers: [['X', 68, .08, 2.2]], fw: 11, water: [[-22, 66, 12, 9]] },
+    { ...W, theme: 'larch',  par: 3, len: 72,  bend: -20, gx: -10, seed: 56, guard: [[-4, 34, 'larch']], up: [0, 6, 20, 64], fw: 7 },
+    { ...W, theme: 'marsh',  par: 3, len: 58,  gx: 3, seed: 57, guard: [[2, 30, 'willow']], fw: 9, water: [[-14, 50, 9, 16], [19, 34, 8, 12]] },
+    { ...W, theme: 'spruce', par: 4, len: 142, path: [[0, 0], [6, 82], [-36, 142]], gx: -36, seed: 58, up: [5, 1, 14, 80], knoll: [[-32, 70, 16, 24, 7, true]], fw: 9 },
+    { ...W, theme: 'shore',  par: 4, len: 176, bend: -10, gx: 5, seed: 59, rivers: [['X', 120, -.1, 3]], up: [1, 6, 132, 166], drop: 5, fw: 12, lake: [['R', 20, 240, 32]], houses: true },
   ];
   // pin = the holes used for nearest the pin, tour = the hole behind the menu
   const COURSES = [
@@ -102,11 +131,12 @@ const Phys = (() => {
   // Bunkers and ponds are ellipses with an uneven outline: wob = how far out the edge is in direction a
   const wob = (e, a) => 1 + .1 * Math.sin(3 * a + e[0]) + .07 * Math.sin(5 * a + e[1]);
   const blob = (e, x, z) => { const k = ell(e, x, z); return k > 1.9 ? k : k / wob(e, Math.atan2((z - e[1]) / e[3], (x - e[0]) / e[2])); };
-  const depth = e => Math.min(1.75, .17 * Math.min(e[2], e[3]) + .35);
+  const depth = e => e[4] || Math.min(1.75, .17 * Math.min(e[2], e[3]) + .35);
+  const inTree = (t, x, y, z) => { const k = (y - t.y) / t.h; if (k >= 1 || k < -.05) return false; const S = SPECIES[t.kind], o = Math.hypot(t.x - x, t.z - z); return o < .3 && k < .94 || k > S.lo && o < t.r * (1 - S.taper * k); };
 
   // Turn a course entry into something playable
   function build(i, course = 0, sport = 'golf') {
-    const s = COURSES[course][sport].holes[i], H = { knoll: [], deep: [], fw: 17, up: [0, 0], ...s, i, course, cup: null, line: [], trees: [] }, L = s.len;
+    const s = COURSES[course][sport].holes[i], H = { theme: 'meadow', knoll: [], deep: [], fw: 17, up: [0, 0], ...s, i, course, cup: null, line: [], trees: [] }, L = s.len;
     for (let k = 0; k <= 40; k++) {
       const t = k / 40, u = 1 - t;
       if (s.path) { // two straights with a rounded corner
@@ -119,7 +149,10 @@ const Phys = (() => {
     H.cup = s.disc ? { x: s.gx, z: L } : { x: s.gx + (r() - .5) * s.gr * .8, z: L + (r() - .5) * s.gr * .8 };
     H.play ??= Math.round(Math.hypot(H.cup.x, H.cup.z));
     const [t0, g0, z0 = L * .3, z1 = L * .9] = H.up, base = z => t0 + (g0 - t0) * smooth(z0, z1, z);
-    H.creekAt = x => s.creek[0] + s.creek[1] * x + 3 * Math.sin(x * .07 + s.seed);
+    // Rivers: a gently winding centre line, across the hole (u = x) or along it (u = z). dep = how deep the bed is
+    H.rivers = (s.rivers || []).map(([ax, p, sl, w], n) => { const f = ax === 'X' ? .055 : .042, am = 2.6 + w * .5, ph = s.seed + n * 2; return { ax, w, dep: .6 + w * .08, at: u => p + sl * u + am * Math.sin(u * f + ph) - am * Math.sin(ph) * (ax === 'Z' ? 1 : 0), k: u => Math.sqrt(1 + (sl + am * f * Math.cos(u * f + ph)) ** 2) }; });
+    const off = (v, x, z) => v.ax === 'X' ? Math.abs(z - v.at(x)) / v.k(x) : Math.abs(x - v.at(z)) / v.k(z);
+    H.river = (x, z) => { let d = 1e3; for (const v of H.rivers) d = Math.min(d, off(v, x, z) - v.w); return d; }; // metres from the nearest bank, negative in the river
     // Where the shore runs on each side (k = 1 right, -1 left); 1e3 where that side is land
     const lakes = k => (s.lake || []).filter(l => l[0] === (k > 0 ? 'R' : 'L'));
     H.shore = (k, z) => { const ls = lakes(k); if (s.land && !ls.length) return 1e3; let x = 86; for (const [, a, b, w] of ls) x -= Math.max(0, x - w) * smooth(a - 45, a, z) * (1 - smooth(b, b + 45, z)); return x; };
@@ -141,7 +174,7 @@ const Phys = (() => {
     // a pond lies a little below the lowest point of its bank
     H.ponds = s.water.map(e => { let y = 1e9; for (const k of [1.12, 1.36]) for (let a = 0; a < 6.28; a += .4) y = Math.min(y, land(e[0] + Math.cos(a) * e[2] * k * wob(e, a), e[1] + Math.sin(a) * e[3] * k * wob(e, a))); return { e, y: y - .3 }; });
     const front = H.sand.map(e => Math.atan2((H.cup.z - e[1]) / e[3], (H.cup.x - e[0]) / e[2]));
-    H.h = (x, z) => {
+    H.dry = (x, z) => { // everything but the river beds
       let h = land(x, z);
       for (const { e, y } of H.ponds) { const w = 1 - smooth(1, 1.3, blob(e, x, z)); if (w > 0) h = h * (1 - w) + (y - 1) * w; }
       H.sand.forEach((e, i) => { // a steep-sided bowl with a raised grass lip, highest towards the green
@@ -149,17 +182,18 @@ const Phys = (() => {
         const f = .55 + .45 * Math.cos(Math.atan2((z - e[1]) / e[3], (x - e[0]) / e[2]) - front[i]);
         h += .42 * f * Math.exp(-(((b - 1.08) / .13) ** 2)) - depth(e) * (1 - smooth(.6, 1.02, b)) * (.8 + .2 * f);
       });
-      if (s.creek) h -= .9 * (1 - smooth(1.2, 6, Math.abs(z - H.creekAt(x))));
       const [lake, hill] = H.edge(x, z);
       if (s.land) h += 13 * hill * (1 - lake); // without it the hole is a headland
       return s.land ? h * (1 - lake) - 9 * lake : h - (9 + Math.max(0, h)) * lake;
     };
+    // the water's edge is half-way down the bank
+    H.h = (x, z) => { let h = H.dry(x, z); for (const v of H.rivers) { const d = off(v, x, z); if (d < v.w + 1.5) h -= v.dep * (1 - smooth(v.w - 1.3, v.w + 1.5, d)); } return h; };
     H.surf = (x, z) => {
       const [lake, land] = H.edge(x, z), dg = Math.hypot(x - s.gx, z - L), o = H.off(x, z);
       if (lake > .3 && H.h(x, z) < -4.6) return 'water';
       if (land > .4) return 'out';
       for (const { e, y } of H.ponds) if (blob(e, x, z) < 1.35 && H.h(x, z) < y) return 'water';
-      if (s.creek && Math.abs(z - H.creekAt(x)) < 1.9) return 'water';
+      if (H.rivers.length && H.river(x, z) < 0) return 'water';
       for (const e of s.sand) if (blob(e, x, z) < 1) return 'sand';
       if (dg < s.gr) return 'green';
       if (s.disc ? Math.abs(x) < 1.6 && Math.abs(z) < 2.5 : Math.abs(x) < 4 && Math.abs(z) < 5) return 'tee';
@@ -169,18 +203,21 @@ const Phys = (() => {
       for (const e of H.deep) if (ell(e, x, z) < 1) return 'deep';
       return 'rough';
     };
-    const wide = s.disc ? 150 : s.land ? 236 : 172, most = s.disc ? 95 + L * 1.35 : s.land ? 90 + L * .34 : 60 + L * .22, gap = s.disc ? 1.5 : 10, open = s.disc ? 7.5 : s.gr + 13;
-    for (const [x, z, birch] of s.guard || []) H.trees.push({ x, z, birch: !!birch, h: birch ? 8 : 12, r: birch ? 2.3 : 2.4, y: H.h(x, z) }); // trees in the way, on purpose
-    for (let n = 0; n < 3600 && H.trees.length < most; n++) {
+    const TH = THEMES[H.theme], mix = Object.entries(TH.mix), sum = mix.reduce((a, b) => a + b[1], 0), between = ([a, b]) => a + r() * (b - a);
+    const plant = (x, z, kind, tall = 0) => { const S = SPECIES[kind]; H.trees.push({ x, z, kind, h: between(S.h) + tall, r: between(S.r), y: H.h(x, z) }); };
+    const free = (x, z, gap) => H.river(x, z) > 1.6 && !s.water.some(e => blob(e, x, z) < 1.33) && !s.sand.some(e => blob(e, x, z) < 1.5) && !H.trees.some(t => Math.hypot(t.x - x, t.z - z) < gap);
+    for (const [x, z, kind] of s.guard || []) plant(x, z, kind); // trees in the way, on purpose
+    if (TH.mix.willow) for (const e of s.water) for (let n = 0; n < 3; n++) { const a = r() * 6.28, q = 1.5 * wob(e, a), x = e[0] + Math.cos(a) * e[2] * q, z = e[1] + Math.sin(a) * e[3] * q; if (H.off(x, z) > H.fw + 5 && Math.hypot(x - s.gx, z - L) > s.gr + 9 && z > 12 && H.edge(x, z)[0] < .02 && free(x, z, 5)) plant(x, z, 'willow'); }
+    const wide = s.disc ? 150 : s.land ? 236 : 172, most = s.disc ? 105 + L * 1.4 : (s.land ? 120 + L * .42 : 95 + L * .34) * (TH.few || 1), gap = s.disc ? 1.5 : 7, open = s.disc ? 7.5 : s.gr + 12;
+    for (let n = 0; n < 4200 && H.trees.length < most; n++) {
       const x = (r() - .5) * wide, z = -20 + r() * (L + (s.land ? 95 : 62)), o = H.off(x, z), dg = Math.hypot(x - s.gx, z - L), [lake, land] = H.edge(x, z), kn = H.knoll.find(e => ell(e, x, z) < .9);
       if (o < H.fw + gap || dg < open || z < 14 && Math.abs(x) < (s.disc ? 5 : 16) || lake > (s.land ? 0 : .02) || kn && !kn[5]) continue;
       if (s.disc && o > H.fw + 9 && r() < .6) continue; // the wood is thickest along the fairway
-      if (s.land && !s.disc && !kn && land < .05 && r() < .55) continue; // farmland: most of the wood stands along the edges
-      if (s.creek && Math.abs(z - H.creekAt(x)) < 7 || H.deep.some(e => ell(e, x, z) < 1)) continue;
-      if (s.water.some(e => blob(e, x, z) < 1.35) || s.sand.some(e => blob(e, x, z) < 1.5)) continue;
-      if (H.trees.some(t => Math.hypot(t.x - x, t.z - z) < 3.4)) continue;
-      const birch = r() < .24;
-      H.trees.push({ x, z, birch, h: birch ? 6 + r() * 3 : (kn ? 11 : 7) + r() * 7, r: birch ? 2 + r() * .7 : 1.8 + r() * 1.2, y: H.h(x, z) });
+      if (s.land && !s.disc && !kn && land < .05 && r() < .45) continue; // farmland: most of the wood stands along the edges
+      if (H.deep.some(e => ell(e, x, z) < 1) || !free(x, z, 3.4)) continue;
+      let q = r() * sum, kind = mix[0][0]; for (const [k, w] of mix) if ((q -= w) <= 0) { kind = k; break; }
+      if (s.land && land > .3 && r() < .6) kind = 'spruce'; // the hillside is spruce forest
+      plant(x, z, kn && !s.disc ? r() < .5 ? 'pine' : 'spruce' : kind, kn ? 3 : 0);
     }
     return H;
   }
@@ -192,7 +229,7 @@ const Phys = (() => {
   const puttM = p => 25 * Math.pow(Math.max(0, p), 1.7), puttP = m => Math.pow(Math.max(0, m) / 25, 1 / 1.7);
   // Metres of strength that roll the ball `dist` along dir on the real, sloping green
   function puttNeed(H, pos, dir, dist) {
-    const F = { h: H.h, surf: () => 'green', cup: { x: 1e9, z: 1e9 }, trees: [] }; let a = .05, b = dist * 3 + 3;
+    const F = { h: H.h, soft: H.soft, surf: () => 'green', cup: { x: 1e9, z: 1e9 }, trees: [] }; let a = .05, b = dist * 3 + 3;
     for (let i = 0; i < 12; i++) { const m = (a + b) / 2, k = strike(F, pos, dir, puttP(m), 0, PUTTER); while (moving(k)) step(F, k, 1 / 120); (k.x - pos.x) * Math.sin(dir) + (k.z - pos.z) * Math.cos(dir) < dist ? a = m : b = m; }
     return (a + b) / 2;
   }
@@ -200,7 +237,7 @@ const Phys = (() => {
   // dir: radians from +z towards +x. p: 0..1.1. face: degrees, + is right.
   function strike(H, pos, dir, p, face, club, lie = 1) {
     const c = CLUBS[club], putt = club === PUTTER, v = putt ? Math.sqrt(2 * SURF.green.mu * puttM(p)) : c.v * p * lie;
-    const a = (c.loft + (club === PUTTER - 1 && !H.flat && H.surf(pos.x, pos.z) === 'sand' ? 14 : 0)) * Math.PI / 180; // the sand wedge is opened up in a bunker
+    const a = (c.loft + (club === PUTTER - 1 && !H.flat && (H.open ?? H.surf(pos.x, pos.z) === 'sand') ? 14 : 0)) * Math.PI / 180; // the sand wedge is opened up in a bunker
     const d = dir + (putt ? face : face * .6) * Math.PI / 180;
     return {
       x: pos.x, z: pos.z, y: H.h(pos.x, pos.z) + (putt ? 0 : .02),
@@ -214,19 +251,18 @@ const Phys = (() => {
     b.t += dt;
     if (b.mode === 'air') {
       const rx = b.vx - (wind ? wind.x : 0), rz = b.vz - (wind ? wind.z : 0), ry = b.vy;
-      const v = Math.hypot(rx, ry, rz) || 1e-6, f = Math.hypot(rx, rz) || 1e-6, L = KL * v * v;
+      const v = Math.hypot(rx, ry, rz) || 1e-6, f = Math.hypot(rx, rz) || 1e-6, L = KL * v * v, AD = KD * (H.air || 1);
       const up = Math.cos(b.tilt) * L, side = Math.sin(b.tilt) * L;
       // lift is square to the flight; its sideways part bends the ball
-      b.vx += (-KD * v * rx - up * (ry / v) * (rx / f) + side * rz / f) * dt;
-      b.vz += (-KD * v * rz - up * (ry / v) * (rz / f) - side * rx / f) * dt;
-      b.vy += (-G - KD * v * ry + up * (f / v)) * dt;
+      b.vx += (-AD * v * rx - up * (ry / v) * (rx / f) + side * rz / f) * dt;
+      b.vz += (-AD * v * rz - up * (ry / v) * (rz / f) - side * rx / f) * dt;
+      b.vy += (-G - AD * v * ry + up * (f / v)) * dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       const g = H.h(b.x, b.z);
       b.apex = Math.max(b.apex, b.y - g);
       for (const t of H.trees) {
-        if (b.hit === t || Math.abs(t.x - b.x) > 4 || Math.abs(t.z - b.z) > 4) continue;
-        const k = (b.y - t.y) / t.h;
-        if (k > .12 && k < 1 && Math.hypot(t.x - b.x, t.z - b.z) < t.r * (t.birch ? .9 : 1 - k * .8)) {
+        if (b.hit === t || Math.abs(t.x - b.x) > 5 || Math.abs(t.z - b.z) > 5) continue;
+        if (inTree(t, b.x, b.y, b.z)) {
           b.hit = t; b.vx *= -.12; b.vz *= -.12; b.vy = Math.min(b.vy, 0) * .3; b.ev.push('tree');
         }
       }
@@ -240,17 +276,17 @@ const Phys = (() => {
         b.y = g; b.tilt = 0;
         if (k === 'water' || k === 'out') { b.mode = k; b.ev.push(k); return; }
         if (Math.hypot(b.x - H.cup.x, b.z - H.cup.z) < .2) { b.mode = 'holed'; b.ev.push('holed'); return; }
-        const steep = Math.abs(b.vy) / Math.hypot(b.vx, b.vy, b.vz), keep = s.keep * (1.25 - .75 * steep);
-        b.vx *= keep; b.vz *= keep; b.vy = -b.vy * s.e; b.ev.push('bounce');
+        const wet = H.soft || 0, steep = Math.abs(b.vy) / Math.hypot(b.vx, b.vy, b.vz), keep = s.keep * (1.25 - .75 * steep) * (1 - .22 * wet);
+        b.vx *= keep; b.vz *= keep; b.vy = -b.vy * s.e * (1 - .3 * wet); b.ev.push('bounce');
         if (b.vy < 1) { b.vy = 0; b.mode = 'roll'; }
       }
     } else if (b.mode === 'roll') {
-      const k = H.surf(b.x, b.z), s = SURF[k], v = Math.hypot(b.vx, b.vz), e = .25;
+      const k = H.surf(b.x, b.z), s = SURF[k], mu = s.mu * (1 + (k === 'green' ? .28 : .4) * (H.soft || 0)), v = Math.hypot(b.vx, b.vz), e = .25;
       if (k === 'water' || k === 'out') { b.mode = k; b.ev.push(k); return; }
       const sx = -G * .71 * (H.h(b.x + e, b.z) - H.h(b.x - e, b.z)) / (2 * e);
       const sz = -G * .71 * (H.h(b.x, b.z + e) - H.h(b.x, b.z - e)) / (2 * e);
-      if (v < .07 && Math.hypot(sx, sz) < s.mu * 1.2 || b.t > 40) { b.mode = 'stop'; b.vx = b.vz = 0; return; }
-      const m = Math.min(s.mu * dt, v) / (v || 1);
+      if (v < .07 && Math.hypot(sx, sz) < mu * 1.2 || b.t > 40) { b.mode = 'stop'; b.vx = b.vz = 0; return; }
+      const m = Math.min(mu * dt, v) / (v || 1);
       b.vx += sx * dt - b.vx * m; b.vz += sz * dt - b.vz * m;
       b.x += b.vx * dt; b.z += b.vz * dt; b.y = H.h(b.x, b.z);
       if (v < 2.9 && Math.hypot(b.x - H.cup.x, b.z - H.cup.z) < .15) { b.mode = 'holed'; b.ev.push('holed'); }
@@ -281,6 +317,19 @@ const Phys = (() => {
     return club;
   }
 
-  return { choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  // Aim and strength that finish at `to` on the real ground, with this wind. fix = keep this direction and only find the strength.
+  function solve(H, pos, to, club, lie, wind, fix) {
+    const on = H.surf(to.x, to.z) === 'green' ? 'green' : 'fairway', O = { h: H.h, soft: H.soft, air: H.air, surf: () => on, cup: { x: 1e9, z: 1e9 }, trees: [], open: H.surf(pos.x, pos.z) === 'sand' };
+    const want = Math.hypot(to.x - pos.x, to.z - pos.z), head = Math.atan2(to.x - pos.x, to.z - pos.z), shot = (d, p) => { const b = strike(O, pos, d, p, 0, club, lie); while (moving(b) && b.t < 16) step(O, b, 1 / 90, wind); return b; }; let dir = fix ?? head, p = .7;
+    for (let k = 0; k < (fix === undefined && wind ? 2 : 1); k++) {
+      let a = .04, c = 1.1; for (let i = 0; i < 8; i++) { p = (a + c) / 2; const b = shot(dir, p); (b.x - pos.x) * Math.sin(head) + (b.z - pos.z) * Math.cos(head) < want ? a = p : c = p; }
+      if (fix === undefined) { const b = shot(dir, p); let e = Math.atan2(b.x - pos.x, b.z - pos.z) - head; e -= 2 * Math.PI * Math.round(e / 2 / Math.PI); if (Math.abs(e) < .7) dir -= e; }
+    }
+    return { dir, p };
+  }
+  // The flight of a perfect shot, for drawing: points, and where it ends
+  function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
+
+  return { SPECIES, THEMES, inTree, solve, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

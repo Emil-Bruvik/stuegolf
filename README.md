@@ -32,8 +32,16 @@ The dotted line shows a flight that misses the trees, with the release angle to 
 ## The courses
 
 - **Stuegolf fjord:** nine invented golf holes on a headland.
-- **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. The ponds are added for fun. This is a fan-made version, not an official one.
+- **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide for bunkers, creeks, knolls and height, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. The ponds, the rivers on 2, 6 and 7, and the kinds of trees are added for fun. This is a fan-made version, not an official one.
 - **Disc golf** has its own nine invented holes at each place.
+
+Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside. It decides which of the ten kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
+
+## Weather
+
+A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers. Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
+
+The dotted line shows the planned shot. With Help on *Lots*, aim and strength already allow for the wind. On *Some*, the line shows the drift but the aiming is up to you. On *None*, the wind is left out of the line. Choose **Always sunny** in the menu for a calm round.
 
 ## How it works
 
@@ -42,7 +50,8 @@ The dotted line shows a flight that misses the trees, with the release angle to 
 | `physics.js` | Ball flight, bounce and roll, terrain, both courses, the clubs |
 | `disc.js` | Disc flight: lift, drag, turn and fade, chains, and finding a line through the trees |
 | `swing.js` | Turns phone movement into a swing, a putt or a throw |
-| `scene.js` | Draws the course (three.js) |
+| `weather.js` | Kinds of weather and how one follows another |
+| `scene.js` | Draws the course, sky and weather (three.js) |
 | `net.js` | Connects phones and screen |
 | `game.js` | The big screen: turns, scores, who may swing |
 | `phone.js` | A player's phone |

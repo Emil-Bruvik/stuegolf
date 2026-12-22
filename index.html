@@ -52,7 +52,8 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
       <button id="add">Add a player without a phone</button>
       <button id="invite">Let friends join from their phones</button>
       <div class="opts">
-        <label style="grid-column:1/-1">Course<select id="course"></select></label>
+        <label>Course<select id="course"></select></label>
+        <label>Weather<select id="wx"><option value="change">Changing</option><option value="sun">Always sunny</option></select></label>
         <label>Game<select id="mode"><option value="3">3 holes</option><option value="6">6 holes</option><option value="9">9 holes</option><option value="pin">Nearest the pin</option></select></label>
         <label>Help<select id="help"><option value="2">Lots</option><option value="1">Some</option><option value="0">None</option></select></label>
       </div>
@@ -78,7 +79,7 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
 #top{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 #top>*{background:var(--panel);border-radius:14px;padding:8px 12px;pointer-events:auto}
 #hole b{display:block;font-size:19px;line-height:1.15}#hole span{font-size:14px;color:var(--soft)}
-#wind{display:flex;gap:8px;align-items:center;font-weight:700}#wind svg{width:22px;height:22px;transition:transform .3s}
+#wind{display:flex;gap:8px;align-items:center;font-weight:700}#wind span{line-height:1.15}#wind small{display:block;font-size:13px;font-weight:500;color:var(--soft)}#wind svg{width:22px;height:22px;transition:transform .3s}
 #menu{min-height:44px}#codechip{font-weight:700;letter-spacing:.06em}#codechip::before{content:"Join ";font-weight:500;letter-spacing:0;color:var(--soft)}@media(max-width:600px){#codechip{display:none}}
 #bar .row+.row{margin-top:10px}#bar{padding-top:12px}
 #who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;overflow:hidden;white-space:nowrap}#who i,#cwho i{width:14px;height:14px;border-radius:50%;flex:none}
