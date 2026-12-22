@@ -134,6 +134,9 @@ const Phys = (() => {
   const depth = e => e[4] || Math.min(1.75, .17 * Math.min(e[2], e[3]) + .35);
   const inTree = (t, x, y, z) => { const k = (y - t.y) / t.h; if (k >= 1 || k < -.05) return false; const S = SPECIES[t.kind], o = Math.hypot(t.x - x, t.z - z); return o < .3 && k < .94 || k > S.lo && o < t.r * (1 - S.taper * k); };
 
+  // Trees whose crown you stand under: you reach out past them, so they cannot stop your own shot
+  const under = (H, p) => H.trees.filter(t => Math.hypot(t.x - p.x, t.z - p.z) < t.r + .4);
+
   // Turn a course entry into something playable
   function build(i, course = 0, sport = 'golf') {
     const s = COURSES[course][sport].holes[i], H = { theme: 'meadow', knoll: [], deep: [], fw: 17, up: [0, 0], ...s, i, course, cup: null, line: [], trees: [] }, L = s.len;
@@ -243,7 +246,7 @@ const Phys = (() => {
       x: pos.x, z: pos.z, y: H.h(pos.x, pos.z) + (putt ? 0 : .02),
       vx: Math.sin(d) * Math.cos(a) * v, vz: Math.cos(d) * Math.cos(a) * v, vy: Math.sin(a) * v,
       tilt: putt ? 0 : clamp(face * .9, -40, 40) * Math.PI / 180,
-      mode: putt ? 'roll' : 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [],
+      mode: putt ? 'roll' : 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [], skip: under(H, pos),
     };
   }
 
@@ -261,7 +264,7 @@ const Phys = (() => {
       const g = H.h(b.x, b.z);
       b.apex = Math.max(b.apex, b.y - g);
       for (const t of H.trees) {
-        if (b.hit === t || Math.abs(t.x - b.x) > 5 || Math.abs(t.z - b.z) > 5) continue;
+        if (b.hit === t || b.skip.includes(t) || Math.abs(t.x - b.x) > 5 || Math.abs(t.z - b.z) > 5) continue;
         if (inTree(t, b.x, b.y, b.z)) {
           b.hit = t; b.vx *= -.12; b.vz *= -.12; b.vy = Math.min(b.vy, 0) * .3; b.ev.push('tree');
         }
@@ -330,6 +333,6 @@ const Phys = (() => {
   // The flight of a perfect shot, for drawing: points, and where it ends
   function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { SPECIES, THEMES, inTree, solve, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { SPECIES, THEMES, inTree, under, solve, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

@@ -38,19 +38,25 @@
   function lineTo(b, far) { let best = 1e9, t = H.cup; for (const p of H.line) { const e = Math.hypot(p[0] - b.x, p[1] - b.z); if (p[1] > b.z && Math.abs(e - far) < best && ![0, -7, 7].some(k => ['water', 'sand'].includes(H.surf(p[0], p[1] + k)))) { best = Math.abs(e - far); t = { x: p[0], z: p[1] }; } } return t; }
   function plan() {
     const b = me(), d = cupD(b); S.kind = H.surf(b.x, b.z); if (S.kind === 'water' || S.kind === 'out') S.kind = 'rough'; S.off = 0; S.path = null;
-    const lie = P.SURF[S.kind].lie, far = disc() ? Disc.full(0) * .97 : P.full(S.kind === 'tee' ? 0 : S.kind === 'sand' ? 2 : 1, lie, 'fairway');
+    const lie = P.SURF[S.kind].lie, far = disc() ? Disc.full(Disc.DRIVER) * .97 : P.full(S.kind === 'tee' ? 0 : S.kind === 'sand' ? 2 : 1, lie, 'fairway');
     S.target = d > far ? lineTo(b, far * (disc() ? .93 : .97)) : H.cup; // out of reach: play along the fairway
     S.dist = Math.hypot(S.target.x - b.x, S.target.z - b.z); S.dir = Math.atan2(S.target.x - b.x, S.target.z - b.z);
     S.plays = S.kind === 'green' && !disc() ? S.dist : Math.max(3, S.dist + (H.h(S.target.x, S.target.z) - H.h(b.x, b.z)) * (disc() ? 1.4 : 1)); // uphill plays longer, downhill shorter
-    if (disc()) { S.putt = d <= 11.5; S.club = S.putt ? Disc.PUTTER : [2, 1, 0].find(i => Disc.full(i) >= S.plays * 1.04) ?? 0; return line(null); }
+    if (disc()) { // the understable driver is suggested only when nothing else reaches the basket; otherwise it is the player's gamble
+      S.putt = d <= 11.5; S.club = S.putt ? Disc.PUTTER : [4, 3, 2, 1].find(i => Disc.full(i) >= S.plays * 1.04) ?? Disc.DRIVER;
+      if (S.target !== H.cup && Disc.full(Disc.UNDER) * .97 >= d + (H.basketY - H.h(b.x, b.z)) * 1.4) { S.club = Disc.UNDER; retarget(); } return line(null);
+    }
     S.putt = S.kind === 'green'; S.club = S.putt ? P.PUTTER : P.choose(H, b, S.dir, S.plays, S.kind, S.target === H.cup);
     calc(true);
   }
+  // Disc: aim at the basket if the chosen disc can reach it, otherwise as far along the fairway as it goes
+  function retarget() { const b = me(), d = cupD(b), far = Disc.full(S.club); S.target = d > far * .97 ? lineTo(b, far * .92) : H.cup; S.dist = Math.hypot(S.target.x - b.x, S.target.z - b.z); S.plays = Math.max(3, S.dist + (H.h(S.target.x, S.target.z) - H.h(b.x, b.z)) * 1.4); }
   // Disc: find a release angle that misses the trees (hy = null), or work out the aim for the angle asked for
   function line(hy) {
     const b = me(), spin = spinOf(who());
     if (S.putt) { S.hy = 0; S.need = P.puttP(S.dist); S.dir = Math.atan2(S.target.x - b.x, S.target.z - b.z) + S.off * Math.PI / 180; S.path = Disc.run({ ...H, basket: false }, Disc.putt(H, b, S.dir, S.dist, 0, spin, rise()), true, windy()); return; }
-    let best = null; for (const h of hy === null ? [0, 10, -10, 20, -20, 30, -30] : [hy]) { const s = Disc.solve(H, b, S.target, S.club, -h * spin, spin, windy()); s.hy = h; if (!best || (s.clear ? 0 : 99) + s.miss < (best.clear ? 0 : 99) + best.miss) best = s; if (s.clear && s.miss < 5) break; }
+    const own = Disc.DISCS[S.club].hy || 0; // start from the angle the disc is made for
+    let best = null; for (const h of hy === null ? [0, 10, -10, 20, -20, 30, -30].map(k => own + k).filter(k => k <= 40) : [hy]) { const s = Disc.solve(H, b, S.target, S.club, -h * spin, spin, windy()); s.hy = h; if (!best || (s.clear ? 0 : 99) + s.miss < (best.clear ? 0 : 99) + best.miss) best = s; if (s.clear && s.miss < 5) break; }
     S.hy = best.hy; S.need = best.p; S.dir = best.dir + S.off * Math.PI / 180; S.path = S.off ? Disc.run({ ...H, basket: false }, Disc.toss(H, b, S.dir, S.need, -S.hy * spin, spin, S.club), true, windy()) : best.path;
   }
   function calc(up) {
@@ -60,7 +66,7 @@
     let s = P.solve(H, b, S.target, S.club, lie, windy(), full ? undefined : head); if (up && s.p > 1.02 && S.club > (S.kind === 'tee' ? 0 : S.kind === 'sand' ? 2 : 1) && S.kind !== 'sand') { S.club--; s = P.solve(H, b, S.target, S.club, lie, windy(), full ? undefined : head); }
     S.need = s.p; S.dir = s.dir + S.off * Math.PI / 180; S.plays = P.reach(S.club, s.p, lie, 'fairway'); S.path = P.flight(H, b, S.dir, S.need, S.club, lie, windy());
   }
-  function setClub(v) { if (G?.phase !== 'aim' || disc() && S.putt) return; S.club = clamp(S.club - v, 0, disc() ? Disc.PUTTER : P.PUTTER); calc(); draw(); }
+  function setClub(v) { if (G?.phase !== 'aim' || disc() && S.putt) return; S.club = clamp(S.club - v, 0, disc() ? Disc.PUTTER : P.PUTTER); if (disc()) { retarget(); line(null); } else calc(); draw(); }
   function setAim(v) { if (G?.phase !== 'aim') return; const u = S.putt ? .5 : 1.5; S.off += v * u; S.dir += v * u * Math.PI / 180; if (disc()) line(S.hy); else if (!S.putt) S.path = P.flight(H, me(), S.dir, S.need, S.club, P.SURF[S.kind].lie, windy()); draw(); }
   function setAngle(v) { if (G?.phase !== 'aim' || !disc() || S.putt) return; line(clamp(S.hy + v * 10, -40, 40)); draw(); }
   function setStyle() { if (G?.phase !== 'aim' || !disc()) return; who().style = who().style === 'fh' ? 'bh' : 'fh'; line(null); draw(); }
@@ -190,7 +196,7 @@
     else {
       if (m === 'stop') {
         const d = cupD(b), k = H.surf(b.x, b.z);
-        if (d < (disc() ? [.5, .9, 1.3] : [.3, .6, .9])[+set.help]) { b.n++; b.done = true; } else say = k === 'green' ? (L.putt ? `${m1(d)} m left` : disc() ? 'In the circle' : 'On the green') : ball.hit ? 'Hit a tree' : P.SURF[k].name;
+        if (d < (disc() ? [.5, .9, 1.3] : [.3, .6, .9])[+set.help]) { b.n = Math.min(b.n + 1, par + 5); b.done = true; } else say = k === 'green' ? (L.putt ? `${m1(d)} m left` : disc() ? 'In the circle' : 'On the green') : ball.hit ? 'Hit a tree' : P.SURF[k].name;
       }
       if (!b.done && b.n >= par + 5) { b.n = par + 5; b.done = true; say = 'Picked up'; }
       if (b.done) { G.scores[G.cur][G.hi] = b.n; if (say !== 'Picked up') { const r = b.n - par; say = b.n === 1 ? disc() ? 'Ace!' : 'Hole in one!' : r <= -3 ? 'Albatross!' : ['Eagle!', 'Birdie!', 'Par', 'Bogey', 'Double bogey'][r + 2] || `${b.n} shots`; } }
@@ -230,10 +236,10 @@
     show('aimui', aimP); show('after', G.phase === 'result'); $('bar').hidden = !aimP && G.phase !== 'result';
     if (aimP) {
       const lie = P.SURF[S.kind].lie, put = S.putt;
-      $('clubn').replaceChildren(c.name, small(disc() ? `up to ${Math.round(Disc.full(S.club))} m` : put ? slope() : `up to ${Math.round(P.full(S.club, lie, 'fairway'))} m`));
+      $('clubn').replaceChildren(c.name, small(disc() ? c.hy ? `${Math.round(Disc.full(S.club))} m on hyzer` : `up to ${Math.round(Disc.full(S.club))} m` : put ? slope() : `up to ${Math.round(P.full(S.club, lie, 'fairway'))} m`));
       $('aimn').replaceChildren(S.off ? `${Math.abs(S.off)}° ${S.off < 0 ? 'left' : 'right'}` : S.target === H.cup ? disc() ? 'Basket' : 'At the pin' : 'Fairway', small(Math.abs(S.plays - S.dist) > 1.5 && !put ? `Plays ${Math.round(S.plays)} m` : disc() && S.kind === 'green' ? 'Circle' : P.SURF[S.kind].name));
       meter('meter', S.need, pull || 0, pull ? S.putt ? m1(P.puttM(pull)) + ' m' : Math.round(pull * 100) + '%' : asks());
-      show('discrow', disc()); if (disc()) { text($('angn'), angle(S.hy)); $('angn').append(small(S.putt ? 'Keep it flat' : 'Angle')); $('style').replaceChildren(styleName(p), small(p.sk.hand > 0 ? 'Right-handed' : 'Left-handed')); }
+      show('discrow', disc()); if (disc()) { text($('angn'), angle(S.hy)); $('angn').append(small(S.putt ? 'Keep it flat' : c.hy && S.hy < 10 ? 'Needs hyzer' : 'Angle')); $('style').replaceChildren(styleName(p), small(p.sk.hand > 0 ? 'Right-handed' : 'Left-handed')); }
       show('swing', motion.can && !n); text($('swing'), learning() ? `Take a full practice ${disc() ? 'throw' : 'swing'}` : `${verb()} with this phone`);
       text($('hint'), own ? `${p.name}, ${verb().toLowerCase()} with your phone.` : n ? `Any phone can ${verb().toLowerCase()} for ${p.name}.` : motion.can ? 'Or drag down on the course and flick up.' : `Drag down on the course, then flick up${disc() ? '' : ' through the ball'}.`);
       show('learn', (motion.on || n > 0) && !put); text($('learn'), learning() ? `Skip the practice ${disc() ? 'throw' : 'swing'}` : `Relearn ${disc() ? 'throwing' : 'swing'} speed`); show('hand', disc() && !own);

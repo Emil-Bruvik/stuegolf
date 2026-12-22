@@ -3,13 +3,17 @@
 // bank: degrees, + is right edge down. hyzer = -bank * spin: the outer edge is down.
 const Disc = (() => {
   const G = 9.81, Q = .5 * 1.2 * .0353 / .175, R = Math.PI / 180;
-  // v = release speed at 100 % (m/s). turn = drift with the spin while fast, fade = the other way when slow (radians/s)
+  // Longest first. v = release speed at 100 % (m/s). turn = drift with the spin while fast, fade = the other way when slow (radians/s).
+  // hy = the hyzer angle the disc is made for. The understable driver turns so much that it dives when thrown flat;
+  // on hyzer it stands up during the flight, glides flat and goes furthest of all.
   const DISCS = [
+    { name: 'Understable', v: 30.5, lift: 10, cl: .15, cd: .048, turn: .28, fade: .26, vt: 18, vf: 16, hy: 20 },
     { name: 'Driver',   v: 29,   lift: 9,  cl: .15, cd: .05,  turn: .2,  fade: .62, vt: 21, vf: 18 },
+    { name: 'Fairway driver', v: 27, lift: 9.5, cl: .16, cd: .055, turn: .14, fade: .42, vt: 20, vf: 16 },
     { name: 'Midrange', v: 25,   lift: 10, cl: .17, cd: .062, turn: .12, fade: .36, vt: 19, vf: 15 },
     { name: 'Putter',   v: 20.5, lift: 11, cl: .2,  cd: .078, turn: .06, fade: .2,  vt: 16, vf: 12 },
   ];
-  const PUTTER = 2, HAND = 1.1, CHAIN = [.72, 1.5];
+  const UNDER = 0, DRIVER = 1, PUTTER = 4, HAND = 1.1, CHAIN = [.72, 1.5];
 
   // v: metres per second. lift: launch angle in degrees. nose: front edge up, degrees
   function fly(H, pos, dir, v, bank, spin, disc, lift, nose = 0) {
@@ -17,13 +21,13 @@ const Disc = (() => {
     const up = [-f[0] * Math.sin(p), Math.cos(p), -f[2] * Math.sin(p)];
     return {
       disc: true, k: DISCS[disc], x: pos.x, z: pos.z, y: H.h(pos.x, pos.z) + HAND, vx: f[0] * Math.cos(a) * v, vy: Math.sin(a) * v, vz: f[2] * Math.cos(a) * v,
-      n: [0, 1, 2].map(i => up[i] * c + r[i] * s), spin, mode: 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [], catch: .36,
+      n: [0, 1, 2].map(i => up[i] * c + r[i] * s), spin, mode: 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [], catch: .36, skip: Phys.under(H, pos),
     };
   }
   const toss = (H, pos, dir, p, bank, spin, disc, nose = 0) => fly(H, pos, dir, DISCS[disc].v * p, bank, spin, disc, DISCS[disc].lift + nose * .35, Phys.clamp(nose, -12, 12) * .3);
   // A putt meant to reach the chains `m` metres away; `rise` = how much higher the basket stands
   const puttLift = m => 7 + Math.min(9, m * .55);
-  const puttV = (m, rise = 0) => { const a = (puttLift(m) + rise * 3) * R, h = 1.06 + rise - HAND; let lo = 2, hi = 24; for (let i = 0; i < 14; i++) { const v = (lo + hi) / 2, F = { flat: true, h: () => -50, surf: () => 'fairway', trees: [] }, b = fly({ h: () => 0 }, { x: 0, z: 0 }, 0, v, 0, 1, PUTTER, a / R); while (b.z < m && b.y > -5) step(F, b, 1 / 120); b.z >= m && b.y - HAND > h ? hi = v : lo = v; } return (lo + hi) / 2; };
+  const puttV = (m, rise = 0) => { const a = (puttLift(m) + rise * 3) * R, h = 1.06 + rise - HAND; let lo = 2, hi = 24; for (let i = 0; i < 14; i++) { const v = (lo + hi) / 2, F = { flat: true, h: () => -50, surf: () => 'fairway', trees: [] }, b = fly({ h: () => 0, trees: [] }, { x: 0, z: 0 }, 0, v, 0, 1, PUTTER, a / R); while (b.z < m && b.y > -5) step(F, b, 1 / 120); b.z >= m && b.y - HAND > h ? hi = v : lo = v; } return (lo + hi) / 2; };
   const putt = (H, pos, dir, m, bank, spin, rise) => fly(H, pos, dir, puttV(m, rise), bank * .5, spin, PUTTER, puttLift(m) + rise * 3);
 
   function step(H, b, dt, wind) {
@@ -44,7 +48,7 @@ const Disc = (() => {
         if (o < .34 && up > .5 && up < 1.66 && !b.clank) { b.clank = true; b.vx *= -.12; b.vz *= -.12; b.vy *= .2; b.ev.push('clank'); }
       }
       for (const t of H.trees) {
-        if (b.hit !== t && Math.abs(t.x - b.x) < 5 && Math.abs(t.z - b.z) < 5 && Phys.inTree(t, b.x, b.y, b.z)) { b.hit = t; b.vx *= -.1; b.vz *= -.1; b.vy = Math.min(0, b.vy) * .3; b.ev.push('tree'); }
+        if (b.hit !== t && !b.skip.includes(t) && Math.abs(t.x - b.x) < 5 && Math.abs(t.z - b.z) < 5 && Phys.inTree(t, b.x, b.y, b.z)) { b.hit = t; b.vx *= -.1; b.vz *= -.1; b.vy = Math.min(0, b.vy) * .3; b.ev.push('tree'); }
       }
       if (b.y <= g) {
         const s = H.surf(b.x, b.z); b.y = g; if (b.carry === null) b.carry = Math.hypot(b.x - b.x0, b.z - b.z0);
@@ -61,7 +65,7 @@ const Disc = (() => {
   const moving = b => b.mode === 'air' || b.mode === 'roll';
   const run = (H, b, keep, wind) => { const path = []; let i = 0; while (moving(b) && b.t < 14) { if (keep && i++ % 6 === 0) path.push([b.x, b.y, b.z]); step(H, b, 1 / 120, wind); } if (keep) path.push([b.x, b.y, b.z]); return path; };
   const memo = {}, F = { flat: true, h: () => 0, surf: () => 'fairway', trees: [] };
-  const full = d => memo[d] ??= (() => { const b = toss(F, { x: 0, z: 0 }, 0, 1, 0, 1, d); run(F, b); return Math.hypot(b.x, b.z); })();
+  const full = d => memo[d] ??= (() => { const b = toss(F, { x: 0, z: 0 }, 0, 1, -(DISCS[d].hy || 0), 1, d); run(F, b); return Math.hypot(b.x, b.z); })();
 
   // Find the aim and strength that end at the target when the disc leaves the hand at this angle
   function solve(H, pos, to, disc, bank, spin, wind) {
@@ -73,6 +77,6 @@ const Disc = (() => {
     const b = toss({ ...H, basket: false }, pos, dir, p, bank, spin, disc), path = run({ ...H, basket: false }, b, true, wind);
     return { dir, p, path, clear: !b.hit && moving(b) === false && b.mode === 'stop', miss: Math.hypot(b.x - to.x, b.z - to.z) };
   }
-  return { DISCS, PUTTER, HAND, fly, toss, putt, puttV, step, moving, run, full, solve };
+  return { DISCS, UNDER, DRIVER, PUTTER, HAND, fly, toss, putt, puttV, step, moving, run, full, solve };
 })();
 if (typeof module !== 'undefined') module.exports = Disc;

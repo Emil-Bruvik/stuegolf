@@ -27,6 +27,14 @@ Hold the phone flat like a disc, top edge towards the screen, wait for the beep 
 - **Hyzer or anhyzer**, from the phone's sideways tilt at release.
 - **Nose angle**: front edge up flies higher and shorter.
 
+| Disc | Reaches | Flight |
+|---|---|---|
+| Understable | 123 m | Must be thrown on about 20° hyzer with full speed: it stands up and glides. Flat, it turns over and dives. |
+| Driver | 102 m | Drifts a little with the spin, then fades hard |
+| Fairway driver | 91 m | Straighter, softer fade |
+| Midrange | 78 m | Nearly straight |
+| Putter | 55 m | Straight |
+
 The dotted line shows a flight that misses the trees, with the release angle to aim for. Change angle, disc, aim or throwing style to plan another. Inside the 10 m circle you putt.
 
 ## The courses
