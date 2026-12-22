@@ -40,11 +40,28 @@ The dotted line shows a flight that misses the trees, with the release angle to 
 ## The courses
 
 - **Stuegolf fjord:** nine invented golf holes on a headland.
-- **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide for bunkers, creeks, knolls and height, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. The ponds, the rivers on 2, 6 and 7, and the kinds of trees are added for fun. This is a fan-made version, not an official one.
+- **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide for bunkers, creeks, knolls and height, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. The ponds, the rivers on 2, 6 and 7, the kinds of trees, and most of the humps, slopes and green shapes are added for fun. This is a fan-made version, not an official one.
 - **Kawasemi, Japan:** nine invented holes (par 34) by a lake below Mount Fuji: cherry blossom, a bamboo grove, raked gravel bunkers, red maples, koi ponds, tea fields and an avenue of torii gates. It is not a real course.
 - **Disc golf** has its own nine invented holes at each place.
 
 Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside, and in Japan cherry, bamboo, garden, maple, tea or shrine. It decides which kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
+
+### Hills and slopes
+
+Fairways climb, drop, lean to one side, run through valleys and over ridges, change width, and are sometimes broken by rough. Greens can be raised, sunken or in two levels. The panel shows how far up or down the target is.
+
+Slopes matter in golf: an uphill lie sends the ball higher and shorter, a downhill lie lower. With the ball above your feet it curves left, below them right. The suggested aim and strength allow for this, and lay up short of water that you would only just clear.
+
+## Wedges
+
+| Wedge | Full swing |
+|---|---|
+| Pitching | 96 m |
+| Gap | 81 m |
+| Sand | 66 m |
+| Lob | 51 m |
+
+Every wedge can be hit three ways. **Low** lands early and runs, good for a long green or a slope up to the flag. **Normal** is a pitch. **High** goes shorter but stops quickly, good over a bunker or onto a raised green. The game suggests the first three wedges; the lob wedge is mostly your own choice.
 
 ## Weather
 
@@ -83,7 +100,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 
 There is no build step and no server of our own. Phones talk to the screen directly over WebRTC. The free public PeerJS service introduces them to each other, and relays the traffic if a direct connection is not possible. Names and swing speeds are kept only in the players' own browsers.
 
-To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), and the forgiveness is in `swung()` (`game.js`).
+To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), the shape of the ground in `SHAPES` (`physics.js`), and the forgiveness is in `swung()` (`game.js`).
 
 ## Run it locally
 

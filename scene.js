@@ -232,11 +232,16 @@ gl_FragColor = vec4(c, 1.);
     for (const e of H.deep) for (let i = 0; i < e[2] * e[3] * .55; i++) { const a = r() * 6.3, q = Math.sqrt(r()); x.fillStyle = ['#b7a75a', '#8f9a48', '#6d8a3d'][i % 3]; x.globalAlpha = .75; x.beginPath(); x.ellipse(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .5 + r(), .35 + r() * .5, 0, 0, 7); x.fill(); }
     x.globalAlpha = 1; x.lineCap = x.lineJoin = 'round';
     if (H.par > 3 || H.disc) {
-      path(1); x.strokeStyle = '#5fa547'; x.lineWidth = H.fw * 2 + 6; x.stroke();
-      path(1); x.strokeStyle = '#74bd52'; x.lineWidth = H.fw * 2; x.stroke();
-      x.save(); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = '#83ca5e'; x.lineWidth = H.fw * 2; x.lineCap = 'butt'; // mowing bands
-      for (let k = 6; k < 38; k += 2) { const a = H.line[k], b = H.line[k + 1]; if (H.disc || a[1] < 40) continue; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
+      if (H.disc) for (const [c, w] of [['#5fa547', 6], ['#74bd52', 0]]) { path(1); x.strokeStyle = c; x.lineWidth = H.fw * 2 + w; x.stroke(); }
+      else for (const [c, w] of [['#5fa547', 6], ['#74bd52', 0]]) for (let z = 38; z < L; z += 2.5) { x.fillStyle = c; x.beginPath(); x.arc(H.mid(z), z, H.fwAt(z) + w / 2, 0, 7); x.fill(); } // as wide as the fairway is at each spot
+      x.save(); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = '#83ca5e'; x.lineCap = 'butt'; // mowing bands
+      for (let k = 6; k < 38; k += 2) { const a = H.line[k], b = H.line[k + 1]; if (H.disc || a[1] < 40) continue; x.lineWidth = H.fwAt((a[1] + b[1]) / 2) * 2 - 1.2; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
       x.restore();
+      for (const [a, b] of H.cuts) { // a break in the fairway: rough grass from side to side
+        const edge = (z, k) => { for (let i = 0; i <= 60; i++) { const X = -60 + (k > 0 ? i : 60 - i) * 2; x.lineTo(X, z - 2.4 * Math.sin(X * .21 + H.seed) - 1.1 * Math.sin(X * .53)); } };
+        x.save(); x.beginPath(); edge(a, 1); edge(b, -1); x.closePath(); x.clip(); x.fillStyle = TH.rough[0]; x.fillRect(-60, a - 8, 120, b - a + 16);
+        for (let i = 0; i < 420; i++) { x.fillStyle = [TH.rough[1], TH.rough[2], TH.deco === 'fescue' ? '#c9b566' : TH.rough[1]][i % 3]; x.globalAlpha = .6; x.beginPath(); x.ellipse(-60 + r() * 120, a - 6 + r() * (b - a + 12), .5 + r() * 1.6, .4 + r() * .9, 0, 0, 7); x.fill(); } x.restore();
+      }
     }
     const G = [H.gx, H.len, H.gr, H.gr];
     if (H.disc) { // the 10 m putting circle and a gravel ring under the basket
@@ -335,7 +340,7 @@ gl_FragColor = vec4(c, 1.);
     };
     for (const k in TREE) { const list = H.trees.filter(t => t.kind === k); for (const [geo, tone, ...p] of TREE[k]) many(geo, list, t => at(t, ...p), tone); }
     // places in the rough, away from water and sand
-    const TH = Phys.THEMES[H.theme], spots = (n, ok) => { const out = []; for (let i = 0; i < n * 5 && out.length < n; i++) { const X = (r() - .5) * 190, Z = -20 + r() * (H.len + 60); if (H.off(X, Z) > H.fw + 1.5 && Math.hypot(X - H.gx, Z - H.len) > H.gr + 7 && Math.hypot(X, Z) > 9 && H.surf(X, Z) === 'rough' && (!ok || ok(X, Z))) out.push([X, H.h(X, Z), Z, .7 + r() * .7]); } return out; };
+    const TH = Phys.THEMES[H.theme], spots = (n, ok) => { const out = []; for (let i = 0; i < n * 5 && out.length < n; i++) { const X = (r() - .5) * 190, Z = -20 + r() * (H.len + 60); if (H.off(X, Z) > H.fw * (H.disc ? 1 : 1.25) + 1.5 && Math.hypot(X - H.gx, Z - H.len) > H.gr + 7 && Math.hypot(X, Z) > 9 && H.surf(X, Z) === 'rough' && (!ok || ok(X, Z))) out.push([X, H.h(X, Z), Z, .7 + r() * .7]); } return out; };
     const lay = (p, w, h, y = 0) => { o.position.set(p[0], p[1] + y * p[3], -p[2]); o.scale.set(w * p[3], h * p[3], w * p[3]); };
     many(bead(), spots(TH.deco === 'moss' || TH.deco === 'heather' ? 34 : 16), p => lay(p, 1, .7, .15), '#979d97');
     many(ball(), spots(TH.deco === 'fescue' ? 12 : 40), p => lay(p, 1.1, .75, .35), { heather: '#8d6392', reeds: '#7d9d49', leaves: H.jp ? '#c4523a' : '#a9893a', azalea: '#3f7d43' }[TH.deco] || '#4f8b3b');
@@ -413,8 +418,12 @@ gl_FragColor = vec4(c, 1.);
       const a = this.t * .05, R = 62; const y = Math.max(0, g(H.gx, H.len)); eye.set(H.gx + Math.sin(a) * R, 25 + y, -H.len + Math.cos(a) * R + 14); look.set(H.gx, 3 + y, -H.len - 8); ease = 50;
     } else if (aim) {
       const back = DG ? v.putt ? 3.4 : 4.4 : v.putt ? 3.6 : 6.6, up = DG ? v.putt ? 1.9 : 2.2 : v.putt ? 1.75 : 2.3, s = Math.sin(v.dir), c = Math.cos(v.dir), side = DG ? .3 : v.putt ? .15 : -.35;
-      eye.set(b.x - s * back + c * side, 0, -(b.z - c * back - s * side)); eye.y = Math.max(g(b.x, b.z), g(eye.x, -eye.z)) + up;
-      const f = v.putt ? Phys.clamp(v.dist, 3, 14) * .7 : 16; look.set(b.x + s * f, (DG && v.putt ? (g(b.x, b.z) + H.basketY) / 2 + .7 : g(b.x, b.z) + (v.putt ? 0 : DG ? 1.1 : .5)), -(b.z + c * f)); ease = 4;
+      const place = k => { eye.set(b.x - s * k + c * side, 0, -(b.z - c * k - s * side)); eye.y = Math.max(g(b.x, b.z), g(eye.x, -eye.z)) + up; }; place(back); let rise = 0;
+      if (!v.putt) { // rise a little when a ridge hides the target
+        const key = [H.name, H.seed, b.x, b.z, v.dir.toFixed(2), v.dist].join(); if (this.liftKey !== key) { this.liftKey = key; const d = Math.max(10, v.dist || 60), y1 = g(b.x + s * d, b.z + c * d) + 1; let up2 = 0; for (let q = 6; q < d - 6; q += 4) { const y = g(b.x + s * q, b.z + c * q) + .4, k = (q + back) / (d + back); up2 = Math.max(up2, (y - y1 * k) / (1 - k) - eye.y); } this.lift = Phys.clamp(up2, 0, DG ? 1 : 2); this.pitch = Phys.clamp((y1 - g(b.x, b.z)) / d, -.12, .14); }
+        if (this.lift) { place(back + this.lift * 2.6); eye.y += this.lift; } rise = this.lift * .8 + this.pitch * 16; // further back too, so that the golfer stays in the picture
+      }
+      const f = v.putt ? Phys.clamp(v.dist, 3, 14) * .7 : 16; look.set(b.x + s * f, (DG && v.putt ? (g(b.x, b.z) + H.basketY) / 2 + .7 : g(b.x, b.z) + (v.putt ? 0 : (DG ? 1.1 : .5) + rise)), -(b.z + c * f)); ease = 4;
     } else if (b) {
       const s = Math.sin(v.dir), c = Math.cos(v.dir);
       if (v.putt) { const k = v.dist0 ?? 5; eye.set(b.x - s * 3.4, b.y + 1.7, -(b.z - c * 3.4)); look.set(b.x + s * Math.min(3, k), b.y, -(b.z + c * Math.min(3, k))); ease = 2.4; }
