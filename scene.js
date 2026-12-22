@@ -160,32 +160,21 @@ gl_FragColor = vec4(c, 1.);
     const idx = []; for (let i = 0; i < this.maxTrail - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
     this.tracer = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#ff5a36', side: T.DoubleSide, transparent: true, opacity: .92, depthWrite: false, fog: false }));
     this.tracer.frustumCulled = false;
-    this.golfer(); this.discs();
-    this.s.add(this.ball, this.shade, this.others, this.flag, this.cup, this.dots, this.ring, this.tracer, this.man, this.basket, this.disc, this.thrower);
+    this.discs(); this.people();
+    this.s.add(this.ball, this.shade, this.others, this.flag, this.cup, this.dots, this.ring, this.tracer, this.basket, this.disc);
   }
 
-  golfer() { // stands left of the ball; the swing turns about the shoulders
-    const T = THREE, M = Scene3D.mat, m = this.man = new T.Group(), cyl = (a, b, h, c) => new T.Mesh(new T.CylinderGeometry(a, b, h, 12), c);
-    const skin = M('#e6ad86'), dark = M('#23343f'), white = M('#ffffff'); this.shirt = M('#e23b22');
-    for (const z of [-.2, .2]) {
-      const leg = cyl(.095, .075, .82, dark); leg.position.set(-.88, .45, z); leg.rotation.x = z > 0 ? -.12 : .12;
-      const shoe = new T.Mesh(new T.BoxGeometry(.28, .08, .12), white); shoe.position.set(-.83, .04, z * 1.25); m.add(leg, shoe);
-    }
-    this.torso = new T.Group(); this.torso.position.set(-.88, .85, 0); this.torso.rotation.z = -.32;
-    const body = cyl(.2, .15, .62, this.shirt); body.position.y = .3; body.scale.z = 1.25;
-    const head = new T.Mesh(new T.SphereGeometry(.135, 18, 14), skin); head.position.set(.05, .8, 0);
-    const cap = new T.Mesh(new T.SphereGeometry(.148, 18, 10, 0, 6.3, 0, 1.5), this.shirt); cap.position.set(.045, .83, 0);
-    const peak = new T.Mesh(new T.CylinderGeometry(.12, .12, .02, 16), this.shirt); peak.position.set(.17, .83, 0); peak.scale.x = 1.15;
-    this.torso.add(body, head, cap, peak); m.add(this.torso);
-    this.swingG = new T.Group(); this.swingG.position.set(-.7, 1.36, 0);
-    const v = new T.Vector3(.64, -1.33, 0), len = v.length(), dir = v.clone().normalize(), Y = new T.Vector3(0, -1, 0);
-    const lay = (o, from, to) => { o.position.copy(dir).multiplyScalar((from + to) / 2); o.quaternion.setFromUnitVectors(Y, dir); return o; };
-    for (const z of [-.13, .13]) { const arm = lay(cyl(.05, .042, .6, this.shirt), 0, .6); arm.position.z = z * .55; arm.rotateX(z > 0 ? .22 : -.22); this.swingG.add(arm); }
-    const hands = new T.Mesh(new T.SphereGeometry(.07, 12, 10), skin); hands.position.copy(dir).multiplyScalar(.63);
-    const head2 = new T.Mesh(new T.BoxGeometry(.13, .08, .07), dark); head2.position.copy(dir).multiplyScalar(len - .03);
-    this.swingG.add(hands, lay(cyl(.014, .01, len - .6, M('#c9d2d6')), .6, len), head2); m.add(this.swingG);
-    this.axis = new T.Vector3(0, 0, -1).cross(dir).normalize(); this.sw = null;
-    const sh = new T.Mesh(new T.CircleGeometry(.5, 20), this.shade.material); sh.rotation.x = -Math.PI / 2; sh.position.set(-.85, .02, 0); sh.scale.set(.8, 1.1, 1); m.add(sh);
+  // The golfer or thrower, a tee peg, and the bits of turf and sand that fly up
+  people() {
+    const T = THREE, M = Scene3D.mat; this.man = new Person(this.shade.material); this.man.g.visible = false; const held = new T.Mesh(this.discG, this.discM); held.scale.setScalar(1.05); this.man.disc.add(held);
+    this.peg = new T.Mesh(new T.CylinderGeometry(.011, .004, .05, 8), M('#f3efe2')); this.peg.visible = false;
+    const n = 70, g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3)); this.bits = new T.Points(g, new T.PointsMaterial({ size: .06, vertexColors: true })); this.bits.frustumCulled = false; this.bitL = [];
+    this.s.add(this.man.g, this.peg, this.bits);
+  }
+  // what flies up: 'turf', 'sand' or 'water', at a point, along dir
+  spray(kind, x, z, dir = 0, n = 30) {
+    const y = this.hole.h(x, z), C = { turf: ['#4c7a2f', '#6b4e32', '#7fae4c'], sand: this.hole.jp ? ['#ebe7dc', '#d9d4c6', '#ffffff'] : ['#f3dfac', '#e6cb91', '#d8b877'], water: ['#ffffff', '#cfe8f2', '#a9d3e4'] }[kind], up = kind === 'water' ? 4.2 : kind === 'sand' ? 2.6 : 2.1, on = kind === 'water' ? 0 : kind === 'sand' ? 2.6 : 3.2;
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = Math.random(), f = on * (.4 + Math.random() * .8); if (this.bitL.length >= 70) this.bitL.shift(); this.bitL.push({ p: [x + Math.cos(a) * .06, y + .04, z + Math.sin(a) * .06], v: [Math.cos(a) * q * 1.1 + Math.sin(dir) * f, up * (.35 + Math.random() * .75), Math.sin(a) * q * 1.1 + Math.cos(dir) * f], y: y - .02, c: new THREE.Color(C[i % 3]) }); }
   }
 
   discs() {
@@ -200,14 +189,6 @@ gl_FragColor = vec4(c, 1.);
     const prof = [[0, .012], [.07, .012], [.088, .008], [.104, -.002], [.108, -.01], [.1, -.012], [.094, -.004], [0, .004]].map(p => new T.Vector2(...p));
     this.discG = new T.LatheGeometry(prof, 32); const D = this.disc = new T.Group(); this.discM = M('#ffffff', { side: T.DoubleSide, emissive: '#222222' });
     const stamp = new T.Mesh(new T.PlaneGeometry(.09, .03), new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide })); stamp.rotation.x = -Math.PI / 2; stamp.position.set(.03, .0135, 0); this.spinG = new T.Group(); this.spinG.add(new T.Mesh(this.discG, this.discM), stamp); D.add(this.spinG);
-    // thrower: turns side-on for a backhand, faces the target for a forehand
-    const W = this.thrower = new T.Group(), skin = M('#e6ad86'), dark = M('#23343f'), white = M('#ffffff'); this.bodyG = new T.Group();
-    for (const x of [-.14, .14]) { const leg = cyl(.095, .075, .84, dark), shoe = new T.Mesh(new T.BoxGeometry(.12, .08, .28), white); leg.position.set(x, .46, 0); shoe.position.set(x * 1.1, .04, -.05); this.bodyG.add(leg, shoe); }
-    const body = cyl(.2, .15, .62, this.shirt), head = new T.Mesh(new T.SphereGeometry(.135, 18, 14), skin), cap = new T.Mesh(new T.SphereGeometry(.148, 18, 10, 0, 6.3, 0, 1.5), this.shirt), peak = cyl(.12, .12, .02, this.shirt, 16), off = cyl(.048, .04, .55, this.shirt), hand = new T.Mesh(new T.SphereGeometry(.06, 10, 8), skin);
-    body.position.y = 1.16; body.scale.x = 1.25; head.position.y = 1.66; cap.position.y = 1.69; peak.position.set(0, 1.69, -.13); off.position.set(-.27, 1.18, -.04); off.rotation.z = -.16; hand.position.set(-.32, .89, -.04); this.off = [off, hand]; this.bodyG.add(body, head, cap, peak, off, hand);
-    this.armG = new T.Group(); this.armG.position.y = 1.34; const arm = cyl(.05, .04, .62, this.shirt), fist = new T.Mesh(new T.SphereGeometry(.062, 10, 8), skin); arm.rotation.x = Math.PI / 2; arm.position.set(0, -.06, -.32); fist.position.set(0, -.08, -.65);
-    this.held = new T.Group(); this.held.add(new T.Mesh(this.discG, this.discM)); this.held.position.set(0, -.08, -.78); this.armG.add(arm, fist, this.held);
-    const sh = new T.Mesh(new T.CircleGeometry(.42, 20), this.shade.material); sh.rotation.x = -Math.PI / 2; sh.position.y = .03; W.add(this.bodyG, this.armG, sh);
   }
 
   // Paint the hole from above; used for the whole course and again, sharper, for the green
@@ -218,6 +199,7 @@ gl_FragColor = vec4(c, 1.);
     const r = Phys.rng(H.seed * 31), L = H.len, TH = Phys.THEMES[H.theme], blot = (n, cols, a, big, ok) => { for (let i = 0; i < n; i++) { const X = (r() - .5) * 240, Z = -45 + r() * (L + 140), k = big * (.4 + r()); if (ok && !ok(X, Z)) continue; x.fillStyle = cols[i % cols.length]; x.globalAlpha = a; x.beginPath(); x.ellipse(X, Z, k, k * (.5 + r() * .5), r() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; };
     x.fillStyle = TH.rough[0]; x.fillRect(-130, -60, 260, L + 180);
     for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? TH.rough[1] : TH.rough[2]; x.globalAlpha = .5; x.beginPath(); x.ellipse((r() - .5) * 240, -50 + r() * (L + 150), .5 + r() * 2.4, .4 + r() * 1.2, 0, 0, 7); x.fill(); }
+    blot(70, [TH.rough[1], TH.rough[2]], .3, 12); blot(120, [Plants.MIX[H.theme].tall, TH.rough[2], Plants.MIX[H.theme].g[0]], .2, 5); // the rough is never one colour
     if (TH.deco === 'heather') { blot(260, ['#8b6592', '#9c7aa0', '#7a6a55'], .42, 3.2); blot(500, ['#a873a8', '#6f8f4a'], .6, .7); }
     if (TH.deco === 'fescue') { blot(420, ['#c9b566', '#b9a65a', '#d6c67e'], .4, 3.4); blot(900, ['#d9c987', '#a8984e'], .55, .6); }
     if (TH.deco === 'moss') { blot(260, ['#5f9a3a', '#2f6330', '#6a5a3c'], .4, 2.6); }
@@ -229,7 +211,7 @@ gl_FragColor = vec4(c, 1.);
     if (H.land) for (let i = 0; i < 900; i++) { // a wooded slope outside the course
       const a = (r() - .5) * 256, b = -50 + r() * (L + 160); if (H.edge(a, b)[1] > .12) { x.fillStyle = r() < .5 ? '#356f38' : '#2f6535'; x.globalAlpha = .7; x.beginPath(); x.ellipse(a, b, 3 + r() * 5, 2 + r() * 4, 0, 0, 7); x.fill(); }
     }
-    for (const e of H.deep) for (let i = 0; i < e[2] * e[3] * .55; i++) { const a = r() * 6.3, q = Math.sqrt(r()); x.fillStyle = ['#b7a75a', '#8f9a48', '#6d8a3d'][i % 3]; x.globalAlpha = .75; x.beginPath(); x.ellipse(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .5 + r(), .35 + r() * .5, 0, 0, 7); x.fill(); }
+    for (const e of H.deep) for (let i = 0; i < e[2] * e[3] * .55; i++) { const a = r() * 6.3, q = Math.sqrt(r()); x.fillStyle = [Plants.MIX[H.theme]?.tall || '#b7a75a', TH.rough[1], TH.rough[2]][i % 3]; x.globalAlpha = .75; x.beginPath(); x.ellipse(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .5 + r(), .35 + r() * .5, 0, 0, 7); x.fill(); }
     x.globalAlpha = 1; x.lineCap = x.lineJoin = 'round';
     if (H.par > 3 || H.disc) {
       if (H.disc) for (const [c, w] of [['#5fa547', 6], ['#74bd52', 0]]) { path(1); x.strokeStyle = c; x.lineWidth = H.fw * 2 + w; x.stroke(); }
@@ -342,10 +324,8 @@ gl_FragColor = vec4(c, 1.);
     // places in the rough, away from water and sand
     const TH = Phys.THEMES[H.theme], spots = (n, ok) => { const out = []; for (let i = 0; i < n * 5 && out.length < n; i++) { const X = (r() - .5) * 190, Z = -20 + r() * (H.len + 60); if (H.off(X, Z) > H.fw * (H.disc ? 1 : 1.25) + 1.5 && Math.hypot(X - H.gx, Z - H.len) > H.gr + 7 && Math.hypot(X, Z) > 9 && H.surf(X, Z) === 'rough' && (!ok || ok(X, Z))) out.push([X, H.h(X, Z), Z, .7 + r() * .7]); } return out; };
     const lay = (p, w, h, y = 0) => { o.position.set(p[0], p[1] + y * p[3], -p[2]); o.scale.set(w * p[3], h * p[3], w * p[3]); };
-    many(bead(), spots(TH.deco === 'moss' || TH.deco === 'heather' ? 34 : 16), p => lay(p, 1, .7, .15), '#979d97');
-    many(ball(), spots(TH.deco === 'fescue' ? 12 : 40), p => lay(p, 1.1, .75, .35), { heather: '#8d6392', reeds: '#7d9d49', leaves: H.jp ? '#c4523a' : '#a9893a', azalea: '#3f7d43' }[TH.deco] || '#4f8b3b');
+    const pt = performance.now(); this.grass = Plants.plant(H, W, r); this.lighten(); this.plantMs = performance.now() - pt;
     if (H.jp) this.japan(H, W, many, spots, lay, o, r);
-    if (TH.deco === 'fescue') many(new T.ConeGeometry(1, 1, 5), spots(260), p => lay(p, .3, 1, .45), '#d6c37a');
     if (TH.sheep) { const flock = spots(9, (X, Z) => Math.abs(X) > 34); many(ball(), flock, p => { lay(p, 1, 1); o.position.y = p[1] + .75; o.scale.set(.62, .46, .42); }, '#f4f1e8'); many(bead(), flock, (p, i) => { o.rotation.y = 0; o.position.set(p[0] + .66, p[1] + .9, -p[2]); o.scale.set(.2, .22, .17); }, '#33302c'); many(new T.BoxGeometry(1, 1, 1), flock, p => { o.rotation.y = 0; o.position.set(p[0], p[1] + .2, -p[2]); o.scale.set(.6, .42, .28); }, '#4a443c'); }
     // reeds along ponds, and lilies on the still ones
     const rim = [], pads = []; for (const { e, y } of H.ponds) { for (let i = 0; i < (TH.deco === 'reeds' ? 90 : 26); i++) { const a = (TH.deco === 'reeds' ? r() * 6.283 : (r() * .5 + i % 3 * .33) * 6.283), q = Phys.wob(e, a) * (1.12 + r() * .12); rim.push([e[0] + Math.cos(a) * e[2] * q, y - .1, e[1] + Math.sin(a) * e[3] * q, .8 + r() * .7]); } if (TH.deco === 'reeds' || TH.deco === 'heather') for (let i = 0; i < 22; i++) { const a = 1 + r() * 2.2, q = .45 + r() * .5; pads.push([e[0] + Math.cos(a) * e[2] * q, y + .04, e[1] + Math.sin(a) * e[3] * q, .6 + r() * .7]); } }
@@ -403,31 +383,38 @@ gl_FragColor = vec4(c, 1.);
     if (fish.length) { const g = new T.SphereGeometry(1, 8, 6); g.scale(.16, .05, .48); const m = this.koi = new T.InstancedMesh(g, M('#ffffff', { emissive: '#442211' }), fish.length); fish.forEach((_, i) => m.setColorAt(i, new T.Color(['#ff6a2b', '#ffffff', '#ff8f3a', '#f2452a'][i % 4]))); m.frustumCulled = false; m.fish = fish; W.add(m); }
   }
 
-  swing() { this.sw = 0; }
+  // On a slow machine: first fewer pixels, then no grass and flowers
+  lighten(k = this.light || 0) { if (k !== this.light) { this.light = k; this.ratio ??= this.r.getPixelRatio(); this.r.setPixelRatio(this.ratio * [1, .75, .6, .5][k]); this.vw = 0; } if (this.grass) this.grass.visible = k < 2; }
+  // Swing or throw now, this hard (0..1). Returns the seconds until the ball is struck
+  swing(p) { return this.manKey ? this.man.hit(p) : 0; }
+  // the player has started a backswing (2), stands ready (1), or has given it up (0)
+  wind(k) { this.man.calm = k > 0; this.man.wind(k === 2); }
   // v: { mode: 'tour' | 'aim' | 'fly' | 'rest', ball, dir, target, putt, color, others: [{x, z, color}] }
   frame(dt, v) {
     const T = THREE, H = this.hole, r = this.r, cv = r.domElement, w = cv.clientWidth, h = cv.clientHeight; if (!H || !w || !h) return;
     this.t += dt; this.water.uniforms.t.value = this.t; const DG = !!H.disc;
-    if (this.vw !== w || this.vh !== h || this.vp !== this.pad) {
-      this.vw = w; this.vh = h; this.vp = this.pad; r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 58 : 44;
-      this.cam.setViewOffset(w, h, 0, this.pad / 2, w, h); this.cam.updateProjectionMatrix();
+    this.vp = this.vp === undefined || v.cut || Math.abs(this.vp - this.pad) < 1 ? this.pad : this.vp + (this.pad - this.vp) * (1 - Math.exp(-dt * 5)); // the picture glides when the panel comes or goes
+    if (this.vw !== w || this.vh !== h || this.va !== this.vp) {
+      if (this.vw !== w || this.vh !== h) r.setSize(w, h, false); this.vw = w; this.vh = h; this.va = this.vp; this.cam.aspect = w / h; this.cam.fov = w < h ? 58 : 44;
+      this.cam.setViewOffset(w, h, 0, this.vp / 2, w, h); this.cam.updateProjectionMatrix();
     }
     const eye = new T.Vector3(), look = new T.Vector3(); let ease = 3, b = v.ball;
     const g = (x, z) => H.h(x, z), aim = v.mode === 'aim';
     if (v.mode === 'tour') {
       const a = this.t * .05, R = 62; const y = Math.max(0, g(H.gx, H.len)); eye.set(H.gx + Math.sin(a) * R, 25 + y, -H.len + Math.cos(a) * R + 14); look.set(H.gx, 3 + y, -H.len - 8); ease = 50;
     } else if (aim) {
-      const back = DG ? v.putt ? 3.4 : 4.4 : v.putt ? 3.6 : 6.6, up = DG ? v.putt ? 1.9 : 2.2 : v.putt ? 1.75 : 2.3, s = Math.sin(v.dir), c = Math.cos(v.dir), side = DG ? .3 : v.putt ? .15 : -.35;
-      const place = k => { eye.set(b.x - s * k + c * side, 0, -(b.z - c * k - s * side)); eye.y = Math.max(g(b.x, b.z), g(eye.x, -eye.z)) + up; }; place(back); let rise = 0;
+      const back = DG ? v.putt ? 3.6 : 5.4 : v.putt ? 3.6 : 5.6, up = DG ? v.putt ? 1.9 : 2.2 : v.putt ? 1.75 : 2.05, s = Math.sin(v.dir), c = Math.cos(v.dir), side = DG ? .3 : v.putt ? .15 : -.25;
+      const place = k => { eye.set(b.x - s * k + c * side, 0, -(b.z - c * k - s * side)); eye.y = Math.max(g(b.x, b.z) + up, g(eye.x, -eye.z) + 1.25); }; place(back); let rise = 0;
       if (!v.putt) { // rise a little when a ridge hides the target
-        const key = [H.name, H.seed, b.x, b.z, v.dir.toFixed(2), v.dist].join(); if (this.liftKey !== key) { this.liftKey = key; const d = Math.max(10, v.dist || 60), y1 = g(b.x + s * d, b.z + c * d) + 1; let up2 = 0; for (let q = 6; q < d - 6; q += 4) { const y = g(b.x + s * q, b.z + c * q) + .4, k = (q + back) / (d + back); up2 = Math.max(up2, (y - y1 * k) / (1 - k) - eye.y); } this.lift = Phys.clamp(up2, 0, DG ? 1 : 2); this.pitch = Phys.clamp((y1 - g(b.x, b.z)) / d, -.12, .14); }
+        const key = [H.name, H.seed, b.x, b.z, v.dir.toFixed(2), v.dist].join(); if (this.liftKey !== key) { this.liftKey = key; const d = Math.max(10, v.dist || 60), y1 = g(b.x + s * d, b.z + c * d) + 1; let up2 = 0; for (let q = 6; q < d - 6; q += 4) { const y = g(b.x + s * q, b.z + c * q) + .4, k = (q + back) / (d + back); up2 = Math.max(up2, (y - y1 * k) / (1 - k) - eye.y); } this.lift = Phys.clamp(up2, 0, DG ? 1 : 1.3); this.pitch = Phys.clamp((y1 - g(b.x, b.z)) / d, -.12, .14); }
         if (this.lift) { place(back + this.lift * 2.6); eye.y += this.lift; } rise = this.lift * .8 + this.pitch * 16; // further back too, so that the golfer stays in the picture
       }
+      if (v.shot === 'bunker') rise -= 1.3; else if (DG && !v.putt) rise -= .7; // look down a little, so that the panel does not cover the player
       const f = v.putt ? Phys.clamp(v.dist, 3, 14) * .7 : 16; look.set(b.x + s * f, (DG && v.putt ? (g(b.x, b.z) + H.basketY) / 2 + .7 : g(b.x, b.z) + (v.putt ? 0 : (DG ? 1.1 : .5) + rise)), -(b.z + c * f)); ease = 4;
     } else if (b) {
       const s = Math.sin(v.dir), c = Math.cos(v.dir);
       if (v.putt) { const k = v.dist0 ?? 5; eye.set(b.x - s * 3.4, b.y + 1.7, -(b.z - c * 3.4)); look.set(b.x + s * Math.min(3, k), b.y, -(b.z + c * Math.min(3, k))); ease = 2.4; }
-      else { const far = v.mode === 'rest' ? DG ? 6 : 9 : DG ? 9 : 15; eye.set(b.x - s * far, 0, -(b.z - c * far)); eye.y = Math.max(g(eye.x, -eye.z), -4) + (v.mode === 'rest' ? DG ? 2.6 : 3.4 : DG ? 2.6 : 4.5) + Math.max(0, b.y - g(b.x, b.z)) * .8; look.set(b.x + s * 4, b.y + .5, -(b.z + c * 4)); ease = v.fly < .7 ? .8 : 2.6; }
+      else { const far = v.mode === 'rest' ? DG ? 6 : 9 : DG ? 9 : 15; eye.set(b.x - s * far, 0, -(b.z - c * far)); eye.y = Math.max(g(eye.x, -eye.z), -4) + (v.mode === 'rest' ? DG ? 2.6 : 3.4 : DG ? 2.6 : 4.5) + Math.max(0, b.y - g(b.x, b.z)) * .8; look.set(b.x + s * 4, b.y + .5, -(b.z + c * 4)); ease = v.fly < .5 ? .3 : v.fly < 1.3 ? .3 + (v.fly - .5) * 2.9 : 2.6; }
     }
     if (v.cut) { this.eye.copy(eye); this.look.copy(look); }
     const k = 1 - Math.exp(-dt * ease); this.eye.lerp(eye, k); this.look.lerp(look, k);
@@ -440,7 +427,7 @@ gl_FragColor = vec4(c, 1.);
     this.ball.visible = this.shade.visible = !!b; this.disc.visible = false;
     if (b) {
       const R = Math.max(.035, dc(b.x, b.y, b.z) * .0052), y0 = g(b.x, b.z);
-      this.ball.scale.setScalar(R); this.ball.position.set(b.x, b.y + R + .03, -b.z); this.ball.visible = b.mode !== 'holed' && b.mode !== 'water';
+      this.ball.scale.setScalar(R); this.ball.position.set(b.x, b.y + R + (v.tee && aim ? .05 : .03), -b.z); this.ball.visible = b.mode !== 'holed' && b.mode !== 'water';
       if (DG) {
         const on = b.mode !== 'water' && !(aim), K = Math.max(1.2, dc(b.x, b.y, b.z) * .055), n = b.n || [0, 1, 0]; this.ball.visible = false; this.disc.visible = on; this.discM.color.set(v.color);
         this.disc.scale.setScalar(b.mode === 'holed' ? 1.2 : K); this.disc.position.set(b.x, b.y + .02 * K, -b.z); if (b.mode === 'holed') this.disc.position.set(H.cup.x + .1, H.basketY + .6, -H.cup.z + .08);
@@ -454,22 +441,26 @@ gl_FragColor = vec4(c, 1.);
     const os = v.others || []; while (this.others.children.length < os.length) this.others.add(new T.Mesh(this.ball.geometry, new T.MeshBasicMaterial()));
     this.others.children.forEach((m, i) => { const q = os[i]; m.visible = !!q; if (!q) return; const y = g(q.x, q.z), R = Math.max(.035, dc(q.x, y, q.z) * .0045); m.scale.setScalar(R); m.position.set(q.x, y + R + .03, -q.z); m.material.color.set(q.color); m.geometry = DG ? this.discG : this.ball.geometry; if (DG) m.scale.setScalar(Math.max(1.2, dc(q.x, y, q.z) * .05)); });
     // golfer
-    this.man.visible = !DG && !!b && (aim || this.sw !== null) && v.mode !== 'tour'; this.thrower.visible = DG && !!b && (aim || this.sw !== null) && v.mode !== 'tour';
-    if (DG && b) { // arm heading, clockwise from the target: a backhand comes round from behind on the left, a forehand from the right
-      if (aim) { this.thrower.position.set(b.x - Math.cos(v.dir) * .45, g(b.x, b.z), -(b.z + Math.sin(v.dir) * .45)); this.thrower.rotation.y = -v.dir; this.shirt.color.set(v.color); this.discM.color.set(v.color); this.sw = null; this.style = [v.spin, v.fore]; }
-      const [k, fore] = this.style || [1, false], from = v.putt ? 60 : fore ? 115 : 165, to = fore ? 35 : 65, q = this.sw === null ? 0 : 1 - Math.exp(-this.sw * 9), c = (-from + (from + to) * q + (aim ? Math.sin(this.t * 1.5) * 3 : 0)) * k * Math.PI / 180;
-      this.armG.rotation.y = -c; this.armG.position.x = k * (fore ? -.24 : .05); this.armG.position.z = fore ? 0 : -.2; this.bodyG.rotation.y = fore ? 0 : k * (1.45 - q * .9); this.held.visible = aim; this.held.rotation.z = -(v.bank || 0) * Math.PI / 180; this.off.forEach((o, i) => { o.position.x = (fore ? k : -k) * (i ? .32 : .27); });
+    const P = this.man; P.g.visible = !!b && !!this.manKey && v.mode !== 'tour';
+    if (b && aim) {
+      this.shirt = P.shirt; P.shirt.color.set(v.color); this.discM.color.set(v.color); const sn = Math.sin(v.dir), cs = Math.cos(v.dir), key = [H.name, H.seed, v.shot, v.club, v.lefty].join();
+      if (!v.hold) {
+        const local = (x, z) => g(P.g.position.x + x * cs - z * sn, -(P.g.position.z + x * sn + z * cs)) - P.g.position.y;
+        if (this.manKey !== key || ['thru', 'down', 'rush'].includes(P.phase)) { this.manKey = key; DG ? P.setupThrow(v.shot, v.lefty ? -1 : 1, local) : P.setup(v.shot, v.club, v.amp, local); } P.amp = v.amp;
+        let ox = 0, oz = 0; if (DG) { const [lx, lz] = P.release; ox = -(lx * cs - lz * sn); oz = -(lx * sn + lz * cs); }
+        P.g.position.set(b.x + ox, 0, -b.z + oz); P.g.position.y = DG ? g(P.g.position.x, -P.g.position.z) : g(b.x, b.z); P.g.rotation.y = -v.dir;
+        if (v.pull) { P.phase = 'back'; P.b = P.want = Math.min(1, v.pull / Math.max(.25, v.need || 1)); } else if (this.pulled) P.want = 0; this.pulled = !!v.pull;
+      }
     }
-    if (aim) { this.man.position.set(b.x, g(b.x, b.z), -b.z); this.man.rotation.y = -v.dir; this.shirt.color.set(v.color); this.sw = null; }
-    let ang = aim ? Math.sin(this.t * 1.6) * .015 : 0;
-    if (this.sw !== null && !aim) { this.sw += dt; ang = (v.putt ? .35 : 2.7) * (1 - Math.exp(-this.sw * 7)); if (this.sw > 2.4) this.sw = null; }
-    this.swingG.quaternion.setFromAxisAngle(this.axis, ang); this.torso.rotation.y = ang * .35;
+    if (P.g.visible) { P.step(dt, v.bank); const dx = this.eye.x - P.g.position.x, dz = this.eye.z - P.g.position.z; if (!aim && Math.hypot(dx, dz) < 2 && this.eye.y - P.g.position.y < 2.6) P.g.visible = false; } // the camera is flying past
+    this.peg.visible = !DG && !!b && v.tee; if (this.peg.visible && aim) { this.peg.position.set(b.x, g(b.x, b.z) + .02, -b.z); }
+    if (this.bitL.length || this.bitOn) { this.bitOn = this.bitL.length; const p = this.bits.geometry.attributes.position, c = this.bits.geometry.attributes.color; this.bitL = this.bitL.filter(q => { q.v[1] -= 9.8 * dt; for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt; return q.p[1] > q.y; }); for (let i = 0; i < p.count; i++) { const q = this.bitL[i]; q ? (p.setXYZ(i, q.p[0], q.p[1], -q.p[2]), c.setXYZ(i, q.c.r, q.c.g, q.c.b)) : p.setXYZ(i, 0, -999, 0); } p.needsUpdate = c.needsUpdate = true; }
     // flag grows with distance so that it can always be found
     const df = dc(H.cup.x, 0, H.cup.z), fs = Math.max(1, df / 62); this.flag.scale.set(fs, fs, fs); this.flag.visible = !DG && !(v.putt && df < 4.2); this.cup.visible = !DG; this.basket.visible = DG; if (DG) { this.basket.scale.setScalar(Math.max(1, df / 34)); this.rattle = Math.max(0, (this.rattle || 0) - dt); this.chains.rotation.set(Math.sin(this.t * 38) * .06 * this.rattle, 0, Math.cos(this.t * 31) * .06 * this.rattle); }
     const ws = v.wind ? Math.hypot(v.wind.x, v.wind.z) : 2, p = this.cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 7 - this.t * (4 + ws * 1.6)) * (.04 + .012 * ws) * p.getX(i) / .75); p.needsUpdate = true; this.cloth.rotation.z = -1.15 * Phys.clamp(1 - ws / 3.5, 0, 1); // hangs down in calm air
     this.flag.rotation.y = v.wind ? Math.atan2(v.wind.z, v.wind.x) : 0;
     // aim line
-    this.dots.visible = aim; this.ring.visible = aim && !v.putt && !DG;
+    this.dots.visible = aim && !v.hold; this.ring.visible = aim && !v.hold && !v.putt && !DG;
     const arc = aim && !v.putt && !DG && v.path; if (arc) { const e = v.path[v.path.length - 1]; this.ring.position.set(e[0], g(e[0], e[2]) + .3, -e[2]); this.ring.scale.setScalar(Math.max(2.2, dc(e[0], 0, e[2]) * .016)); }
     if (aim && DG || arc) { // the whole planned flight, wind and all
       const o = new T.Object3D(), P = v.path || [], n = 44; for (let i = 0; i < n; i++) { const q = P.length ? P[Math.min(P.length - 1, Math.round((i + 1) / n * (P.length - 1)))] : [b.x, -99, b.z]; o.position.set(q[0], q[1], -q[2]); o.quaternion.copy(this.cam.quaternion); o.scale.setScalar(dc(...q) * .003); o.updateMatrix(); this.dots.setMatrixAt(i, o.matrix); } this.dots.count = n; this.dots.instanceMatrix.needsUpdate = true;

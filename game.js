@@ -117,7 +117,7 @@
           else if (d.k === 'hush') { if (!G || may(f.pid)) Sound.hush(d.v > 0); }
           else if (d.k === 'start') { if (!G && ready().length) start(); }
           else if (d.k === 'next') { if (G && d.ph === G.phase) G.phase === 'result' ? nextTurn() : (G.phase === 'card' || G.phase === 'end') && cardGo(true); }
-          else if (G?.phase === 'aim' && may(f.pid)) { if (d.k === 'aim') setAim(v); if (d.k === 'club') setClub(v); if (d.k === 'pick' && Number.isInteger(d.v)) pickClub(d.v); if (d.k === 'angle') setAngle(v); if (d.k === 'style') setStyle(); if (d.k === 'learn') relearn(); }
+          else if (G?.phase === 'aim' && may(f.pid)) { if (d.k === 'aim') setAim(v); if (d.k === 'club') setClub(v); if (d.k === 'pick' && Number.isInteger(d.v)) pickClub(d.v); if (d.k === 'angle') setAngle(v); if (d.k === 'style') setStyle(); if (d.k === 'learn') relearn(); if (d.k === 'pose') view?.wind(d.v === 2 ? 2 : d.v === 1 ? 1 : 0); }
         }
       },
       gone() { home(); draw(); },
@@ -194,7 +194,8 @@
       }
       ball = P.strike(H, b, S.dir, p, face * (S.putt ? [.3, .15, .06][help] : [1, .5, .25][help]), stick(), lie); L.speed = Math.hypot(ball.vx, ball.vy, ball.vz) * 3.6;
     }
-    b.n++; G.phase = 'fly'; ball.start = { x: b.x, z: b.z, kind: S.kind }; show('tell', false); G.last = L; view?.swing(); (disc() ? SFX.toss : S.putt ? SFX.putt : SFX.hit)(p ?? .5, S.club, S.kind); Sound.hush(false); Sound.dip(1.5); draw();
+    b.n++; G.phase = 'fly'; ball.start = { x: b.x, z: b.z, kind: S.kind }; show('tell', false); G.last = L; ball.wait = view?.swing(clamp(p ?? S.need, .1, 1)) || 0; const club = S.club, kind = S.kind, dir = S.dir; // the ball leaves when the club gets there
+    ball.go = () => { (disc() ? SFX.toss : S.putt ? SFX.putt : SFX.hit)(p ?? .5, club, kind); if (view && !disc() && !L.putt) { if (kind === 'sand') view.spray('sand', b.x, b.z, dir, 45); else if (club > 1 && kind !== 'tee') view.spray('turf', b.x, b.z, dir, 9 + 12 * (p ?? .5)); } }; Sound.hush(false); Sound.dip(1.5); draw();
   }
 
   function landed() {
@@ -315,7 +316,7 @@
   for (const k of ['music', 'sound']) $(k).onchange = e => { set[k] = e.target.value; save(); wake(); loud(); }; $('mute').onclick = () => { set.music = +set.music ? '0' : '2'; save(); wake(); loud(); };
   // Browsers only play sound after a click or key press on this very page, so ask for one if the phones did everything
   const listen = () => { wake(); setTimeout(() => { Sound.ready(); loud(); hear(); show('soundon', false); }, 120); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, listen, { capture: true });
-  motion.onArm = on => Sound.hush(on);
+  motion.onArm = (on, s) => { Sound.hush(on); if (s !== 'done') view?.wind(s === 'back' ? 2 : on ? 1 : 0); };
   $('wx').onchange = e => { set.wx = e.target.value; save(); };
   $('mode').onchange = e => { set.mode = e.target.value; save(); }; $('help').onchange = e => { set.help = e.target.value; save(); };
   $('tee').onclick = () => { wake(); if (typed && touch && !net) { save(); store.set('go', 1, sessionStorage); return location.reload(); } start(); }; // a fresh page, or an iPhone would offer to undo the typing when shaken
@@ -329,18 +330,28 @@
   // ---------- main loop ----------
   let t0 = performance.now(), run = true;
   function advance(dt) {
-    if (G?.phase !== 'fly') return; const fast = ball.mode === 'air' ? 1.45 : G.last.putt ? 1 : 1.6; let n = Math.max(1, Math.round(dt * fast * 240));
+    if (G?.phase !== 'fly') return; if (ball.go) { ball.wait -= dt; if (ball.wait > 0) return; ball.go(); ball.go = null; }
+    const fast = ball.mode === 'air' ? 1.45 : G.last.putt ? 1 : 1.6; let n = Math.max(1, Math.round(dt * fast * 240));
     if (ball.disc) { n = Math.max(1, Math.round(dt * (G.last.putt ? 1 : 1.25) * 120)); while (n-- && Disc.moving(ball)) Disc.step(H, ball, 1 / 120, G.wind); }
     else while (n-- && P.moving(ball)) P.step(H, ball, 1 / 240, G.wind);
-    while (ball.ev.length) { const k = ball.ev.shift(); SFX[k]?.(k === 'tree' ? ball.hit?.kind : H.surf(ball.x, ball.z)); if (k === 'holed' || k === 'chains') navigator.vibrate?.([60, 40, 120]); }
+    while (ball.ev.length) { const k = ball.ev.shift(), on = H.surf(ball.x, ball.z); if (view && (k === 'water' || k === 'bounce' && on === 'sand')) view.spray(k === 'water' ? 'water' : 'sand', ball.x, ball.z, S.dir, k === 'water' ? 40 : 22); SFX[k]?.(k === 'tree' ? ball.hit?.kind : on); if (k === 'holed' || k === 'chains') navigator.vibrate?.([60, 40, 120]); }
     if (!P.moving(ball)) { G.phase = 'wait'; setTimeout(landed, 450); }
   }
-  function frame(t) { if (!run) return; requestAnimationFrame(frame); const dt = Math.min(.05, (t - t0) / 1000); t0 = t; advance(dt); paint(dt); }
+  // If the picture stutters for several seconds, draw less
+  let slow = 0, count = 0, since = 0;
+  function pace(ms) { if (document.hidden || ms <= 0 || ms > 3000) return; since += ms; count++; if (ms > 34) slow++; if (since < 4000) return; if (view && count > 3 && slow > count * .6 && (view.light || 0) < 3) view.lighten((view.light || 0) + 1); since = count = slow = 0; }
+  function frame(t) { if (!run) return; requestAnimationFrame(frame); const real = t - t0, dt = Math.min(.1, real / 1000); t0 = t; pace(real); advance(dt); paint(dt); }
+  // which kind of swing suits the shot
+  function style() {
+    const tee = !disc() && S.kind === 'tee' && S.club < 2; if (disc()) return { shot: S.putt ? 'toss' : who().style === 'fh' ? 'fh' : 'bh', lefty: who().sk.hand < 0, amp: 1, club: 0, tee };
+    const c = P.CLUBS[S.club], n = S.need, shot = S.putt ? 'putt' : S.kind === 'sand' ? 'bunker' : c.wedge ? S.shot === 1 ? 'chip' : S.shot === 2 ? 'flop' : n < .45 ? 'chip' : n < .88 ? 'pitch' : 'iron' : n < .42 ? 'chip' : S.club < 2 ? 'driver' : 'iron';
+    return { shot, club: S.club, amp: S.putt ? clamp(P.puttM(n) / 12, .15, 1) : shot === 'chip' ? clamp(n / .6, .4, 1.2) : shot === 'pitch' ? clamp(n, .45, 1) : clamp((n - .25) / .65, .35, 1), lefty: false, tee };
+  }
   function paint(dt) {
     if (!view || !H) return; const panel = G ? $('bar') : $('home').querySelector('.sheet'), wide = innerWidth > 900;
     view.pad = G ? (panel.hidden ? 0 : panel.offsetHeight) : wide ? 0 : Math.min(panel.offsetHeight * .8, innerHeight * .6);
-    const m = !G ? 'tour' : G.phase === 'aim' ? 'aim' : G.phase === 'fly' ? 'fly' : 'rest', putt = G && (m === 'aim' ? S.putt : G.last?.putt);
-    view.frame(dt, { mode: m, ball: G && ball, dir: S.dir, dist: S.dist, dist0: G && ball ? cupD(ball) : 5, putt, color: G ? COLORS[who().c] : '', wind: G?.wind, fly: ball?.t || 0, cut, path: S.path, bank: G ? -S.hy * spinOf(who()) : 0, spin: G ? spinOf(who()) : 1, fore: G ? who().style === 'fh' : false, others: G ? G.balls.map((b, i) => ({ ...b, color: COLORS[G.players[i].c], i })).filter(b => b.i !== G.cur && b.n && !b.done) : [] }); cut = false;
+    const hold = !!ball?.go && G?.phase === 'fly', m = !G ? 'tour' : hold ? 'aim' : G.phase === 'aim' ? 'aim' : G.phase === 'fly' ? 'fly' : 'rest', putt = G && (m === 'aim' && !hold ? S.putt : G.last?.putt);
+    view.frame(dt, { mode: m, hold, ...(G ? style() : {}), pull: m === 'aim' && !hold ? pull : 0, need: S.need, ball: G && ball, dir: S.dir, dist: S.dist, dist0: G && ball ? cupD(ball) : 5, putt, color: G ? COLORS[who().c] : '', wind: G?.wind, fly: ball?.t || 0, cut, path: S.path, bank: G ? -S.hy * spinOf(who()) : 0, spin: G ? spinOf(who()) : 1, fore: G ? who().style === 'fh' : false, others: G ? G.balls.map((b, i) => ({ ...b, color: COLORS[G.players[i].c], i })).filter(b => b.i !== G.cur && b.n && !b.done) : [] }); cut = false;
   }
 
   loadHole(course().tour); home(); requestAnimationFrame(frame);

@@ -67,7 +67,7 @@ const ARM = {
 };
 const sensor = new SwingSensor({
   onState: s => {
-    motion.onArm?.(s !== 'off'); if (s === 'ready') { SFX.ready(); navigator.vibrate?.(60); } if (s === 'off') return show('arm', false);
+    motion.onArm?.(s !== 'off', s); if (s === 'ready') { SFX.ready(); navigator.vibrate?.(60); } if (s === 'off') return show('arm', false);
     const go = s !== 'settle', a = $('arm'), t = ARM[sensor.mode]; a.hidden = false; a.className = go ? 'ready' : ''; text(a.children[1], go ? t[0] : 'Hold still'); text(a.children[2], go ? t[2] : t[1]); show('tilt', sensor.flat);
   },
   onTilt: t => { const h = Math.round(-t.bank * sensor.side); text($('tilt'), Math.abs(h) < 3 ? 'Flat' : `${Math.abs(h)}° ${h > 0 ? 'hyzer' : 'anhyzer'}`); },

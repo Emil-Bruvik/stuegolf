@@ -68,6 +68,14 @@ Tap the name of the club, on the big screen or the phone, to choose from the who
 
 Every wedge can be hit three ways. **Low** lands early and runs, good for a long green or a slope up to the flag. **Normal** is a pitch. **High** goes shorter but stops quickly, good over a bunker or onto a raised green. The game suggests the first three wedges; the lob wedge is mostly your own choice.
 
+## The player on the screen
+
+The golfer has hips, knees, shoulders, elbows and wrists, and a separate swing for each kind of shot: driver, irons, pitch, chip, flop, bunker and putt. When your phone notices that you start your backswing, so does the player on the screen, and the ball leaves when the club reaches it. In disc golf the same body throws backhand, forehand and putts, right- or left-handed.
+
+## The rough
+
+Grass, ferns, flowers, bushes, logs, stumps and rocks follow the theme of the hole. They are only for show, except the patches of **high grass**: they count as heavy rough and take more off your shot. If the picture stutters, the game first draws fewer pixels and then leaves out the plants.
+
 ## Weather
 
 A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers. Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
@@ -97,6 +105,8 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `swing.js` | Turns phone movement into a swing, a putt or a throw |
 | `weather.js` | Kinds of weather and how one follows another |
 | `scene.js` | Draws the course, sky and weather (three.js) |
+| `golfer.js` | The player's body and every swing and throw (`GOLF` and `THROW`) |
+| `plants.js` | Grass, flowers and bushes, and which grow on which kind of hole (`MIX`) |
 | `sound.js` | The music, the instruments, and the sounds of nature and play |
 | `net.js` | Connects phones and screen |
 | `game.js` | The big screen: turns, scores, who may swing |

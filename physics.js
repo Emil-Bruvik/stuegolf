@@ -284,6 +284,8 @@ const Phys = (() => {
       if (h) { for (const e of s.water) { const k = ell(e, x, z); if (k < 2.1) h *= smooth(1.25, 2.1, k); } if (H.rivers.length) h *= smooth(1, 15, H.river(x, z)); } // calm by the water
       return h;
     };
+    // patches of high grass in the rough, clear of the fairway, sand and water
+    if (!s.disc) { H.deep = [...H.deep]; for (let n = 0, m = 2 + Math.round(L / 110); n < 60 && m; n++) { const rx = 4 + q() * 4.5, rz = 5 + q() * 9, z = 30 + q() * (L - 24), x = H.mid(z) + (q() < .5 ? -1 : 1) * ((s.par > 3 ? H.fw * 1.22 : 8) + 3 + rx + q() * 16); if (Math.hypot(x - s.gx, z - L) > s.gr + 9 + rz && Math.abs(x) < 74 && ![...s.sand, ...s.water].some(e => Math.hypot((x - e[0]) / (e[2] + rx + 2), (z - e[1]) / (e[3] + rz + 2)) < 1.1) && !H.deep.some(e => Math.hypot((x - e[0]) / (e[2] + rx), (z - e[1]) / (e[3] + rz)) < 1) && !(s.guard || []).some(t => Math.hypot(t[0] - x, t[1] - z) < rx + 4) && !H.knoll.some(e => ell(e, x, z) < 1.4)) { H.deep.push([x, z, rx, rz]); m--; } } }
     const land = (x, z) => { // the ground before ponds and bunkers are dug
       const dx = x - s.gx, dz = z - L, dg = Math.hypot(dx, dz), k = s.seed;
       const roll = s.amp * (Math.sin(x * .045 + k) * Math.cos(z * .03 + k * 1.7) + .5 * Math.sin(z * .06 + k * 2.3));
