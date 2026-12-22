@@ -57,6 +57,7 @@
 
   $('cswing').onclick = () => { if (!up || !V || performance.now() - since < 350) return; // the button had just changed under the finger
     wake(); if (V.ph === 'lobby' || V.ph === 'aim' && V.mine) { if (!motion.on) return; const dg = V.sport === 'disc', aim = V.ph === 'aim'; if (dg && !warned) { warned = true; return note('Hold the phone flat like a disc and throw, but never let go of it. Use a wrist strap. Tap again when ready.'); } sensor.arm(dg ? aim && V.putt ? 'toss' : 'throw' : aim && V.putt ? 'putt' : 'swing', V.spin || (me.sk?.hand ?? 1)); } else if (V.ph !== 'aim') send({ t: 'ctl', k: 'next', ph: V.ph }); };
+  motion.onArm = on => send({ t: 'ctl', k: 'hush', v: on ? 1 : -1 }); // the music steps back while someone concentrates
   motion.onSwing = r => send({ t: 'swing', speed: +r.speed.toFixed(1), face: +r.face.toFixed(1), ...(r.spin ? { spin: r.spin, bank: +r.bank.toFixed(1), nose: +r.nose.toFixed(1) } : {}) });
   flick($('cswing'), { ok: () => !motion.on && up && V?.ph === 'aim' && V.mine, pull: p => { pulled = p; draw(); }, hit: ({ p, face }) => send({ t: 'swing', p: +p.toFixed(3), face: +face.toFixed(1) }) });
   hold('caiml', () => send({ t: 'ctl', k: 'aim', v: -1 })); hold('caimr', () => send({ t: 'ctl', k: 'aim', v: 1 }));

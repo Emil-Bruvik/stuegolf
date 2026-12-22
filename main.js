@@ -4,7 +4,7 @@
   addEventListener('hashchange', () => location.reload());
   (async () => {
     if (Net.valid(code)) return load('phone.js');
-    for (const s of ['lib/three.min.js', 'lib/qrcode.js', 'physics.js', 'disc.js', 'weather.js', 'scene.js', 'game.js']) await load(s);
+    for (const s of ['lib/three.min.js', 'lib/qrcode.js', 'physics.js', 'disc.js', 'weather.js', 'scene.js', 'sound.js', 'game.js']) await load(s);
     const go = () => { const c = $('codein').value.trim().toUpperCase(); if (Net.valid(c)) location.hash = c; else note('A code has five letters and numbers, as shown on the big screen.'); };
     show('typecode', touch); $('codego').onclick = go; $('codein').onkeydown = e => { if (e.key === 'Enter') go(); };
   })().catch(() => note('Part of the game did not load. Check the connection and reload the page.'));

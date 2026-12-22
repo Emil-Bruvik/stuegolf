@@ -24,8 +24,10 @@ const hold = (id, f) => { let t, r; const b = $(id), stop = () => { clearTimeout
 // ---------- sound ----------
 let ac = null;
 const wake = () => { try { ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); } catch { } };
-const tone = (f, d, v = .15, at = 0, type = 'sine') => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); };
-const hiss = (d, f, v, q = .8) => { if (!ac) return; const n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; const s = ac.createBufferSource(), k = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = q; g.gain.value = v; s.connect(k).connect(g).connect(ac.destination); s.start(); };
+// Two volumes: music, and everything else. A limiter at the end keeps loud moments from crackling
+const mix = {}; const bus = n => { if (!mix.end) { mix.end = ac.createDynamicsCompressor(); mix.end.threshold.value = -10; mix.end.ratio.value = 8; mix.end.attack.value = .004; mix.end.release.value = .2; mix.end.connect(ac.destination); } if (!mix[n]) { mix[n] = ac.createGain(); mix[n].connect(mix.end); } return mix[n]; };
+const tone = (f, d, v = .15, at = 0, type = 'sine') => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(bus('sound')); o.start(t); o.stop(t + d); };
+const hiss = (d, f, v, q = .8) => { if (!ac) return; const n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; const s = ac.createBufferSource(), k = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = q; g.gain.value = v; s.connect(k).connect(g).connect(bus('sound')); s.start(); };
 const SFX = {
   ready: () => { tone(660, .12, .25); tone(990, .2, .25, .1); }, turn: () => { tone(523, .15, .2); tone(784, .25, .2, .14); }, join: () => { tone(440, .1, .15); tone(660, .16, .15, .09); },
   hit: p => { hiss(.09, 2600, .5 + p); tone(190, .08, .3, 0, 'triangle'); }, putt: () => { hiss(.04, 1500, .5); tone(420, .05, .15, 0, 'triangle'); },
@@ -36,17 +38,6 @@ const SFX = {
   holed: () => { [0, .07, .13].forEach((t, i) => tone(300 - i * 40, .07, .3, t, 'triangle')); [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, .12, .35 + i * .09)); },
 };
 
-// Rain and wind in the background, faded in and out
-let amb = null;
-function ambience(K, ws = 0) {
-  if (!ac || ac.state !== 'running' && !amb) return; const t = ac.currentTime;
-  if (!amb) {
-    const n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; amb = {};
-    for (const [k, type, f, q] of [['rain', 'highpass', 1500, .2], ['wind', 'bandpass', 320, .7]]) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l).connect(g).connect(ac.destination); s.start(); amb[k] = g; }
-  }
-  amb.rain.gain.setTargetAtTime(K ? K.rain * .055 : 0, t, 1.6); amb.wind.gain.setTargetAtTime(K ? clamp((ws - 3) / 6, 0, 1) * .11 : 0, t, 1.6);
-}
-
 // Keep the display on while playing; the browser drops this whenever the page is hidden
 let lock = null, awake = false;
 async function stayAwake() { awake = true; try { lock = await navigator.wakeLock?.request('screen'); } catch { } }
@@ -54,7 +45,7 @@ document.addEventListener('visibilitychange', () => { if (awake && !document.hid
 
 // ---------- this device as a club ----------
 const motion = {
-  can: touch && 'DeviceMotionEvent' in window, on: false, onSwing: null,
+  can: touch && 'DeviceMotionEvent' in window, on: false, onSwing: null, onArm: null,
   // Call straight from a tap: iPhones only ask then. Answers 'ok', 'denied' or 'none'.
   async start() {
     if (this.on) return 'ok'; if (!this.can) return 'none';
@@ -74,7 +65,7 @@ const ARM = {
 };
 const sensor = new SwingSensor({
   onState: s => {
-    if (s === 'ready') { SFX.ready(); navigator.vibrate?.(60); } if (s === 'off') return show('arm', false);
+    motion.onArm?.(s !== 'off'); if (s === 'ready') { SFX.ready(); navigator.vibrate?.(60); } if (s === 'off') return show('arm', false);
     const go = s !== 'settle', a = $('arm'), t = ARM[sensor.mode]; a.hidden = false; a.className = go ? 'ready' : ''; text(a.children[1], go ? t[0] : 'Hold still'); text(a.children[2], go ? t[2] : t[1]); show('tilt', sensor.flat);
   },
   onTilt: t => { const h = Math.round(-t.bank * sensor.side); text($('tilt'), Math.abs(h) < 3 ? 'Flat' : `${Math.abs(h)}° ${h > 0 ? 'hyzer' : 'anhyzer'}`); },

@@ -41,9 +41,10 @@ The dotted line shows a flight that misses the trees, with the release angle to 
 
 - **Stuegolf fjord:** nine invented golf holes on a headland.
 - **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide for bunkers, creeks, knolls and height, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. The ponds, the rivers on 2, 6 and 7, and the kinds of trees are added for fun. This is a fan-made version, not an official one.
+- **Kawasemi, Japan:** nine invented holes (par 34) by a lake below Mount Fuji: cherry blossom, a bamboo grove, raked gravel bunkers, red maples, koi ponds, tea fields and an avenue of torii gates. It is not a real course.
 - **Disc golf** has its own nine invented holes at each place.
 
-Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside. It decides which of the ten kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
+Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside, and in Japan cherry, bamboo, garden, maple, tea or shrine. It decides which kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
 
 ## Weather
 
@@ -51,15 +52,30 @@ A round lasts from morning to sunset, and the weather changes every few shots: s
 
 The dotted line shows the planned shot. With Help on *Lots*, aim and strength already allow for the wind. On *Some*, the line shows the drift but the aiming is up to you. On *None*, the wind is left out of the line. Choose **Always sunny** in the menu for a calm round.
 
+## Music and sound
+
+Each course has its own piece, written for this game and played live by the browser on synthesised instruments. There are no recordings.
+
+| Course | Music | Around you |
+|---|---|---|
+| Stuegolf fjord | A slow waltz: harp, fiddle, flute | Gulls, songbirds, waves |
+| Voss GK | A lively halling: fiddle, guitar, mouth harp, foot stomps | Songbirds, cuckoo, sheep, bells, rivers |
+| Kawasemi, Japan | Koto, bamboo flute, drum and temple bell | Bush warbler, cicadas, wind chime, a bamboo water pipe |
+
+The music steps back while someone is about to swing and sounds duller in rain and fog. Birds go quiet in bad weather, and crickets come out in the evening. Shots, bounces and tree hits sound different by club, ground and tree, and each course has its own little tunes for good and bad holes.
+
+**Music** and **Sounds** can be set to On, Quiet or Off in the menu, and music can also be switched from the scorecard. Browsers only allow sound after a click on the page itself, so if the round was started from a phone, click once on the big screen.
+
 ## How it works
 
 | File | What it does |
 |---|---|
-| `physics.js` | Ball flight, bounce and roll, terrain, both courses, the clubs |
+| `physics.js` | Ball flight, bounce and roll, terrain, the courses, the clubs |
 | `disc.js` | Disc flight: lift, drag, turn and fade, chains, and finding a line through the trees |
 | `swing.js` | Turns phone movement into a swing, a putt or a throw |
 | `weather.js` | Kinds of weather and how one follows another |
 | `scene.js` | Draws the course, sky and weather (three.js) |
+| `sound.js` | The music, the instruments, and the sounds of nature and play |
 | `net.js` | Connects phones and screen |
 | `game.js` | The big screen: turns, scores, who may swing |
 | `phone.js` | A player's phone |
@@ -67,7 +83,7 @@ The dotted line shows the planned shot. With Help on *Lots*, aim and strength al
 
 There is no build step and no server of our own. Phones talk to the screen directly over WebRTC. The free public PeerJS service introduces them to each other, and relays the traffic if a direct connection is not possible. Names and swing speeds are kept only in the players' own browsers.
 
-To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `FJORD_DISC` and `VOSS_DISC` (`physics.js`), discs in `DISCS` (`disc.js`), and the forgiveness is in `swung()` (`game.js`).
+To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), and the forgiveness is in `swung()` (`game.js`).
 
 ## Run it locally
 

@@ -40,6 +40,12 @@ const Phys = (() => {
     rowan:  { h: [4, 6],    r: [1.6, 2.1], lo: .36, taper: .1 },
     willow: { h: [6, 8],    r: [2.9, 3.7], lo: .16, taper: .15 },
     apple:  { h: [3.4, 4.6], r: [1.7, 2.3], lo: .34, taper: .1 },
+    sakura: { h: [6, 9],    r: [3, 4.2],   lo: .34, taper: .1 },
+    maple:  { h: [5, 8],    r: [2.2, 3.2], lo: .32, taper: .1 },
+    matsu:  { h: [4.5, 7],  r: [2.2, 3],   lo: .4,  taper: .1 },
+    bamboo: { h: [11, 16],  r: [1, 1.5],   lo: .46, taper: .2 },
+    cedar:  { h: [14, 20],  r: [1.7, 2.5], lo: .22, taper: .8 },
+    ginkgo: { h: [9, 13],   r: [2.2, 3],   lo: .24, taper: .45 },
     snag:   { h: [6, 9],    r: [.5, .7],   lo: .5,  taper: .5 },
   };
   // The character of a hole: which trees grow there and what the rough looks like (rough = three greens, deco = what is scattered in it)
@@ -53,6 +59,12 @@ const Phys = (() => {
     larch:   { mix: { larch: 6, spruce: 2, birch: 1 },         rough: ['#6b8f42', '#7d9c4c', '#5a8039'], deco: 'leaves' },
     orchard: { mix: { apple: 7, rowan: 1, birch: 1 },          rough: ['#549a40', '#63a84a', '#478a38'], deco: 'flowers' },
     farm:    { mix: { birch: 3, spruce: 3, oak: 1, rowan: 2 }, rough: ['#58983f', '#68a54b', '#4b8938'], deco: 'flowers', sheep: true },
+    sakura:  { mix: { sakura: 8, matsu: 1, maple: 1 },         rough: ['#5a9a4a', '#69a955', '#4c8b40'], deco: 'petals', hill: 'sakura' },
+    bamboo:  { mix: { bamboo: 14, cedar: 1 },                  rough: ['#55853f', '#64944a', '#467536'], deco: 'moss', hill: 'bamboo', many: 1.7, dense: 1.9 },
+    zen:     { mix: { matsu: 5, maple: 2, sakura: 1 },         rough: ['#569447', '#64a252', '#48853c'], deco: 'azalea', hill: 'cedar' },
+    momiji:  { mix: { maple: 7, ginkgo: 2, cedar: 1 },         rough: ['#6a9145', '#7a9f50', '#5a813b'], deco: 'leaves', hill: 'maple' },
+    tea:     { mix: { sakura: 2, matsu: 2, ginkgo: 1 },        rough: ['#5c9c42', '#6aa94d', '#4f8d39'], deco: 'tea', hill: 'cedar', few: .35 },
+    shrine:  { mix: { cedar: 7, maple: 2, sakura: 1 },         rough: ['#4d8541', '#5a934c', '#417537'], deco: 'moss', hill: 'cedar' },
     shore:   { mix: { aspen: 3, willow: 2, birch: 2, spruce: 1 }, rough: ['#4f8f42', '#5d9c4c', '#42803a'], deco: 'reeds' },
   };
 
@@ -118,10 +130,36 @@ const Phys = (() => {
     { ...W, theme: 'spruce', par: 4, len: 142, path: [[0, 0], [6, 82], [-36, 142]], gx: -36, seed: 58, up: [5, 1, 14, 80], knoll: [[-32, 70, 16, 24, 7, true]], fw: 9 },
     { ...W, theme: 'shore',  par: 4, len: 176, bend: -10, gx: 5, seed: 59, rivers: [['X', 120, -.1, 3]], up: [1, 6, 132, 166], drop: 5, fw: 12, lake: [['R', 20, 240, 32]], houses: true },
   ];
+  // Kawasemi ("kingfisher"), an invented course by a lake below Mount Fuji. props = things to look at: [kind, x, z, size, turn]
+  const J = { land: true, jp: true, water: [], sand: [] };
+  const JAPAN = [
+    { ...J, name: 'Sakura',      theme: 'sakura', par: 4, len: 318, bend: 24,  gx: 8,   gr: 13, amp: 1.1, seed: 61, tilt: [.01, .012],  up: [2, 1], sand: [[-9, 306, 6, 7], [31, 206, 6, 9], [-4, 188, 5, 7]], water: [[-33, 244, 13, 24]], guard: [[-13, 140, 'sakura'], [36, 160, 'sakura']], props: [['lantern', -6, 12], ['lantern', 6, 12], ['tea', 40, 336, 1, -.6]] },
+    { ...J, name: 'Taikobashi',  theme: 'zen',    par: 3, len: 138, bend: 0,   gx: 0,   gr: 14, amp: .7,  seed: 62, tilt: [-.012, .012], sand: [[19, 142, 5, 8], [-18, 130, 6, 5]], water: [[0, 88, 33, 17]], props: [['drum', 25, 88, 40], ['lantern', -15, 116], ['lantern', 17, 118]] },
+    { ...J, name: 'Takebayashi', theme: 'bamboo', par: 4, len: 332, bend: 58,  gx: 22,  gr: 13, amp: 1.3, seed: 63, tilt: [.012, -.006], fw: 15, sand: [[18, 214, 5, 8], [52, 186, 5, 8], [38, 322, 6, 7]], rivers: [['X', 268, .1, 3]], props: [['lantern', 6, 300], ['torii', 0, 24, .9]] },
+    { ...J, name: 'Karesansui',  theme: 'zen',    par: 3, len: 150, bend: 0,   gx: 0,   gr: 14, amp: .9,  seed: 64, tilt: [.012, .012],  up: [5, 1, 20, 110], sand: [[-22, 150, 7, 13], [22, 148, 7, 14], [-3, 127, 12, 4.5], [4, 174, 11, 5]], props: [['tea', -30, 178, 1.1, .5], ['lantern', 14, 128], ['stones', -22, 150], ['stones', 22, 148], ['stones', 4, 174]] },
+    { ...J, name: 'Fujimi',      theme: 'sakura', par: 5, len: 456, bend: -20, gx: 10,  gr: 14, amp: 1.3, seed: 65, tilt: [-.01, .012],  fw: 19, sand: [[-1, 444, 6, 7], [-30, 214, 6, 9], [12, 232, 5, 8], [-18, 352, 6, 7], [26, 446, 5, 7]], rivers: [['X', 318, .08, 4.4]], lake: [['R', 40, 270, 40]], guard: [[-32, 150, 'sakura'], [22, 372, 'sakura']], props: [['big', 86, 200, 3.4, -1.2]] },
+    { ...J, name: 'Momiji',      theme: 'momiji', par: 4, len: 296, bend: -26, gx: -10, gr: 13, amp: 1.5, seed: 66, tilt: [.01, .016],   up: [1, 8, 120, 272], sand: [[-24, 284, 6, 8], [5, 278, 5, 7], [-32, 190, 5, 8], [4, 202, 5, 7]], rivers: [['Z', 20, 0, 3]], props: [['lantern', -26, 270], ['torii', -44, 230, 1, .8]] },
+    { ...J, name: 'Koi',         theme: 'zen',    par: 3, len: 112, bend: 0,   gx: 0,   gr: 14, amp: .5,  seed: 67, tilt: [-.008, -.01], sand: [[1, 130, 7, 3.2]], water: [[-32, 108, 15, 28], [32, 108, 15, 28], [0, 73, 31, 14]], props: [['drum', 33, 104, 36], ['tea', -42, 146, 1, .7], ['lantern', -13, 96], ['lantern', 13, 96]] },
+    { ...J, name: 'Chabatake',   theme: 'tea',    par: 4, len: 358, bend: -40, gx: -12, gr: 13, amp: 1.2, seed: 68, tilt: [.012, .008],  up: [13, 1, 10, 120], sand: [[4, 346, 6, 8], [-40, 212, 5, 8], [-6, 226, 5, 8], [-29, 352, 5, 7]], water: [[40, 282, 13, 24]], props: [['tea', 46, 190, 1, -1.2]] },
+    { ...J, name: 'Torii',       theme: 'shrine', par: 4, len: 334, bend: 20,  gx: 4,   gr: 15, amp: 1.1, seed: 69, tilt: [-.012, .014], sand: [[-14, 322, 6, 8], [25, 326, 6, 7], [-7, 204, 6, 8], [30, 222, 5, 8]], rivers: [['X', 128, -.1, 3.6]], lake: [['L', 160, 420, 44]], props: [['big', -92, 300, 3.6, 1.2], ['pagoda', 36, 372, 1], ['gates', 32, 236, 9], ['lantern', -12, 306], ['lantern', 20, 306]] },
+  ];
+  const JD = { ...D, land: true, jp: true };
+  const JAPAN_DISC = [
+    { ...JD, name: 'Sakura',      theme: 'sakura', par: 3, len: 72,  bend: 8,   gx: 4,  seed: 71, fw: 9, guard: [[2, 40, 'sakura']], props: [['lantern', -4, 7], ['lantern', 4, 7]] },
+    { ...JD, name: 'Takebayashi', theme: 'bamboo', par: 3, len: 84,  bend: 16,  gx: 4,  seed: 72, fw: 6.5, props: [['torii', 0, 12, .8]] },
+    { ...JD, name: 'Taikobashi',  theme: 'zen',    par: 3, len: 62,  gx: 0,  seed: 73, fw: 11, water: [[0, 34, 24, 12]], props: [['drum', 17, 34, 29], ['lantern', -9, 53]] },
+    { ...JD, name: 'Momiji',      theme: 'momiji', par: 4, len: 136, path: [[0, 0], [-12, 72], [26, 136]], gx: 26, seed: 74, fw: 9, amp: 1.4, rivers: [['X', 98, .1, 2.6]], props: [['lantern', 18, 126]] },
+    { ...JD, name: 'Sugi',        theme: 'shrine', par: 3, len: 96,  seed: 75, fw: 8, up: [11, 1, 10, 74], guard: [[-1, 52, 'cedar']], props: [['torii', 0, 14, 1]] },
+    { ...JD, name: 'Shizuka',     theme: 'bamboo', par: 3, len: 66,  bend: -18, gx: -4, seed: 76, fw: 7, up: [0, 5, 18, 58] },
+    { ...JD, name: 'Koi',         theme: 'zen',    par: 3, len: 58,  seed: 77, fw: 14, amp: .5, water: [[-25, 56, 11, 22], [25, 56, 11, 22], [0, 32, 25, 10]], props: [['drum', 25, 54, 27], ['tea', -30, 88, .9, .6]] },
+    { ...JD, name: 'Chabatake',   theme: 'tea',    par: 4, len: 158, bend: 22,  gx: -6, seed: 78, fw: 12, up: [10, 1, 8, 70], guard: [[8, 66, 'sakura'], [2, 118, 'matsu']], water: [[-28, 122, 9, 15]] },
+    { ...JD, name: 'Torii',       theme: 'shrine', par: 3, len: 88,  bend: -10, gx: 3,  seed: 79, fw: 9, lake: [['L', 30, 170, 30]], guard: [[-3, 50, 'maple']], props: [['big', -74, 86, 3, 1.3], ['pagoda', 30, 122, .9], ['gates', 15, 40, 6]] },
+  ];
   // pin = the holes used for nearest the pin, tour = the hole behind the menu
   const COURSES = [
     { name: 'Stuegolf fjord', golf: { holes: FJORD, pin: [1, 3, 6, 1, 3], tour: 4 }, disc: { holes: FJORD_DISC, pin: [1, 6, 3, 1, 6], tour: 1 } },
     { name: 'Voss GK', golf: { holes: VOSS, pin: [2, 4, 2, 4, 2], tour: 8 }, disc: { holes: VOSS_DISC, pin: [1, 4, 6, 1, 4], tour: 1 } },
+    { name: 'Kawasemi, Japan', golf: { holes: JAPAN, pin: [1, 3, 6, 1, 3], tour: 8 }, disc: { holes: JAPAN_DISC, pin: [2, 6, 0, 2, 6], tour: 6 } },
   ];
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -211,16 +249,16 @@ const Phys = (() => {
     const free = (x, z, gap) => H.river(x, z) > 1.6 && !s.water.some(e => blob(e, x, z) < 1.33) && !s.sand.some(e => blob(e, x, z) < 1.5) && !H.trees.some(t => Math.hypot(t.x - x, t.z - z) < gap);
     for (const [x, z, kind] of s.guard || []) plant(x, z, kind); // trees in the way, on purpose
     if (TH.mix.willow) for (const e of s.water) for (let n = 0; n < 3; n++) { const a = r() * 6.28, q = 1.5 * wob(e, a), x = e[0] + Math.cos(a) * e[2] * q, z = e[1] + Math.sin(a) * e[3] * q; if (H.off(x, z) > H.fw + 5 && Math.hypot(x - s.gx, z - L) > s.gr + 9 && z > 12 && H.edge(x, z)[0] < .02 && free(x, z, 5)) plant(x, z, 'willow'); }
-    const wide = s.disc ? 150 : s.land ? 236 : 172, most = s.disc ? 105 + L * 1.4 : (s.land ? 120 + L * .42 : 95 + L * .34) * (TH.few || 1), gap = s.disc ? 1.5 : 7, open = s.disc ? 7.5 : s.gr + 12;
-    for (let n = 0; n < 4200 && H.trees.length < most; n++) {
+    const wide = s.disc ? 150 : s.land ? 236 : 172, most = s.disc ? (105 + L * 1.4) * (TH.dense || 1) : (s.land ? 120 + L * .42 : 95 + L * .34) * (TH.few || 1) * (TH.many || 1), gap = s.disc ? 1.5 : 7, open = s.disc ? 7.5 : s.gr + 12;
+    for (let n = 0; n < (TH.dense ? 8000 : 4200) && H.trees.length < most; n++) {
       const x = (r() - .5) * wide, z = -20 + r() * (L + (s.land ? 95 : 62)), o = H.off(x, z), dg = Math.hypot(x - s.gx, z - L), [lake, land] = H.edge(x, z), kn = H.knoll.find(e => ell(e, x, z) < .9);
       if (o < H.fw + gap || dg < open || z < 14 && Math.abs(x) < (s.disc ? 5 : 16) || lake > (s.land ? 0 : .02) || kn && !kn[5]) continue;
       if (s.disc && o > H.fw + 9 && r() < .6) continue; // the wood is thickest along the fairway
       if (s.land && !s.disc && !kn && land < .05 && r() < .45) continue; // farmland: most of the wood stands along the edges
-      if (H.deep.some(e => ell(e, x, z) < 1) || !free(x, z, 3.4)) continue;
+      if (H.deep.some(e => ell(e, x, z) < 1) || !free(x, z, TH.dense ? 1.9 : 3.4)) continue;
       let q = r() * sum, kind = mix[0][0]; for (const [k, w] of mix) if ((q -= w) <= 0) { kind = k; break; }
-      if (s.land && land > .3 && r() < .6) kind = 'spruce'; // the hillside is spruce forest
-      plant(x, z, kn && !s.disc ? r() < .5 ? 'pine' : 'spruce' : kind, kn ? 3 : 0);
+      if (s.land && land > .3 && r() < .6) kind = s.jp ? r() < .55 ? TH.hill : 'cedar' : 'spruce'; // the hillside is forest
+      plant(x, z, kn && !s.disc && !s.jp ? r() < .5 ? 'pine' : 'spruce' : kind, kn ? 3 : 0);
     }
     return H;
   }
