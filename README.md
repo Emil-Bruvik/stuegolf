@@ -1,6 +1,6 @@
 # Stuegolf
 
-Golf in the living room. A TV or laptop shows the course, and everyone's phone is their club.
+Golf and disc golf in the living room. A TV or laptop shows the course, and everyone's phone is their club.
 
 **Play:** https://emil-bruvik.github.io/stuegolf/
 
@@ -12,17 +12,36 @@ With no big screen, open the page on one phone, tap **Tee off** and pass it arou
 
 Clear two metres around you and hold the phone hard. A wrist strap is a good idea.
 
+## Golf
+
+Point the top of the phone at the floor like a club. Swing speed sets the distance, and how far your wrists have turned at impact sets the direction.
+
+Putts are measured on their own: only the speed along the stroke counts, so a small, smooth stroke is enough. The meter shows metres. Every putt also teaches the game your touch, so a player who always hits too hard is gradually evened out.
+
+## Disc golf
+
+Hold the phone flat like a disc, top edge towards the screen, wait for the beep and throw. **Never let go of it.** The game reads:
+
+- **Speed**, compared with your own full throw. Backhand and forehand are learned separately.
+- **Backhand or forehand**, from which way you swing round. Set left- or right-handed on the phone.
+- **Hyzer or anhyzer**, from the phone's sideways tilt at release.
+- **Nose angle**: front edge up flies higher and shorter.
+
+The dotted line shows a flight that misses the trees, with the release angle to aim for. Change angle, disc, aim or throwing style to plan another. Inside the 10 m circle you putt.
+
 ## The courses
 
-- **Stuegolf fjord:** nine invented holes on a headland.
-- **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide: doglegs, creeks, bunkers, rock knolls and height differences, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. This is a fan-made version, not an official one.
+- **Stuegolf fjord:** nine invented golf holes on a headland.
+- **Voss GK:** nine holes based on Voss Golfklubb by Lønavatnet, played from the 58 tees (2910 m, par 36). Par and length follow the club's scorecard for every hole. Holes 4, 5, 8 and 9 follow the club's written hole guide, with exact positions estimated. For 1, 2, 3, 6 and 7 no description was found, so their shapes and hazards are invented. The ponds are added for fun. This is a fan-made version, not an official one.
+- **Disc golf** has its own nine invented holes at each place.
 
 ## How it works
 
 | File | What it does |
 |---|---|
 | `physics.js` | Ball flight, bounce and roll, terrain, both courses, the clubs |
-| `swing.js` | Turns phone movement into swing speed and wrist turn at impact |
+| `disc.js` | Disc flight: lift, drag, turn and fade, chains, and finding a line through the trees |
+| `swing.js` | Turns phone movement into a swing, a putt or a throw |
 | `scene.js` | Draws the course (three.js) |
 | `net.js` | Connects phones and screen |
 | `game.js` | The big screen: turns, scores, who may swing |
@@ -31,7 +50,7 @@ Clear two metres around you and hold the phone hard. A wrist strap is a good ide
 
 There is no build step and no server of our own. Phones talk to the screen directly over WebRTC. The free public PeerJS service introduces them to each other, and relays the traffic if a direct connection is not possible. Names and swing speeds are kept only in the players' own browsers.
 
-To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD` and `VOSS` (`physics.js`), and the forgiveness is in `swung()` (`game.js`).
+To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `FJORD_DISC` and `VOSS_DISC` (`physics.js`), discs in `DISCS` (`disc.js`), and the forgiveness is in `swung()` (`game.js`).
 
 ## Run it locally
 

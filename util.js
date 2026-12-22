@@ -29,6 +29,8 @@ const hiss = (d, f, v, q = .8) => { if (!ac) return; const n = ac.sampleRate * d
 const SFX = {
   ready: () => { tone(660, .12, .25); tone(990, .2, .25, .1); }, turn: () => { tone(523, .15, .2); tone(784, .25, .2, .14); }, join: () => { tone(440, .1, .15); tone(660, .16, .15, .09); },
   hit: p => { hiss(.09, 2600, .5 + p); tone(190, .08, .3, 0, 'triangle'); }, putt: () => { hiss(.04, 1500, .5); tone(420, .05, .15, 0, 'triangle'); },
+  toss: p => { hiss(.28, 900 + 700 * p, .35 + p * .4, 1.4); }, land: () => hiss(.12, 420, .5), clank: () => { tone(870, .16, .22, 0, 'square'); tone(1310, .1, .12, .01, 'triangle'); },
+  chains: () => { for (let i = 0; i < 16; i++) tone(2100 + Math.random() * 3200, .06 + Math.random() * .1, .07, Math.random() * .38, 'triangle'); SFX.holed(); },
   bounce: () => hiss(.07, 300, .5), tree: () => hiss(.3, 1800, .4), water: () => { hiss(.7, 700, .9, .5); tone(110, .3, .2); },
   holed: () => { [0, .07, .13].forEach((t, i) => tone(300 - i * 40, .07, .3, t, 'triangle')); [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, .12, .35 + i * .09)); },
 };
@@ -52,11 +54,18 @@ const motion = {
     this.on = this.can = !!(sensor.seen && sensor.q); return this.on ? 'ok' : 'none';
   },
 };
+const ARM = {
+  swing: ['Swing!', 'Point the top of the phone at the floor, like a club. Wait for the beep.', ''],
+  putt: ['Putt!', 'Point the top of the phone at the floor. Wait for the beep, then make a small, smooth stroke from the shoulders.', 'A little back, then smoothly through.'],
+  throw: ['Throw!', 'Hold the phone flat like a disc, top edge towards the screen. Wait for the beep.', 'Reach back and throw. Do not let go!'],
+  toss: ['Putt!', 'Hold the phone flat, top edge towards the screen. Wait for the beep.', 'A small, smooth throw. Do not let go!'],
+};
 const sensor = new SwingSensor({
   onState: s => {
     if (s === 'ready') { SFX.ready(); navigator.vibrate?.(60); } if (s === 'off') return show('arm', false);
-    const go = s !== 'settle', a = $('arm'); a.hidden = false; a.className = go ? 'ready' : ''; text(a.children[1], go ? 'Swing!' : 'Hold still'); text(a.children[2], go ? '' : 'Point the top of the phone at the floor, like a club. Wait for the beep.');
+    const go = s !== 'settle', a = $('arm'), t = ARM[sensor.mode]; a.hidden = false; a.className = go ? 'ready' : ''; text(a.children[1], go ? t[0] : 'Hold still'); text(a.children[2], go ? t[2] : t[1]); show('tilt', sensor.flat);
   },
+  onTilt: t => { const h = Math.round(-t.bank * sensor.side); text($('tilt'), Math.abs(h) < 3 ? 'Flat' : `${Math.abs(h)}° ${h > 0 ? 'hyzer' : 'anhyzer'}`); },
   onSwing: r => { navigator.vibrate?.(35); motion.onSwing?.(r); },
 });
 $('disarm').onclick = () => sensor.disarm();

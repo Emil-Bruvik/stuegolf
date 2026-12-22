@@ -1,7 +1,7 @@
 // A player's own phone. It shows whose turn it is and sends swings; the big screen decides everything else.
 {
   const code = location.hash.slice(1).toUpperCase(), me = store.get('me') || {}; me.pid ??= Math.random().toString(36).slice(2) + Date.now().toString(36);
-  let link = null, V = null, up = false, why = '', was = false, pulled = null;
+  let link = null, V = null, up = false, why = '', was = false, warned = false, label = '', since = 0, pulled = null;
   const keep = () => store.set('me', me), send = d => link?.send(d);
   document.body.dataset.role = 'phone'; show('join', true);
 
@@ -12,12 +12,12 @@
   $('savename').onclick = setName; $('myname').onkeydown = e => { if (e.key === 'Enter') setName(); };
   $('rename').onclick = () => { delete me.name; keep(); location.reload(); };
   $('joinas').onclick = async () => {
-    wake(); stayAwake(); const m = motion.start(); $('joinas').disabled = true; link = Net.join(code, () => ({ pid: me.pid, name: me.name, full: me.full || null }), { // iOS needs the motion request inside this tap
+    wake(); stayAwake(); const m = motion.start(); $('joinas').disabled = true; link = Net.join(code, () => ({ pid: me.pid, name: me.name, sk: me.sk || { full: me.full } }), { // iOS needs the motion request inside this tap
       up() { up = true; draw(); },
       down(w) { up = false; why = w; sensor.disarm(); draw(); },
       data(d) {
         if (d.t === 'bye') { link.stop(); link = null; V = null; why = d.why === 'full' ? 'full' : 'removed'; up = false; return draw(); }
-        if (d.t !== 's') return; V = d; if (Number.isFinite(d.full) && d.full !== me.full) { me.full = d.full; keep(); }
+        if (d.t !== 's') return; V = d; if (d.sk && typeof d.sk === 'object') { me.sk = d.sk; delete me.full; keep(); }
         const turn = d.ph === 'aim' && d.own; if (turn && !was) { SFX.turn(); navigator.vibrate?.([80, 60, 80]); } was = turn;
         if (sensor.state !== 'off' && !(d.mine && d.ph === 'aim') && d.ph !== 'lobby') sensor.disarm(); draw();
       },
@@ -33,16 +33,19 @@
     network: ['No connection', 'Trying again.'], closed: ['Reconnecting', 'Your place in the game is kept.'], browser: ['Not supported', 'Open the link in Safari or Chrome.'], full: ['The game is full', 'Eight players is the most.'], removed: ['You have left the game', 'Scan the code to join again.'],
   };
   function draw() {
-    if ($('club').hidden) return; const b = $('cswing'), v = V, put = (h, s, on, idle) => { b.replaceChildren(h, small(s)); b.disabled = !on; b.classList.toggle('idle', !!idle); };
+    if ($('club').hidden) return; const b = $('cswing'), v = V, put = (h, s, on, idle) => { if (h !== label) { label = h; since = performance.now(); } b.replaceChildren(h, small(s)); b.disabled = !on; b.classList.toggle('idle', !!idle); };
     const live = up && v, lobby = live && v.ph === 'lobby', aim = live && v.ph === 'aim', go = aim && v.mine, flicks = !motion.on;
     $('cwho').children[0].style.background = live ? COLORS[v.c] || '#fff' : 'transparent'; text($('cwho').children[1], live ? (lobby || !v.who ? me.name : v.own ? me.name : v.who) : me.name || ''); text($('cdist'), live && Number.isFinite(v.dist) ? m1(v.dist) + ' m' : '');
-    for (const id of ['cmeter', 'cpicks']) show(id, !!go); show('clearn', !!(go && v.own && !v.putt && motion.on && !v.learn)); show('cgo', !!(lobby && v.can)); show('cscore', !!(live && v.score)); text($('cscore'), live && v.score ? v.score : '');
+    const dg = live && v.sport === 'disc', sk = me.sk || {}, taught = dg ? sk.bh || sk.fh : sk.full, move = dg ? 'throw' : 'swing';
+    for (const id of ['cmeter', 'cpicks']) show(id, !!go); show('cdisc', !!(go && dg)); show('chand', !!(dg && (lobby || go && v.own))); text($('chand'), sk.hand < 0 ? 'Left hand' : 'Right hand'); show('clearn', !!(go && v.own && !v.putt && motion.on && !v.learn)); show('cgo', !!(lobby && v.can)); show('cscore', !!(live && v.score)); text($('cscore'), live && v.score ? v.score : '');
     if (!up) { const d = DOWN[why] || ['Connecting', 'One moment.']; return put(...d, false); }
     if (!v) return put('Connecting', 'One moment.', false);
-    if (lobby) return flicks ? put('You are in', 'Watch the big screen. When it is your turn, drag down here and flick up.', false) : put(me.full ? 'You are in' : 'Practice swing', me.full ? 'Your swing speed is saved. Tap here to teach it again.' : 'Tap, then make a full, comfortable swing. The game learns your speed.', true);
+    if (lobby) return flicks ? put('You are in', 'Watch the big screen. When it is your turn, drag down here and flick up.', false) : put(taught ? 'You are in' : `Practice ${move}`, taught ? `Your ${move === 'throw' ? 'throwing' : 'swing'} speed is saved. Tap here to teach it again.` : `Tap, then make a full, comfortable ${move}. The game learns your speed.`, true);
     if (go) {
-      if (flicks) { put(v.putt ? 'Putt' : 'Hit', 'Drag down here, then flick up through the ball.', true); meter('cmeter', clamp(v.need, 0, 1.1), pulled || 0, pulled ? Math.round(pulled * 100) + '%' : `About ${Math.round(v.need * 100)}%`); }
-      else { put(v.learn ? 'Practice swing' : v.putt ? 'Putt' : 'Swing', (v.own ? '' : `Swinging for ${v.who}. `) + (v.learn ? 'Tap, then make a full, comfortable swing. The game learns your speed.' : 'Tap, stand still, wait for the beep.'), true); meter('cmeter', clamp(v.need, 0, 1.1), 0, `Swing about ${Math.round(v.need * 100)}%`); }
+      const m = pulled && v.putt ? m1(25 * Math.pow(pulled, 1.7)) + ' m' : pulled ? Math.round(pulled * 100) + '%' : v.ask;
+      if (flicks) put(v.putt ? 'Putt' : dg ? 'Throw' : 'Hit', dg ? 'Drag down here, then flick up.' : 'Drag down here, then flick up through the ball.', true);
+      else put(v.learn ? `Practice ${move}` : v.putt ? 'Putt' : dg ? 'Throw' : 'Swing', (v.own ? '' : `Playing for ${v.who}. `) + (v.learn ? `Tap, then make a full, comfortable ${move}. The game learns your speed.` : 'Tap, stand still, wait for the beep.'), true);
+      meter('cmeter', clamp(+v.need || 0, 0, 1.1), pulled || 0, m || ''); text($('cangn'), v.hy || ''); text($('cstyle'), v.style || '');
       text($('cclubn'), v.club); return;
     }
     if (aim) return put(`${v.who} is up`, v.late ? 'You are in from the next game.' : 'Give them some room.', false);
@@ -52,11 +55,13 @@
     put('In play', 'Watch the big screen.', false);
   }
 
-  $('cswing').onclick = () => { if (!up || !V) return; wake(); if (V.ph === 'lobby' || V.ph === 'aim' && V.mine) { if (motion.on) sensor.arm(V.ph === 'aim' && !!V.putt); } else if (V.ph !== 'aim') send({ t: 'ctl', k: 'next', ph: V.ph }); };
-  motion.onSwing = r => send({ t: 'swing', speed: Math.round(r.speed), face: +r.face.toFixed(1) });
+  $('cswing').onclick = () => { if (!up || !V || performance.now() - since < 350) return; // the button had just changed under the finger
+    wake(); if (V.ph === 'lobby' || V.ph === 'aim' && V.mine) { if (!motion.on) return; const dg = V.sport === 'disc', aim = V.ph === 'aim'; if (dg && !warned) { warned = true; return note('Hold the phone flat like a disc and throw, but never let go of it. Use a wrist strap. Tap again when ready.'); } sensor.arm(dg ? aim && V.putt ? 'toss' : 'throw' : aim && V.putt ? 'putt' : 'swing', V.spin || (me.sk?.hand ?? 1)); } else if (V.ph !== 'aim') send({ t: 'ctl', k: 'next', ph: V.ph }); };
+  motion.onSwing = r => send({ t: 'swing', speed: +r.speed.toFixed(1), face: +r.face.toFixed(1), ...(r.spin ? { spin: r.spin, bank: +r.bank.toFixed(1), nose: +r.nose.toFixed(1) } : {}) });
   flick($('cswing'), { ok: () => !motion.on && up && V?.ph === 'aim' && V.mine, pull: p => { pulled = p; draw(); }, hit: ({ p, face }) => send({ t: 'swing', p: +p.toFixed(3), face: +face.toFixed(1) }) });
   hold('caiml', () => send({ t: 'ctl', k: 'aim', v: -1 })); hold('caimr', () => send({ t: 'ctl', k: 'aim', v: 1 }));
   $('cclubm').onclick = () => send({ t: 'ctl', k: 'club', v: -1 }); $('cclubp').onclick = () => send({ t: 'ctl', k: 'club', v: 1 });
+  $('cangm').onclick = () => send({ t: 'ctl', k: 'angle', v: -1 }); $('cangp').onclick = () => send({ t: 'ctl', k: 'angle', v: 1 }); $('cstyle').onclick = () => send({ t: 'ctl', k: 'style' }); $('chand').onclick = () => send({ t: 'ctl', k: 'hand' });
   $('clearn').onclick = () => send({ t: 'ctl', k: 'learn' }); $('cgo').onclick = () => send({ t: 'ctl', k: 'start' });
   $('cback').onclick = () => { send({ t: 'ctl', k: 'leave' }); setTimeout(() => { link?.stop(); location.href = location.pathname; }, 250); };
 }
