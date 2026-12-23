@@ -38,6 +38,7 @@
     $('cwho').children[0].style.background = live ? COLORS[v.c] || '#fff' : 'transparent'; text($('cwho').children[1], live ? (lobby || !v.who ? me.name : v.own ? me.name : v.who) : me.name || ''); text($('cdist'), live && Number.isFinite(v.dist) ? m1(v.dist) + ' m' : '');
     const dg = live && v.sport === 'disc', sk = me.sk || {}, taught = dg ? sk.bh || sk.fh : sk.full, move = dg ? 'throw' : 'swing';
     for (const id of ['cmeter', 'cpicks']) show(id, !!go); show('cdisc', !!(go && (dg || v.shot))); show('cviews', !!go); if (go) { text($('cline'), v.vl ? 'Hide aim line' : 'Show aim line'); show('cgrid', typeof v.vg === 'boolean'); text($('cgrid'), v.vg ? 'Hide grid' : 'Show grid'); } show('cstyle', !!dg); $('cangm').setAttribute('aria-label', dg ? 'Less hyzer' : 'Lower shot'); $('cangp').setAttribute('aria-label', dg ? 'More hyzer' : 'Higher shot'); show('chand', !!(dg && (lobby || go && v.own))); text($('chand'), sk.hand < 0 ? 'Left hand' : 'Right hand'); show('clearn', !!(go && v.own && !v.putt && motion.on && !v.learn)); show('cgo', !!(lobby && v.can)); show('cscore', !!(live && v.score)); text($('cscore'), live && v.score ? v.score : '');
+    { const b = live && v.ph === 'pick' && v.mine && Array.isArray(v.balls) ? v.balls.slice(1) : []; show('cballs', b.length > 0); $('cballs').replaceChildren(...b.map(q => { const e = document.createElement('button'), s = document.createElement('small'); s.textContent = String(q.at); e.append(`${q.name}’s ball`, s); e.onclick = () => { if (performance.now() - since > 350) send({ t: 'ctl', k: 'ball', v: q.i }); }; return e; })); }
     if (!up) { const d = DOWN[why] || ['Connecting', 'One moment.']; return put(...d, false); }
     if (!v) return put('Connecting', 'One moment.', false);
     if (lobby) return flicks ? put('You are in', 'Watch the big screen. When it is your turn, drag down here and flick up.', false) : put(taught ? 'You are in' : `Practice ${move}`, taught ? `Your ${move === 'throw' ? 'throwing' : 'swing'} speed is saved. Tap here to teach it again.` : `Tap, then make a full, comfortable ${move}. The game learns your speed.`, true);
@@ -50,6 +51,7 @@
     }
     if (aim) return put(`${v.who} is up`, v.late ? 'You are in from the next game.' : 'Give them some room.', false);
     if (v.ph === 'result') return put('Next', [v.own ? '' : v.who + ':', v.say && v.say.replace(/[.!]?$/, m => m || '.'), v.line].filter(Boolean).join(' '), true, !v.own);
+    if (v.ph === 'pick') { const b = Array.isArray(v.balls) ? v.balls : []; if (!v.mine || !b.length) return put(`${v.side} is choosing`, 'They pick which ball to play on from.', false); return put(`Play ${b[0].name}’s ball`, `Suggested. ${b[0].at}.`, true); }
     if (v.ph === 'ride') return put('Skip the ride', `On the way to ${v.next || 'the next hole'}.`, true);
     if (v.ph === 'card') return put('Next hole', 'The scorecard is on the big screen.', true);
     if (v.ph === 'end') return put('Play again', v.say || '', true);

@@ -133,7 +133,7 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     this.ball = this.ballModel();
     this.shade = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: '#0b2a22', transparent: true, opacity: .2, depthWrite: false }));
     this.shade.rotation.x = -Math.PI / 2;
-    this.others = new T.Group();
+    this.others = new T.Group(); this.marks = new T.Group(); this.markG = new T.ConeGeometry(.5, 1.3, 20).rotateX(Math.PI);
     // flag
     this.flag = new T.Group();
     const pole = new T.Mesh(new T.CylinderGeometry(.018, .018, 2.55, 10), M('#ffffff')); pole.position.y = 1.025;
@@ -152,7 +152,7 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     this.tracer = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#4f8dff', side: T.DoubleSide, transparent: true, opacity: .95, depthWrite: false, fog: false }));
     this.tracer.frustumCulled = false;
     this.discs(); this.people();
-    this.s.add(this.ball, this.shade, this.others, this.flag, this.cup, this.dots, this.ring, this.tracer, this.basket, this.disc);
+    this.s.add(this.ball, this.shade, this.others, this.marks, this.flag, this.cup, this.dots, this.ring, this.tracer, this.basket, this.disc);
   }
 
   // White, dimpled, with a line in the player's colour that shows how it rolls
@@ -409,6 +409,9 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
       else { C.riders.forEach(r => { r.head.visible = r.neck.mesh.visible = r.collar.mesh.visible = true; }); const [X, Z] = H.film; eye.set(X, g(X, Z) + 1.7, -Z); look.copy(C.g.position); look.y += .95; }
     } else if (v.mode === 'tour') {
       const a = this.t * .05, R = 62; const y = Math.max(0, g(H.gx, H.len)); eye.set(H.gx + Math.sin(a) * R, 25 + y, -H.len + Math.cos(a) * R + 14); look.set(H.gx, 3 + y, -H.len - 8); ease = 50;
+    } else if (v.mode === 'pick' && v.picks.length) { // from above and behind, with all the balls of the team in the picture
+      const s = Math.sin(v.dir), c = Math.cos(v.dir), A = v.picks.map(q => q.x * s + q.z * c), B = v.picks.map(q => q.x * c - q.z * s), a0 = Math.min(...A), a1 = Math.max(...A), m = (Math.min(...B) + Math.max(...B)) / 2, w = (Math.max(...B) - Math.min(...B)) / 2, k = a0 - (v.putt ? 3.5 : 9) - w * 1.15, l = (a0 + a1) / 2 + (v.putt ? 0 : 3), at = (a, y) => new T.Vector3(a * s + m * c, y, -(a * c - m * s));
+      eye.copy(at(k, 0)); eye.y = g(eye.x, -eye.z) + (v.putt ? 2.4 : 5) + (a1 - a0) * .3 + w * .3; look.copy(at(l, 0)); look.y = g(look.x, -look.z);
     } else if (aim) {
       const back = DG ? v.putt ? 3.6 : 5.4 : v.putt ? 3.6 : 5.6, up = DG ? v.putt ? 1.9 : 2.2 : v.putt ? 1.75 : 2.05, s = Math.sin(v.dir), c = Math.cos(v.dir), side = DG ? .3 : v.putt ? .15 : -.25;
       const place = k => { eye.set(b.x - s * k + c * side, 0, -(b.z - c * k - s * side)); eye.y = Math.max(g(b.x, b.z) + up, g(eye.x, -eye.z) + 1.25); }; place(back); let rise = 0;
@@ -450,6 +453,9 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
       }
     }
     // waiting balls of the other players
+    { const P = v.picks || [], M = this.marks; while (M.children.length < P.length) M.add(new T.Mesh(this.markG, new T.MeshBasicMaterial({ fog: false }))); M.children.forEach((m, i) => { const q = P[i]; m.visible = !!q; if (!q) return; const y = g(q.x, q.z), k = Math.max(.12, dc(q.x, y, q.z) * .02); m.scale.setScalar(k); m.position.set(q.x, y + .1 + k * (1.1 + .12 * Math.sin(this.t * 3 + i)), -q.z); m.material.color.set(q.color); }); }
+    Nature.NEAR.value = aim ? (DG ? v.putt ? 3 : 4.8 : v.putt ? 3 : 4.9) : 0;
+    if (aim) Nature.CLEAR.value.set(b.x, -b.z, this.eye.x, this.eye.z); else Nature.CLEAR.value.set(0, 9999, 0, 9999);
     const os = v.others || []; while (this.others.children.length < os.length) this.others.add(new T.Mesh(this.ball.geometry, new T.MeshBasicMaterial()));
     this.others.children.forEach((m, i) => { const q = os[i]; m.visible = !!q; if (!q) return; const y = g(q.x, q.z), R = Math.max(.035, dc(q.x, y, q.z) * .0045); m.scale.setScalar(R); m.position.set(q.x, y + R + .03, -q.z); m.material.color.set(q.color); m.geometry = DG ? this.discG : this.ball.geometry; if (DG) m.scale.setScalar(Math.max(1.2, dc(q.x, y, q.z) * .05)); });
     // golfer

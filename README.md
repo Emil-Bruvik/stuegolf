@@ -53,6 +53,16 @@ Hold the phone flat like a disc, top edge towards the screen, wait for the beep 
 
 The dotted line shows a flight that misses the trees, with the release angle to aim for. Change angle, disc, aim or throwing style to plan another. Inside the 10 m circle you putt.
 
+## Scramble
+
+With two or more players, the menu asks how you play: **Own ball**, **Scramble** or, from four players, **Two teams**. It works in golf and disc golf, but not in Nearest the pin.
+
+- Everyone on the team plays from the same spot, and the team goes on from the best ball. One score per team and hole.
+- When one ball is clearly best, the game takes it. When it is a real choice, for example a longer ball in the rough against a shorter one on the fairway, you pick on the big screen or on a phone of that team. After 14 seconds without an answer, the suggested ball is played.
+- As soon as somebody holes out, the hole is over for the team. A ball right by the hole is left as a tap-in until the others have had their try.
+- A ball in the water or out of bounds only costs the team something if all the balls went the same way: then it is one stroke and one penalty.
+- With two teams, press **Team 1** or **Team 2** beside a name to move that player. The scorecard shows how many of each player's balls were used.
+
 ## The courses
 
 - **Stuegolf fjord:** nine invented golf holes on a headland.

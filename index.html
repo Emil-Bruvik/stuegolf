@@ -34,7 +34,7 @@ h1,h2,p{margin:0}h1{font-size:clamp(44px,12vw,64px);line-height:1;font-weight:70
 #home .sheet{display:grid;gap:12px;max-height:74%;overflow:auto}.col{display:grid;gap:12px;align-content:start}
 #players{display:grid;gap:8px}#players i{width:18px;height:18px;border-radius:50%;flex:none}.nm{font-weight:600;font-size:18px;line-height:1.15}.nm small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
 #players input,#myname{flex:1;height:44px;font-size:16px;border:0;border-bottom:2px solid var(--line);background:none;border-radius:0;-webkit-user-select:text;user-select:text}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e6eee6;border-radius:14px;padding:4px}.seg button{background:none;font-size:17px}.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e6eee6;border-radius:14px;padding:4px}.seg button{background:none;font-size:17px}#tee{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 8px var(--panel)}#formsay{margin-top:6px;font-size:15px}.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opts label{font-size:14px;color:var(--soft)}
 select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 10px;font-weight:600;font-size:16px;color:var(--ink)}
 #lobby{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center}#qr svg{display:block;width:100%;height:auto}
@@ -51,6 +51,7 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
       <div id="players"></div>
       <button id="add">Add a player without a phone</button>
       <button id="invite">Let friends join from their phones</button>
+      <div id="forms" hidden><div class="seg" id="formseg" role="group" aria-label="How to play together"><button id="team-own">Own ball</button><button id="team-one">Scramble</button><button id="team-two">Two teams</button></div><p class="soft" id="formsay"></p></div>
       <div class="opts">
         <label>Course<select id="course"></select></label>
         <label>Weather<select id="wx"><option value="change">Changing</option><option value="sun">Always sunny</option></select></label>
@@ -98,7 +99,7 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
 #style{line-height:1.1}#style small{display:block;font-size:13px;font-weight:500;color:var(--soft)}#hint{margin-top:8px;text-align:center}
 #fade{position:fixed;inset:0;background:#0d1f1a;opacity:0;pointer-events:none}#skip{position:fixed;right:18px;bottom:18px;z-index:2}#soundon{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;white-space:nowrap;z-index:2}#tell{position:fixed;left:0;right:0;top:19%;text-align:center;pointer-events:none;padding:0 16px}
 #tell b{display:inline-block;background:var(--red);color:#fff;font-size:clamp(28px,8vw,44px);line-height:1.05;padding:10px 20px;border-radius:16px;letter-spacing:-.02em}
-#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}#tiles div{font-size:13px;color:var(--soft)}#tiles b{display:block;font-size:23px;line-height:1.1;color:var(--ink);letter-spacing:-.02em}
+#picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}#picks:has(:nth-child(4):last-child){grid-template-columns:1fr 1fr}#picks button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;line-height:1.15;font-size:17px;min-height:56px;flex-wrap:wrap}#picks i{width:16px;height:16px;border-radius:50%;flex:none}#picks span{flex:1}#picks small{display:block;font-size:14px;font-weight:500}#picks .best{background:var(--sea);color:#fff}#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}#tiles div{font-size:13px;color:var(--soft)}#tiles b{display:block;font-size:23px;line-height:1.1;color:var(--ink);letter-spacing:-.02em}
 </style>
 <section id="play" hidden>
   <div id="top">
@@ -124,6 +125,7 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
       <p class="soft" id="hint"></p>
       <div class="row"><button class="quiet fill" id="learn" hidden></button><button class="quiet fill" id="hand" hidden>Switch hand</button></div>
     </div>
+    <div id="picks" hidden></div>
     <div id="after" hidden><div id="tiles"></div><button class="go" id="next">Next shot</button></div>
   </div>
 </section>
@@ -134,14 +136,14 @@ select{display:block;width:100%;height:46px;border-radius:12px;border:2px solid 
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis}
 th:first-child,td:first-child{text-align:left}tfoot td{font-weight:700;font-size:20px;border:0}th{font-size:15px}td.under{color:var(--red);font-weight:700}
 </style>
-<section id="card" hidden><div><h2></h2><div id="tbl" style="overflow-x:auto"></div><button class="go" id="cardgo"></button><button id="mute"></button><button id="quit" class="quiet">End this game</button></div></section>
+<section id="card" hidden><div><h2></h2><div id="tbl" style="overflow-x:auto"></div><div id="crewlist" class="soft" hidden></div><button class="go" id="cardgo"></button><button id="mute"></button><button id="quit" class="quiet">End this game</button></div></section>
 
 <style>
 #club{position:fixed;inset:0;background:var(--sea);color:#fff;display:flex;flex-direction:column;gap:14px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 #club .big{flex:1;border-radius:26px;background:var(--red);color:#fff;font-size:34px;line-height:1.05;font-weight:700;width:100%}
 #club .big small{display:block;font-size:17px;font-weight:500;margin-top:10px;line-height:1.3}#club .big{touch-action:none}#club .big:disabled,#club .big.idle{background:#164f5e;color:#e6f1f2;opacity:1}
 #club .pick{color:var(--ink)}#cwho{display:flex;gap:8px;align-items:center;font-size:20px;font-weight:700}#cdist{margin-left:auto;font-size:28px}
-#club .quiet{color:#fff;padding:8px 6px;font-size:15px;white-space:nowrap}#cscore{white-space:nowrap;font-size:15px}#cgo{color:var(--ink)}#cmeter .f{background:var(--ink)}
+#club .quiet{color:#fff;padding:8px 6px;font-size:15px;white-space:nowrap}#cscore{white-space:nowrap;font-size:15px}#cgo{color:var(--ink)}#cballs{display:grid;gap:10px}#cballs button{color:var(--ink);min-height:60px;font-size:19px;line-height:1.15}#cballs small{display:block;font-size:15px;font-weight:500}#cmeter .f{background:var(--ink)}
 #arm{position:fixed;inset:0;background:var(--ink);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:14px;z-index:5}
 #arm.ready{background:var(--red)}#arm b{font-size:64px;line-height:1;letter-spacing:-.03em}#arm p{font-size:19px;max-width:20em}#tilt{font-size:30px;background:rgba(255,255,255,.16);border-radius:14px;padding:8px 18px}#cstyle{color:var(--ink)}
 #arm button{position:absolute;top:18px;right:18px;background:rgba(255,255,255,.16);color:#fff}
@@ -157,6 +159,7 @@ th:first-child,td:first-child{text-align:left}tfoot td{font-weight:700;font-size
   </div>
   <div class="row" id="cdisc" hidden><div class="pick fill"><button id="cangm" aria-label="Less hyzer">−</button><div id="cangn"></div><button id="cangp" aria-label="More hyzer">+</button></div><button class="fill" id="cstyle"></button></div>
   <div class="row" id="cviews" hidden><button class="quiet fill" id="cline"></button><button class="quiet fill" id="cgrid"></button></div>
+  <div id="cballs" hidden></div>
   <button id="cgo" hidden>Everyone is in, tee off</button>
   <div class="row"><strong id="cscore"></strong><button class="quiet" id="chand" hidden></button><button class="quiet" id="clearn" hidden style="margin-left:auto">Relearn speed</button><button class="quiet" id="cback" style="margin-left:auto">Leave</button></div>
 </section>
@@ -165,7 +168,7 @@ th:first-child,td:first-child{text-align:left}tfoot td{font-weight:700;font-size
 
 <script>
   // Raise this number with every change, so that browsers fetch the new files instead of their stored ones
-  const VERSION = 14;
+  const VERSION = 15;
   for (const s of ['swing', 'util', 'lib/peerjs.min', 'net', 'main']) document.write(`<script src="${s}.js?v=${VERSION}"><\/script>`);
   // This page may be a stored copy itself: ask the site, and reload once if there is a newer one
   fetch('index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const n = +/VERSION = (\d+)/.exec(t)?.[1]; if (n > VERSION && sessionStorage.v != n) { sessionStorage.v = n; fetch(location.pathname, { cache: 'reload' }).finally(() => location.reload()); } }).catch(() => {});

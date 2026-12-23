@@ -89,9 +89,12 @@ k = mix(k, haze, max(smoothstep(.1, -.02, e.y) * .8, (1. - smoothstep(.15, .6, c
     grass: (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), r = Phys.rng(5); x.fillStyle = grey(128); x.fillRect(0, 0, 512, 512); for (let i = 0; i < 15000; i++) { const X = r() * 512, Y = r() * 512, a = -1.57 + (r() - .5) * 1.7, l = 5 + r() * 9; x.strokeStyle = grey(i % 7 ? 92 + r() * 60 : 185 + r() * 60); x.globalAlpha = .55; x.lineWidth = .8 + r() * .8; for (const [p, q] of [[0, 0], [512, 0], [0, 512], [-512, 0], [0, -512]]) { if (p && Math.abs(X + p - 256) > 275 || q && Math.abs(Y + q - 256) > 275) continue; x.beginPath(); x.moveTo(X + p, Y + q); x.lineTo(X + p + Math.cos(a) * l, Y + q + Math.sin(a) * l); x.stroke(); } } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; })(),
   };
   const time = { value: 0 }, sway = { value: .4 };
+  // Nothing that grows hides the shot: leaves close to the camera dissolve, and bushes along the line from the camera to the ball (CLEAR) shrink away
+  const CLEAR = { value: new T.Vector4(0, 9999, 0, 9999) };
+  const NEAR = { value: 0 }, open = s => { s.uniforms.nearBy = NEAR; s.fragmentShader = 'uniform float nearBy;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(vViewPosition) < nearBy * (.8 + .2 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))))) discard;'); };
   const foliage = {}; function leaves(name) { // cards that are lit as one soft crown, not card by card
     if (foliage[name]) return foliage[name]; const map = ART()[name], m = foliage[name] = new T.MeshLambertMaterial({ map, alphaTest: .42, side: T.DoubleSide, vertexColors: true });
-    m.onBeforeCompile = s => { s.uniforms.time = time; s.uniforms.sway = sway; s.vertexShader = 'uniform float time, sway;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat pw = instanceMatrix[3].x * .21 + instanceMatrix[3].z * .17; transformed.x += sway * position.y * position.y * (.05 * sin(time * 1.3 + pw) + .018 * sin(time * 3.1 + pw * 3. + position.y * 9. + position.z * 5.));\n#endif');
+    m.onBeforeCompile = s => { open(s); s.uniforms.time = time; s.uniforms.sway = sway; s.vertexShader = 'uniform float time, sway;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat pw = instanceMatrix[3].x * .21 + instanceMatrix[3].z * .17; transformed.x += sway * position.y * position.y * (.05 * sin(time * 1.3 + pw) + .018 * sin(time * 3.1 + pw * 3. + position.y * 9. + position.z * 5.));\n#endif');
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `vec4 tx = texture2D(map, vUv); float lod = max(0., log2(max(length(dFdx(vUv)), length(dFdy(vUv))) * 200.)); diffuseColor *= vec4(tx.rgb / max(tx.a, .02) * 1.45, min(1., tx.a * (1. + lod * ${name === 'frond' ? '.12' : '.34'})));`).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 geometryNormal = normal; float faceDirection = 1.;'); }; return m;
   }
 
@@ -212,5 +215,5 @@ k = mix(k, haze, max(smoothstep(.1, -.02, e.y) * .8, (1. - smoothstep(.15, .6, c
         }`);
     }; return m;
   }
-  return { wood, GREEN, tone, noise, fbm, dome, range, peak, hazy, forest, hills, trees, blades, time, sway, KIND, shape, leaves, ART };
+  return { wood, GREEN, NEAR, CLEAR, open, tone, noise, fbm, dome, range, peak, hazy, forest, hills, trees, blades, time, sway, KIND, shape, leaves, ART };
 })();
