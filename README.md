@@ -18,6 +18,22 @@ Point the top of the phone at the floor like a club. Swing speed sets the distan
 
 Putts are measured on their own: only the speed along the stroke counts, so a small, smooth stroke is enough. The meter shows metres. Every putt also teaches the game your touch, so a player who always hits too hard is gradually evened out.
 
+### Reading the green
+
+Every green has its own outline and its own swells and hollows. The **grid** shows them, for putts and for short shots onto the green:
+
+- The squares are one metre, lined up from the ball to the hole.
+- **Orange** lines lie higher than the ball, **blue** lines lower.
+- **Yellow beads** run downhill. The faster they go, the steeper it is.
+
+The panel also shows how many centimetres higher or lower the hole is.
+
+The ball drops only if it has time to fall before it reaches the far side: at full speed only dead centre, slowly almost anywhere. Too fast near the edge and it lips out. A ball that stops very close is tapped in for one more shot (within 90, 60 or 30 cm with Help on *Lots*, *Some* or *None*).
+
+### Aim line and grid
+
+The white line that shows where the ball or disc is aimed, and the grid, can each be turned off in the menu, with the buttons at the top right of the picture, with the keys **L** and **G**, or on your phone when it is your turn. Choosing Help *None* also turns the aim line off; you can turn it back on.
+
 ## Disc golf
 
 Hold the phone flat like a disc, top edge towards the screen, wait for the beep and throw. **Never let go of it.** The game reads:
@@ -89,6 +105,8 @@ Six outfits follow the players' colours: flat cap, cap, visor or bucket hat, som
 
 Natural, slightly painted landscape: soft clouds, craggy mountains in the haze, wooded hills, trees with real branches and leaf clumps, muted greens, and long shadows from the sun, which moves through the round. Everything is made by the code (`nature.js`); there are no image or model files. On a slow screen the game steps down by itself: fewer pixels, then no plants, then no shadows.
 
+Greens are mown in two directions, with a real hole: a white cup under a band of cut earth. For shorter putts the flag is taken out and laid aside, and the camera goes to the hole when the ball gets near it.
+
 ## The rough
 
 Grass, ferns, flowers, bushes, logs, stumps and rocks follow the theme of the hole. They are only for show, except the patches of **high grass**: they count as heavy rough and take more off your shot.
@@ -125,7 +143,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `weather.js` | Kinds of weather and how one follows another |
 | `scene.js` | Draws the course, sky and weather (three.js) |
 | `golfer.js` | The player's body and every swing and throw (`GOLF` and `THROW`) |
-| `nature.js` | Sky and clouds, mountains, forest, trees and the texture of grass |
+| `nature.js` | Sky and clouds, mountains, forest, trees, the texture of grass, and the slope grid |
 | `plants.js` | Grass, flowers and bushes, and which grow on which kind of hole (`MIX`) |
 | `places.js` | Stone walls, houses, bridges, sea rocks and the Bass Rock |
 | `cart.js` | The golf cart, its map screen, and where it drives and waits |

@@ -363,20 +363,29 @@ const Phys = (() => {
     };
     // patches of high grass in the rough, clear of the fairway, sand and water
     if (!s.disc) { H.deep = [...H.deep]; for (let n = 0, m = 2 + Math.round(L / 110); n < 60 && m; n++) { const rx = 4 + q() * 4.5, rz = 5 + q() * 9, z = 30 + q() * (L - 24), x = H.mid(z) + (q() < .5 ? -1 : 1) * ((s.par > 3 ? H.fw * 1.22 : 8) + 3 + rx + q() * 16); if (Math.hypot(x - s.gx, z - L) > s.gr + 9 + rz && Math.abs(x) < 74 && ![...s.sand, ...s.water].some(e => Math.hypot((x - e[0]) / (e[2] + rx + 2), (z - e[1]) / (e[3] + rz + 2)) < 1.1) && !H.deep.some(e => Math.hypot((x - e[0]) / (e[2] + rx), (z - e[1]) / (e[3] + rz)) < 1) && !(s.guard || []).some(t => Math.hypot(t[0] - x, t[1] - z) < rx + 4) && !H.knoll.some(e => ell(e, x, z) < 1.4)) { H.deep.push([x, z, rx, rz]); m--; } } }
+    // The green: an uneven outline that keeps clear of sand and water (metres from the middle in 96 directions), and soft swells and hollows on it
+    const gq = rng(s.seed * 613 + s.gr * 7 + 11); H.swell = [];
+    if (s.disc) H.fringe = (x, z) => s.gr - Math.hypot(x - s.gx, z - L);
+    else {
+      const p1 = gq() * 6.28, p2 = gq() * 6.28, n = 96, wide = gq() * .035 + .045, raw = [...Array(n)].map((_, i) => { const a = i / n * 6.28319, R = s.gr * (.95 + wide * Math.sin(2 * a + p1) + .04 * Math.sin(3 * a + p2)); for (let d = s.gr * .5; d < R; d += .2) { const x = s.gx + Math.cos(a) * d, z = L + Math.sin(a) * d; if (s.sand.some(e => blob(e, x, z) < 1.32) || s.water.some(e => blob(e, x, z) < 1.42)) return d; } return R; });
+      const at = (t, i) => t[(i + n) % n], low = raw.map((_, i) => Math.min(...[-2, -1, 0, 1, 2].map(k => at(raw, i + k)))), rim = low.map((_, i) => [-3, -2, -1, 0, 1, 2, 3].reduce((a, k) => a + at(low, i + k), 0) / 7);
+      H.fringe = (x, z) => { const dx = x - s.gx, dz = z - L, dg = Math.hypot(dx, dz); if (dg > s.gr + 12) return s.gr - dg; const q = (Math.atan2(dz, dx) / 6.28319 + 1) * n, i = Math.floor(q), f = q - i; return at(rim, i % n) * (1 - f) + at(rim, (i + 1) % n) * f - dg; }; // metres inside the edge, negative outside
+      for (let i = 0, m = s.tier || s.split ? 1 : 3, a = gq() * 6.28; i < m; i++, a += 1.7 + gq() * .8) { const d = s.gr * (.3 + gq() * .4), w = s.gr * (.3 + gq() * .22); H.swell.push([Math.cos(a) * d, Math.sin(a) * d, w, (i % 2 ? -1 : 1) * w * (.032 + gq() * .02)]); }
+    }
     const land = (x, z) => { // the ground before ponds and bunkers are dug
       const dx = x - s.gx, dz = z - L, dg = Math.hypot(dx, dz), k = s.seed;
       const roll = s.amp * (Math.sin(x * .045 + k) * Math.cos(z * .03 + k * 1.7) + .5 * Math.sin(z * .06 + k * 2.3));
       const g = smooth(s.gr + 3, s.gr + 28, dg), t = smooth(5, 28, Math.hypot(x, z));
       let h = base(z) + g * t * (roll + relief(x, z)) + (1 - g) * (s.tilt[0] * dx + s.tilt[1] * dz + (s.und ? s.und * Math.sin(dx * .42 + k) * Math.cos(dz * .36 + k) : 0));
       if (s.pop) h += s.pop * (1 - smooth(s.gr + 1, s.gr + (s.disc ? 5 : 11), dg));
-      if (dg < s.gr + 9) { const w = 1 - smooth(s.gr, s.gr + 9, dg); if (s.split) { const u = dx * Math.sin(s.split[0]) + dz * Math.cos(s.split[0]); h -= w * s.split[1] * Math.exp(-((u / s.split[2]) ** 2)); } if (s.tier) h += w * s.tier[1] * (smooth(-2.4, 2.4, dx * Math.sin(s.tier[0]) + dz * Math.cos(s.tier[0])) - .5); if (s.bowl) h += w * s.bowl * Math.min(1.2, (dg / s.gr) ** 2); }
+      if (dg < s.gr + 9) { const w = 1 - smooth(s.gr, s.gr + 9, dg); for (const e of H.swell) h += w * e[3] * Math.exp(-((dx - e[0]) ** 2 + (dz - e[1]) ** 2) / (e[2] * e[2])); if (s.split) { const u = dx * Math.sin(s.split[0]) + dz * Math.cos(s.split[0]); h -= w * s.split[1] * Math.exp(-((u / s.split[2]) ** 2)); } if (s.tier) h += w * s.tier[1] * (smooth(-2.4, 2.4, dx * Math.sin(s.tier[0]) + dz * Math.cos(s.tier[0])) - .5); if (s.bowl) h += w * s.bowl * Math.min(1.2, (dg / s.gr) ** 2); }
       for (const e of H.knoll) h += e[4] * (1 - smooth(.15, 1, ell(e, x, z)));
       if (s.drop) h -= s.drop * smooth(L + s.gr + 2, L + s.gr + 24, z);
       return h;
     };
     if (!s.disc) { // the hole is never cut on a steep part of the green
-      const steep = (x, z) => Math.hypot(land(x + .8, z) - land(x - .8, z), land(x, z + .8) - land(x, z - .8)) / 1.6; let best = steep(H.cup.x, H.cup.z);
-      for (let n = 0; n < 60 && best > .035; n++) { const a = q() * 6.28, d = q() * s.gr * .62, x = s.gx + Math.cos(a) * d, z = L + Math.sin(a) * d, k = steep(x, z); if (k < best) { best = k; H.cup = { x, z }; } }
+      const steep = (x, z) => Math.hypot(land(x + .8, z) - land(x - .8, z), land(x, z + .8) - land(x, z - .8)) / 1.6 + Math.max(0, 3.2 - H.fringe(x, z)); let best = steep(H.cup.x, H.cup.z);
+      for (let n = 0; n < 90 && best > .022; n++) { const a = q() * 6.28, d = q() * s.gr * .62, x = s.gx + Math.cos(a) * d, z = L + Math.sin(a) * d, k = steep(x, z); if (k < best) { best = k; H.cup = { x, z }; } }
     }
     H.play ??= Math.round(Math.hypot(H.cup.x, H.cup.z));
     // a pond lies a little below the lowest point of its bank
@@ -388,7 +397,7 @@ const Phys = (() => {
       H.sand.forEach((e, i) => { // a steep-sided bowl with a raised grass lip, highest towards the green
         const b = blob(e, x, z); if (b > 1.5) return;
         const f = .55 + .45 * Math.cos(Math.atan2((z - e[1]) / e[3], (x - e[0]) / e[2]) - front[i]);
-        h += .42 * f * Math.exp(-(((b - 1.08) / .13) ** 2)) - depth(e) * (1 - smooth(.6, 1.02, b)) * (.8 + .2 * f);
+        h += .42 * f * (1 - .9 * smooth(-1, .2, H.fringe(x, z))) * Math.exp(-(((b - 1.08) / .13) ** 2)) - depth(e) * (1 - smooth(.6, 1.02, b)) * (.8 + .2 * f);
       });
       const [lake, hill] = H.edge(x, z);
       if (s.land) h += ((s.rim ?? 13) - h) * hill * (1 - lake); // without it the hole is a headland
@@ -403,8 +412,8 @@ const Phys = (() => {
       for (const { e, y } of H.ponds) if (blob(e, x, z) < 1.35 && H.h(x, z) < y) return 'water';
       if (H.rivers.length && H.river(x, z) < 0) return 'water';
       for (const e of s.sand) if (blob(e, x, z) < 1) return 'sand';
-      for (const [a, b, c, d, w] of H.roads) if (dg > s.gr && toLine(x, z, a, b, c, d) < w / 2) return 'rock';
-      if (dg < s.gr) return 'green';
+      for (const [a, b, c, d, w] of H.roads) if (H.fringe(x, z) < 0 && toLine(x, z, a, b, c, d) < w / 2) return 'rock';
+      if (H.fringe(x, z) > 0) return 'green';
       if (s.disc ? Math.abs(x) < 1.6 && Math.abs(z) < 2.5 : Math.abs(x) < 4 && Math.abs(z) < 5) return 'tee';
       if (dg < s.gr + 5) return 'fairway';
       for (const e of H.knoll) if (ell(e, x, z) < .62) return 'rock';
@@ -461,7 +470,7 @@ const Phys = (() => {
       x: pos.x, z: pos.z, y: H.h(pos.x, pos.z) + (putt ? 0 : .02),
       vx: Math.sin(d) * Math.cos(a) * v, vz: Math.cos(d) * Math.cos(a) * v, vy: Math.sin(a) * v,
       tilt: putt ? 0 : clamp(face * .9 - clamp(side * 40, -9, 9), -40, 40) * Math.PI / 180, // ball above the feet: it curves left
-      mode: putt ? 'roll' : 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [], skip: under(H, pos),
+      mode: putt ? 'roll' : 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [], stick: !putt, skip: under(H, pos),
     };
   }
 
@@ -472,6 +481,30 @@ const Phys = (() => {
       const k = s0 / (s0 - s1), x = x0 + (b.x - x0) * k, z = z0 + (b.z - z0) * k, u = ((x - a) * wx + (z - c) * wz) / (wx * wx + wz * wz); if (u < 0 || u > 1 || b.y > H.h(x, z) + h) continue;
       const l = Math.hypot(wx, wz), nx = wz / l, nz = -wx / l, vn = b.vx * nx + b.vz * nz; b.vx = (b.vx - vn * nx) * .7 - vn * nx * .38; b.vz = (b.vz - vn * nz) * .7 - vn * nz * .38; b.vy *= .6; b.x = x0; b.z = z0; b.tilt = 0; b.wall = true; b.ev.push('wall'); return;
     }
+  }
+
+  // ---------- the hole ----------
+  // Wider than a real one, and the ball bigger, so that both can be seen from the sofa. DEEP is how far down the bottom is.
+  const CUP = .125, DEEP = .21, BALL = .04;
+  // A rolling ball over the hole. It falls in if it has time to drop below the rim before it reaches the far side: dead centre that is
+  // 2.8 m/s, near the edge much less. Otherwise the rim turns it (a lip-out), or the flagstick stops it.
+  function overCup(H, b, v, dt) {
+    const dx = b.x - H.cup.x, dz = b.z - H.cup.z, r = Math.hypot(dx, dz); if (r > CUP + .06) { b.over = false; return; }
+    if (r > CUP) { if (v < 1.1) { const a = 1.7 * (1 - (r - CUP) / .06) * dt / r; b.vx -= dx * a; b.vz -= dz * a; } b.over = false; return; } // the worn edge leans inwards
+    if (b.over) return; b.over = true;
+    const off = v ? Math.min(CUP, Math.abs(dx * b.vz - dz * b.vx) / v) : 0, top = 22.1 * Math.sqrt(CUP * CUP - off * off), stick = b.stick && off < .05;
+    if (v < Math.max(.45, top) || stick && v < 5) { b.mode = 'holed'; b.ev.push('holed'); if (stick && v > 1) { b.vx *= .25; b.vz *= .25; } return; }
+    if (stick) { b.vx *= -.2; b.vz *= -.2; b.ev.push('pin'); return; }
+    const k = Math.min(1, top / v), t = Math.sign(b.vx * -dz + b.vz * dx) * k * (.25 + .85 * off / CUP), c = Math.cos(t), s = Math.sin(t), keep = 1 - .42 * k, vx = b.vx; b.vx = (vx * c - b.vz * s) * keep; b.vz = (vx * s + b.vz * c) * keep; b.rim = true; b.ev.push('lip');
+  }
+  // The ball inside the hole: falls, knocks against the sides, bounces on the bottom and settles. For show; it has already been holed. Answers false when still
+  function sink(H, b, dt) {
+    const top = H.h(H.cup.x, H.cup.z), q = b.sink ??= { t: 0, vy: clamp(b.vy || 0, -3, 0) }; q.t += dt; q.vy -= G * dt; b.x += b.vx * dt; b.z += b.vz * dt; b.y += q.vy * dt;
+    const dx = b.x - H.cup.x, dz = b.z - H.cup.z, r = Math.hypot(dx, dz), room = CUP - BALL * clamp((top - b.y) / (BALL * 1.6), 0, 1), low = top - DEEP;
+    if (r > room) { const nx = dx / r, nz = dz / r, vn = b.vx * nx + b.vz * nz; b.x = H.cup.x + nx * room; b.z = H.cup.z + nz * room; if (vn > 0) { b.vx -= 1.5 * vn * nx; b.vz -= 1.5 * vn * nz; if (vn > .25) b.ev.push(['knock', Math.min(1, vn / 2)]); } }
+    if (b.y < low) { b.y = low; const u = -q.vy; q.vy = u > .5 ? Math.min(1.5, u * .38) : 0; b.vx *= .8; b.vz *= .8; if (u > .5) b.ev.push(['drop', Math.min(1, u / 2.4)]); }
+    if (b.y <= low + .001) { const k = Math.exp(-dt * 5); b.vx = (b.vx - dx * 6 * dt) * k; b.vz = (b.vz - dz * 6 * dt) * k; }
+    return q.t < .9 || q.t < 1.8 && Math.hypot(b.vx, b.vz, q.vy) > .06;
   }
 
   function step(H, b, dt, wind) {
@@ -502,7 +535,7 @@ const Phys = (() => {
         if (b.carry === null) b.carry = Math.hypot(b.x - b.x0, b.z - b.z0);
         b.y = g; b.tilt = 0;
         if (k === 'water' || k === 'out') { b.mode = k; b.ev.push(k); return; }
-        if (Math.hypot(b.x - H.cup.x, b.z - H.cup.z) < .2) { b.mode = 'holed'; b.ev.push('holed'); return; }
+        if (Math.hypot(b.x - H.cup.x, b.z - H.cup.z) < CUP + .04) { b.mode = 'holed'; b.ev.push('holed'); return; }
         const wet = H.soft || 0, steep = Math.abs(b.vy) / Math.hypot(b.vx, b.vy, b.vz), keep = s.keep * (1.25 - .75 * steep) * (1 - .22 * wet);
         b.vx *= keep; b.vz *= keep; b.vy = -b.vy * s.e * (1 - .3 * wet); b.ev.push('bounce');
         if (b.vy < 1) { b.vy = 0; b.mode = 'roll'; }
@@ -516,7 +549,7 @@ const Phys = (() => {
       const m = Math.min(mu * dt, v) / (v || 1);
       b.vx += sx * dt - b.vx * m; b.vz += sz * dt - b.vz * m;
       b.x += b.vx * dt; b.z += b.vz * dt; if (H.walls?.length) walls(H, b, x0, z0); b.y = H.h(b.x, b.z);
-      if (v < 2.9 && Math.hypot(b.x - H.cup.x, b.z - H.cup.z) < .15) { b.mode = 'holed'; b.ev.push('holed'); }
+      overCup(H, b, v, dt);
     }
   }
   const moving = b => b.mode === 'air' || b.mode === 'roll';
@@ -558,9 +591,16 @@ const Phys = (() => {
     }
     shot(dir, p); const bad = wet; shot(dir, p * .94); return { dir, p, wet: bad, thin: pond }; // thin: a slightly weak shot ends in the water. wet: no strength keeps it out of trouble
   }
+  // Does this shot leave the bunker? Then where it ends, otherwise null
+  function leaves(H, pos, dir, p, club, lie) { const b = strike(H, pos, dir, p, 0, club, lie); while (moving(b) && b.t < 16) step(H, b, 1 / 120); return b.mode !== 'holed' && (b.mode !== 'stop' || b.lip || H.surf(b.x, b.z) === 'sand') ? null : b; }
+  // Up against a steep face: the way out that is closest to the direction wanted, even sideways or backwards
+  function escape(H, pos, dir) {
+    const lie = SURF.sand.lie; for (let a = 15; a <= 180; a += 15) for (const k of [1, -1]) for (const club of [SAND + 1, SAND]) for (const p of [.45, .65, .85, .3]) { const d = dir + k * a * Math.PI / 180, b = leaves(H, pos, d, p, club, lie); if (b && leaves(H, pos, d, p * .9, club, lie) && Math.hypot(b.x - pos.x, b.z - pos.z) > 3) return { dir: d, p, club, x: b.x, z: b.z }; }
+    return null;
+  }
   // The flight of a perfect shot, for drawing: points, and where it ends
   function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { toLine, walls, SPECIES, THEMES, inTree, under, solve, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, inTree, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

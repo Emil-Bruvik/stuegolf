@@ -236,5 +236,9 @@ Object.assign(SFX, {
   tree: k => { if (k === 'bamboo') { tone(430, .11, .3); tone(1010, .06, .14); tone(640, .1, .16, .07); hiss(.3, 3600, .16); } else { tone(k === 'snag' ? 300 : 210, .07, .28, 0, 'triangle'); hiss(['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? .4 : .5, ['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? 2300 : 3300, .34, .5); } },
   wall: () => { tone(1700, .05, .2, 0, 'triangle'); tone(620, .07, .22, 0, 'triangle'); hiss(.05, 2600, .4); }, // stone
   water: () => { hiss(.5, 900, .8, .5); hiss(.9, 380, .6, .5); tone(120, .25, .25); [.16, .27, .36, .49].forEach(t => tone(500 + Math.random() * 700, .07, .07, t)); },
-  holed: () => { [0, .07, .13, .18].forEach((t, i) => tone(330 - i * 35, .06, .32, t, 'triangle')); Sound.tune('in'); },
+  holed: () => tone(520, .04, .14, 0, 'triangle'), // over the edge
+  knock: k => { tone(900 + Math.random() * 260, .045, .1 + .16 * k, 0, 'triangle'); tone(410, .06, .1 + .14 * k, 0, 'triangle'); }, // against the side of the cup
+  drop: k => { tone(250 + 60 * (1 - k), .11, .16 + .3 * k, 0, 'triangle'); tone(520, .06, .06 + .12 * k, 0, 'triangle'); hiss(.03, 1600, .1 + .15 * k); }, // on the bottom
+  lip: () => { tone(760, .05, .2, 0, 'triangle'); hiss(.05, 1400, .2); },
+  pin: () => { tone(1480, .22, .16, 0, 'triangle'); tone(2230, .16, .08); },
 });

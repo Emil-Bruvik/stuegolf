@@ -106,16 +106,16 @@ gl_FragColor = vec4(c, 1.);
 
   props() {
     const T = THREE, M = Scene3D.mat;
-    this.ball = new T.Mesh(new T.SphereGeometry(1, 16, 12), new T.MeshBasicMaterial({ color: '#ffffff' }));
+    this.ball = this.ballModel();
     this.shade = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ color: '#0b2a22', transparent: true, opacity: .2, depthWrite: false }));
     this.shade.rotation.x = -Math.PI / 2;
     this.others = new T.Group();
     // flag
     this.flag = new T.Group();
-    const pole = new T.Mesh(new T.CylinderGeometry(.022, .022, 2.3, 8), M('#ffffff')); pole.position.y = 1.15;
+    const pole = new T.Mesh(new T.CylinderGeometry(.018, .018, 2.55, 10), M('#ffffff')); pole.position.y = 1.025;
     this.cloth = new T.Mesh(new T.PlaneGeometry(.75, .48, 8, 1), M('#e23b22', { side: T.DoubleSide, emissive: '#5a1206' }));
     this.cloth.geometry.translate(.375, 0, 0); this.cloth.position.y = 2.04; this.flag.add(pole, this.cloth);
-    this.cup = new T.Mesh(new T.CircleGeometry(.13, 24), new T.MeshBasicMaterial({ color: '#0c1f1a' })); this.cup.rotation.x = -Math.PI / 2;
+    this.cupModel();
     // aim: a dotted line and a ring where the shot should end
     this.dots = new T.InstancedMesh(new T.CircleGeometry(1, 12), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .85, depthTest: false, fog: false }), 44);
     this.dots.frustumCulled = false;
@@ -129,6 +129,32 @@ gl_FragColor = vec4(c, 1.);
     this.tracer.frustumCulled = false;
     this.discs(); this.people();
     this.s.add(this.ball, this.shade, this.others, this.flag, this.cup, this.dots, this.ring, this.tracer, this.basket, this.disc);
+  }
+
+  // White, dimpled, with a line in the player's colour that shows how it rolls
+  ballModel() {
+    const T = THREE, c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 512, 256);
+    for (let r = 0; r < 13; r++) { const lat = (r + .5) / 13 * Math.PI, n = Math.max(3, Math.round(24 * Math.sin(lat))); for (let i = 0; i < n; i++) { const X = (i + r % 2 * .5) / n * 512, Y = lat / Math.PI * 256, w = 7.4 / Math.max(.2, Math.sin(lat)); for (const o of [0, -512]) { x.fillStyle = '#c3c9c8'; x.beginPath(); x.ellipse(X + o, Y - .8, w, 7.4, 0, 0, 7); x.fill(); x.fillStyle = '#edf0ef'; x.beginPath(); x.ellipse(X + o, Y + 1.1, w * .86, 6.2, 0, 0, 7); x.fill(); } } }
+    const map = new T.CanvasTexture(c); map.encoding = T.sRGBEncoding; map.anisotropy = 4; const b = new T.Mesh(new T.SphereGeometry(1, 28, 20), new T.MeshLambertMaterial({ map, emissive: '#6f7472' }));
+    const g = new T.TorusGeometry(1, .075, 6, 26, 1.9); g.rotateZ(Math.PI / 2 - .95); g.rotateY(Math.PI / 2); g.scale(1, 1.004, 1.004); this.band = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#e23b22' })); this.band.scale.setScalar(.965); b.add(this.band); return b;
+  }
+  // The hole: a white cup set below a band of cut earth, a dark bottom, and a painted edge
+  cupModel() {
+    const T = THREE, P = Phys, R = P.CUP, B = m => new T.MeshBasicMaterial({ fog: false, ...m }), pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; }, g = this.cup = new T.Group();
+    const side = pic(256, 128, x => { // one side is lit, all of it darker further down
+      const r = P.rng(8); x.fillStyle = '#dfe3df'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#4c3b2a'; x.fillRect(0, 0, 256, 30); for (let i = 0; i < 420; i++) { x.fillStyle = ['#5f4a34', '#3a2c1f', '#6d583f', '#57633a'][i % 4]; x.fillRect(r() * 256, r() * 30 * (i % 4 === 3 ? .4 : 1), 1 + r() * 4, 1 + r() * 2); } x.fillStyle = '#f4f6f3'; x.fillRect(0, 30, 256, 4);
+      const down = x.createLinearGradient(0, 0, 0, 128); down.addColorStop(0, 'rgba(8,16,14,0)'); down.addColorStop(.35, 'rgba(8,16,14,.12)'); down.addColorStop(1, 'rgba(8,16,14,.7)'); x.fillStyle = down; x.fillRect(0, 0, 256, 128);
+      const round = x.createLinearGradient(0, 0, 256, 0); round.addColorStop(0, 'rgba(8,16,14,.42)'); round.addColorStop(.5, 'rgba(8,16,14,0)'); round.addColorStop(1, 'rgba(8,16,14,.42)'); x.fillStyle = round; x.fillRect(0, 0, 256, 128);
+    });
+    this.well = new T.Mesh(new T.CylinderGeometry(R * 1.03, R * 1.03, P.DEEP + .03, 40, 1, true), B({ map: side, side: T.BackSide })); this.well.position.y = -(P.DEEP + .03) / 2;
+    const floor = new T.Mesh(new T.CircleGeometry(R * 1.03, 32), B({ map: pic(64, 64, x => { const q = x.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, '#8b938e'); q.addColorStop(1, '#39423e'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); }) })); floor.rotation.x = -Math.PI / 2; floor.position.y = -P.DEEP - .028;
+    this.lipG = new T.RingGeometry(R, R + 1, 48, 1); this.lipG.rotateX(-Math.PI / 2); const lip = new T.Mesh(this.lipG, B({ color: '#f6f7f2', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); lip.position.y = .006; g.add(this.well, floor, lip);
+  }
+  // Slope and outline of the green for the ground shader
+  greenMap(H) {
+    const T = THREE, G = Nature.GREEN, n = 112, k = H.gr + 7, h = new Float32Array((n + 2) * (n + 2)), d = 2 * k / n, F = T.DataUtils.toHalfFloat, a = new Uint16Array(n * n * 4); G.gBox.value.set(H.gx, H.len, k, H.disc ? 0 : 1); this.gMap?.dispose();
+    if (!H.disc) { const X = i => H.gx - k + (i - .5) * d, Z = j => H.len - k + (j - .5) * d; for (let j = 0; j < n + 2; j++) for (let i = 0; i < n + 2; i++) h[j * (n + 2) + i] = H.h(X(i), Z(j)); for (let j = 1; j <= n; j++) for (let i = 1; i <= n; i++) { const o = ((j - 1) * n + i - 1) * 4, q = j * (n + 2) + i; a[o] = F((h[q + 1] - h[q - 1]) / (2 * d)); a[o + 1] = F((h[q + n + 2] - h[q - n - 2]) / (2 * d)); a[o + 2] = F(Phys.clamp(H.fringe(X(i), Z(j)), -9, 20)); a[o + 3] = F(1); } }
+    this.gMap = G.gMap.value = new T.DataTexture(a, n, n, T.RGBAFormat, T.HalfFloatType); this.gMap.minFilter = this.gMap.magFilter = T.LinearFilter; this.gMap.needsUpdate = true; G.cup.value.set(H.cup.x, H.cup.z, H.disc ? 0 : Phys.CUP); G.gCol.value.copy(new T.Color(H.links ? '#94a261' : H.jp ? '#87a566' : H.coast ? '#92a964' : '#8aa964'));
   }
 
   // The golfer or thrower, a tee peg, and the bits of turf and sand that fly up
@@ -199,8 +225,7 @@ gl_FragColor = vec4(c, 1.);
       x.fillStyle = '#b8ad95'; el([H.gx, H.len, .9, .9], 1); x.fill(); x.fillStyle = '#a99c80'; x.fillRect(-2.1, -3.2, 4.2, 6.4);
     } else {
       x.fillStyle = '#74bd52'; el(G, 1 + 5 / H.gr); x.fill();
-      x.save(); el(G, 1); x.fillStyle = '#97d368'; x.fill(); x.clip(); x.fillStyle = '#9fd970';
-      for (let k = -H.gr; k < H.gr; k += 4) x.fillRect(H.gx + k, L - 20, 2, 40); x.restore();
+      x.fillStyle = '#97d368'; x.beginPath(); for (let a = 0; a < 6.28; a += .06) { const R = H.fringe(H.gx + Math.cos(a) * .01, L + Math.sin(a) * .01); x.lineTo(H.gx + Math.cos(a) * R, L + Math.sin(a) * R); } x.closePath(); x.fill();
       x.fillStyle = '#83ca5e'; x.fillRect(-4, -5, 8, 10);
     }
     for (const e of H.sand) {
@@ -223,24 +248,24 @@ gl_FragColor = vec4(c, 1.);
     if (H.end) { x.lineWidth = H.links ? 14 : 8; x.beginPath(); x.moveTo(-124, L + H.gr + H.end + (H.cliff || 18) * .55); x.lineTo(124, L + H.gr + H.end + (H.cliff || 18) * .55); x.stroke(); }
     if (!H.land) { x.lineWidth = 9; for (const z of [-34, L + 69]) { x.beginPath(); x.moveTo(-124, z); x.lineTo(124, z); x.stroke(); } }
   }
-  ground(H, x0, z0, w, d, res, cell, lift, dig) { // dig: leave room for the finer patches that lie on top
+  ground(H, x0, z0, w, d, res, cell, lift, dig, plump) { // dig: leave room for the finer patches that lie on top
     const T = THREE, c = document.createElement('canvas'); c.width = w * res; c.height = d * res;
     const x = c.getContext('2d'); x.setTransform(res, 0, 0, -res, -x0 * res, (z0 + d) * res); this.paint(x, H);
     const map = new T.CanvasTexture(c); map.encoding = T.sRGBEncoding; map.anisotropy = this.r.capabilities.getMaxAnisotropy();
     const g = new T.PlaneGeometry(w, d, Math.round(w / cell), Math.round(d / cell)), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const X = p.getX(i) + x0 + w / 2, Z = p.getY(i) + z0 + d / 2; p.setXYZ(i, X, H.h(X, Z) + lift - (dig && H.sand.some(e => Phys.blob(e, X, Z) < 1.24) ? 2.6 : 0), -Z); }
-    g.computeVertexNormals();
-    const mt = Nature.blades(new T.MeshLambertMaterial({ map })), m = new T.Mesh(g, mt); this.wet.push(mt); m.receiveShadow = true; m.userData.ground = true; return m;
+    for (let i = 0; i < p.count; i++) { const X = p.getX(i) + x0 + w / 2, Z = p.getY(i) + z0 + d / 2; p.setXYZ(i, X, H.h(X, Z) + lift - (dig && H.sand.some(e => Phys.blob(e, X, Z) < (dig === 2 ? 1.24 : 1.17)) ? 2.6 : dig === 2 && !H.disc && Math.max(Math.abs(X - H.gx), Math.abs(Z - H.len)) < H.gr + 1.9 ? .32 : 0), -Z); }
+    g.computeVertexNormals(); if (plump) { const q = g.attributes.normal; for (let i = 0; i < q.count; i++) { const f = 1 + 1.5 * Phys.smooth(-2.5, 1.5, H.fringe(p.getX(i), -p.getZ(i))), a = q.getX(i) * f, b = q.getZ(i) * f, y = q.getY(i), l = Math.hypot(a, y, b); q.setXYZ(i, a / l, y / l, b / l); } } // light and shade that bring out soft slopes
+    const mt = Nature.blades(new T.MeshLambertMaterial({ map }), !dig), m = new T.Mesh(g, mt); this.wet.push(mt); m.receiveShadow = true; m.userData.ground = true; return m;
   }
 
   load(H) {
     const T = THREE, M = Scene3D.mat;
     if (this.world) { this.s.remove(this.world); this.world.traverse(o => { if (o.userData.keep) return o.dispose?.(); o.geometry?.dispose(); if (o.userData.ground) o.material.map.dispose(); if (o.material !== this.water) o.material?.dispose(); }); }
     const W = this.world = new T.Group(); this.hole = H; this.wet = []; this.places.forEach((g, i) => { g.visible = i === H.look; g.rotation.y = i > 2 && !H.lake && H.end ? Math.PI / 2 : 0; g.scale.x = i > 2 && H.lake?.[0][0] === 'L' ? -1 : 1; }); this.moved = true; this.koi = null; this.glow = new T.MeshLambertMaterial({ color: '#fff0cf', emissive: '#ffb04f' });
-    W.add(this.ground(H, -124, -48, 248, H.len + 144, 3.4, 2, 0, true));
-    const k = H.gr + 4, gx = H.gx - k, gz = H.len - k, green = this.ground(H, gx, gz, k * 2, k * 2, 24, .8, .035, true);
+    W.add(this.ground(H, -124, -48, 248, H.len + 144, 3.4, 2, 0, 2));
+    const k = H.gr + 4, gx = H.gx - k, gz = H.len - k, green = this.ground(H, gx, gz, k * 2, k * 2, 14, .5, .035, true, !H.disc); this.greenMap(H);
     W.add(green);
-    for (const e of H.sand) { const a = e[2] * 1.32 + 3.6, b = e[3] * 1.32 + 3.6; W.add(this.ground(H, e[0] - a, e[1] - b, a * 2, b * 2, 22, .42, .06)); }
+    for (const e of H.sand) { const a = e[2] * 1.32 + 3.6, b = e[3] * 1.32 + 3.6; W.add(this.ground(H, e[0] - a, e[1] - b, a * 2, b * 2, 22, .42, .06, 0, !H.disc)); }
     if (H.land) W.add(this.hillG = Nature.hills(H, this.air)); else this.hillG = null;
     if (H.ruin) for (const [dx, dz, w, d] of [[0, -3.5, 9, .8], [0, 3.5, 9, .8], [-4.5, 0, .8, 7], [4.5, 1.6, .8, 4]]) { const X = H.ruin[0] + dx, Z = H.ruin[1] + dz, m = new T.Mesh(new T.BoxGeometry(w, 1, d), M('#8f958f', { flatShading: true })); m.position.set(X, H.h(X, Z) + .2, -Z); W.add(m); } // old farm foundation
     for (const { e, y } of H.ponds) { const sh = new T.Shape(); for (let a = 0; a < 6.28; a += .16) { const q = Phys.wob(e, a) * 1.34; sh[a ? 'lineTo' : 'moveTo'](e[0] + Math.cos(a) * e[2] * q, e[1] + Math.sin(a) * e[3] * q); } const w = new T.Mesh(new T.ShapeGeometry(sh), this.water); w.rotation.x = -Math.PI / 2; w.position.y = y; W.add(w); }
@@ -289,7 +314,7 @@ gl_FragColor = vec4(c, 1.);
     else for (const s of [-2.6, 2.6]) { const m = new T.Mesh(new T.SphereGeometry(.07, 14, 12), M('#f2f2ee')); m.position.set(s, H.h(s, .4) + .12, -.4); W.add(m); }
     W.traverse(m => { if (m.isMesh && m.material.isMeshLambertMaterial && !m.userData.ground && !m.userData.keep) { m.receiveShadow = true; m.castShadow = true; } }); for (const g of [this.grass, this.hillG]) g?.traverse(m => { m.castShadow = false; if (g === this.hillG) m.receiveShadow = false; });
     this.s.add(W);
-    const c = H.cup, y = H.h(c.x, c.z); this.flag.position.set(c.x, y, -c.z); this.cup.position.set(c.x, y + .05, -c.z); this.basket.position.set(c.x, y, -c.z);
+    const c = H.cup, y = H.h(c.x, c.z); this.flag.position.set(c.x, y, -c.z); this.flagOut = false; { const e = .2, up = new T.Vector3(-(H.h(c.x + e, c.z) - H.h(c.x - e, c.z)) / (2 * e), 1, (H.h(c.x, c.z + e) - H.h(c.x, c.z - e)) / (2 * e)).normalize(); this.cup.position.set(c.x, y + .035, -c.z); this.cup.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), up); } this.basket.position.set(c.x, y, -c.z);
     this.trail = [];
   }
 
@@ -365,25 +390,30 @@ gl_FragColor = vec4(c, 1.);
       if (v.putt) { const k = v.dist0 ?? 5; eye.set(b.x - s * 3.4, b.y + 1.7, -(b.z - c * 3.4)); look.set(b.x + s * Math.min(3, k), b.y, -(b.z + c * Math.min(3, k))); ease = 2.4; }
       else { const far = v.mode === 'rest' ? DG ? 6 : 9 : DG ? 9 : 15; eye.set(b.x - s * far, 0, -(b.z - c * far)); eye.y = Math.max(g(eye.x, -eye.z), -4) + (v.mode === 'rest' ? DG ? 2.6 : 3.4 : DG ? 2.6 : 4.5) + Math.max(0, b.y - g(b.x, b.z)) * .8; look.set(b.x + s * 4, b.y + .5, -(b.z + c * 4)); ease = v.fly < .5 ? .3 : v.fly < 1.3 ? .3 + (v.fly - .5) * 2.9 : 2.6; }
     }
+    if (!DG && b && !aim && v.mode !== 'ride' && v.mode !== 'tour' && b.close && b.mode !== 'air') { // the hole, close up, when the ball gets near it
+      const n = b.mode === 'holed' ? 1 : 1 - Phys.smooth(.7, v.putt ? 2.8 : 5, Math.hypot(b.x - H.cup.x, b.z - H.cup.z)), s = Math.sin(v.dir), c = Math.cos(v.dir), y = this.cup.position.y;
+      if (n > 0) { const q = b.mode === 'holed' ? .62 : 1.25; eye.lerp(new T.Vector3(H.cup.x - s * q + c * .4 * q, y + (q < 1 ? 1.3 : 1.12), -(H.cup.z - c * q - s * .4 * q)), n); look.lerp(new T.Vector3(H.cup.x + s * (q < 1 ? .06 : .3), y, -(H.cup.z + c * (q < 1 ? .06 : .3))), n); ease = Math.max(ease, 2.4 + n * 2.2); }
+    }
     if (v.cut || v.mode === 'ride') { this.eye.copy(eye); this.look.copy(look); }
     const k = 1 - Math.exp(-dt * ease); this.eye.lerp(eye, k); this.look.lerp(look, k);
     this.eye.y = Math.max(this.eye.y, g(this.eye.x, -this.eye.z) + .8, -4);
-    this.cam.position.copy(this.eye); this.cam.lookAt(this.look); this.sky.position.set(this.eye.x, 0, this.eye.z);
+    this.cam.position.copy(this.eye); this.cam.lookAt(this.look); this.sky.position.set(this.eye.x, 0, this.eye.z); Nature.GREEN.eyeAt.value.copy(this.eye);
 
     this.sky3(dt, v.wind);
     if (this.koi) { const o = this.ko ??= new T.Object3D(); this.koi.fish.forEach(([e, y, a, q, w, k], i) => { const c = a + this.t * w; o.position.set(e[0] + Math.cos(c) * e[2] * q, y, -(e[1] + Math.sin(c) * e[3] * q)); o.rotation.y = Math.atan2(-Math.sin(c) * e[2] * w, -Math.cos(c) * e[3] * w) + Math.sin(this.t * 5 + i) * .12; o.scale.setScalar(k * 1.5); o.updateMatrix(); this.koi.setMatrixAt(i, o.matrix); }); this.koi.instanceMatrix.needsUpdate = true; }
     const dc = (x, y, z) => Math.hypot(this.eye.x - x, this.eye.y - y, this.eye.z + z);
     this.ball.visible = this.shade.visible = !!b; this.disc.visible = false;
     if (b) {
-      const R = Math.max(.035, dc(b.x, b.y, b.z) * .0052), y0 = g(b.x, b.z);
-      this.ball.scale.setScalar(R); this.ball.position.set(b.x, b.y + R + (v.tee && aim ? .05 : .03), -b.z); this.ball.visible = b.mode !== 'holed' && b.mode !== 'water';
+      const R = Math.max(Phys.BALL, dc(b.x, b.y, b.z) * .0052), y0 = g(b.x, b.z);
+      this.ball.scale.setScalar(R); this.ball.position.set(b.x, b.y + R * .97 + (v.tee && aim ? .05 : .035), -b.z); this.ball.visible = b.mode !== 'water' && (b.mode !== 'holed' || !!b.sink); this.band.material.color.set(v.color || '#e23b22');
+      { const q = this.ballAt ??= [b.x, b.z], mx = b.x - q[0], mz = b.z - q[1], m = Math.hypot(mx, mz); this.ballAt = [b.x, b.z]; if (aim && !v.hold) this.ball.rotation.set(0, -v.dir, 0); else if (m > 1e-4 && m < 6) this.ball.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(-mz / m, 0, -mx / m), Math.min(1.1, m / (R * 1.5)))); }
       if (DG) {
         const on = b.mode !== 'water' && !(aim), K = Math.max(1.2, dc(b.x, b.y, b.z) * .055), n = b.n || [0, 1, 0]; this.ball.visible = false; this.disc.visible = on; this.discM.color.set(v.color);
         this.disc.scale.setScalar(b.mode === 'holed' ? 1.2 : K); this.disc.position.set(b.x, b.y + .02 * K, -b.z); if (b.mode === 'holed') this.disc.position.set(H.cup.x + .1, H.basketY + .6, -H.cup.z + .08);
         this.disc.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(n[0], n[1], -n[2]).normalize()); if (b.mode === 'air') this.spinG.rotation.y -= (b.spin || 1) * dt * 26;
         this.shade.visible = on && b.mode !== 'holed'; this.shade.scale.setScalar(K * .11); this.shade.position.set(b.x, y0 + .08, -b.z);
       } else {
-      this.shade.visible = this.ball.visible; this.shade.scale.setScalar(R * 1.25); this.shade.position.set(b.x, y0 + .06, -b.z);
+      this.shade.visible = this.ball.visible && b.mode !== 'holed'; this.shade.scale.setScalar(R * 1.25); this.shade.position.set(b.x, y0 + .06, -b.z);
       }
     }
     // waiting balls of the other players
@@ -409,11 +439,19 @@ gl_FragColor = vec4(c, 1.);
       if (C.g.visible) { const c = C.g.position, dx = this.eye.x - c.x, dz = this.eye.z - c.z; if (dx * dx + dz * dz < 9 && this.eye.y - c.y < 3) C.g.visible = false; }
     } else this.cartKey = null;
     // flag grows with distance so that it can always be found
-    const df = dc(H.cup.x, 0, H.cup.z), fs = Math.max(1, df / 62); this.flag.scale.set(fs, fs, fs); this.flag.visible = !DG && !(v.putt && df < 4.2); this.cup.visible = !DG; this.basket.visible = DG; if (DG) { this.basket.scale.setScalar(Math.max(1, df / 34)); this.rattle = Math.max(0, (this.rattle || 0) - dt); this.chains.rotation.set(Math.sin(this.t * 38) * .06 * this.rattle, 0, Math.cos(this.t * 31) * .06 * this.rattle); }
-    const ws = v.wind ? Math.hypot(v.wind.x, v.wind.z) : 2, p = this.cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 7 - this.t * (4 + ws * 1.6)) * (.04 + .012 * ws) * p.getX(i) / .75); p.needsUpdate = true; this.cloth.rotation.z = -1.15 * Phys.clamp(1 - ws / 3.5, 0, 1); // hangs down in calm air
-    this.flag.rotation.y = v.wind ? Math.atan2(v.wind.z, v.wind.x) : 0;
+    const df = dc(H.cup.x, 0, H.cup.z), fs = Math.max(1, df / 62); this.flag.visible = !DG; this.cup.visible = !DG;
+    if (!DG) {
+      if (aim && !v.hold) this.flagOut = v.putt && v.dist < 9 && Math.hypot(b.x - H.cup.x, b.z - H.cup.z) < 9 ? [Math.sin(v.dir), Math.cos(v.dir)] : null; else if (v.mode === 'tour') this.flagOut = null;
+      const c = this.flagOut; this.flag.scale.setScalar(c ? 1 : fs); this.flag.position.set(H.cup.x, g(H.cup.x, H.cup.z), -H.cup.z);
+      if (c) { const x = H.cup.x + c[0] * .5 + c[1] * 1.5, z = H.cup.z + c[1] * .5 - c[0] * 1.5, D = new T.Vector3(c[0] * .93 + c[1] * .36, 0, -(c[1] * .93 - c[0] * .36)); D.y = (g(x + D.x * 2, z - D.z * 2) - g(x, z)) / 2; D.normalize(); const S = new T.Vector3(0, 1, 0).cross(D).normalize(); this.flag.position.set(x, g(x, z) + .07, -z); this.flag.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(S, D, S.clone().cross(D))); this.cloth.rotation.z = 0; } // taken out and laid on the green
+      if (this.lipW !== (this.lipW = Math.max(.011, df * .0016))) { const q = this.lipG.attributes.position; for (let i = q.count / 2; i < q.count; i++) { const a = Math.hypot(q.getX(i), q.getZ(i)), k = (Phys.CUP + this.lipW) / a; q.setXYZ(i, q.getX(i) * k, 0, q.getZ(i) * k); } q.needsUpdate = true; } // never thinner than a line on the screen
+      this.well.rotation.y = Math.atan2(this.toSun.x, this.toSun.z);
+    }
+    { const G = Nature.GREEN, want = aim && !v.hold && !DG && v.grid && (v.putt || v.dist < 26) ? 1 : 0; this.gridK = v.cut ? want : (this.gridK || 0) + (want - (this.gridK || 0)) * (1 - Math.exp(-dt * 6)); if (want) { const dx = H.cup.x - b.x, dz = H.cup.z - b.z, l = Math.hypot(dx, dz) || 1; G.grid.value.set(b.x, b.z, dx / l, dz / l); G.gridC.value.x = g(b.x, b.z) + .035; G.gridC.value.z = l; } G.gridC.value.y = this.gridK; G.gridC.value.w = this.t; } this.basket.visible = DG; if (DG) { this.basket.scale.setScalar(Math.max(1, df / 34)); this.rattle = Math.max(0, (this.rattle || 0) - dt); this.chains.rotation.set(Math.sin(this.t * 38) * .06 * this.rattle, 0, Math.cos(this.t * 31) * .06 * this.rattle); }
+    const ws = v.wind ? Math.hypot(v.wind.x, v.wind.z) : 2, p = this.cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 7 - this.t * (4 + ws * 1.6)) * (this.flagOut ? .3 : 1) * (.04 + .012 * ws) * p.getX(i) / .75); p.needsUpdate = true; this.cloth.rotation.z = this.flagOut ? 0 : -1.15 * Phys.clamp(1 - ws / 3.5, 0, 1); // hangs down in calm air
+    if (!this.flagOut) this.flag.rotation.set(0, v.wind ? Math.atan2(v.wind.z, v.wind.x) : 0, 0);
     // aim line
-    this.dots.visible = aim && !v.hold; this.ring.visible = aim && !v.hold && !v.putt && !DG;
+    this.dots.visible = aim && !v.hold && v.line; this.ring.visible = aim && !v.hold && !v.putt && !DG && v.line;
     const arc = aim && !v.putt && !DG && v.path; if (arc) { const e = v.path[v.path.length - 1]; this.ring.position.set(e[0], g(e[0], e[2]) + .3, -e[2]); this.ring.scale.setScalar(Math.max(2.2, dc(e[0], 0, e[2]) * .016)); }
     if (aim && DG || arc) { // the whole planned flight, wind and all
       const o = new T.Object3D(), P = v.path || [], n = 44; for (let i = 0; i < n; i++) { const q = P.length ? P[Math.min(P.length - 1, Math.round((i + 1) / n * (P.length - 1)))] : [b.x, -99, b.z]; o.position.set(q[0], q[1], -q[2]); o.quaternion.copy(this.cam.quaternion); o.scale.setScalar(dc(...q) * .003); o.updateMatrix(); this.dots.setMatrixAt(i, o.matrix); } this.dots.count = n; this.dots.instanceMatrix.needsUpdate = true;
@@ -424,7 +462,7 @@ gl_FragColor = vec4(c, 1.);
       const x = b.x + s * len, z = b.z + c * len; this.ring.position.set(x, g(x, z) + .3, -z); this.ring.scale.setScalar(Math.max(2.2, dc(x, 0, z) * .016));
     }
     // tracer ribbon, always turned towards the camera
-    if (v.mode === 'fly' && b && this.trail.length < this.maxTrail) { const l = this.trail[this.trail.length - 1]; if (!l || Math.hypot(l[0] - b.x, l[1] - b.y, l[2] - b.z) > (v.putt ? .12 : .7)) this.trail.push([b.x, b.y + .06, b.z]); }
+    if (v.mode === 'fly' && b && b.mode !== 'holed' && this.trail.length < this.maxTrail) { const l = this.trail[this.trail.length - 1]; if (!l || Math.hypot(l[0] - b.x, l[1] - b.y, l[2] - b.z) > (v.putt ? .12 : .7)) this.trail.push([b.x, b.y + .06, b.z]); }
     if (aim || v.mode === 'tour') this.trail.length = 0;
     const tp = this.tracer.geometry.attributes.position, tr = this.trail, A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3();
     for (let i = 0; i < tr.length; i++) {

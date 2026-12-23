@@ -158,9 +158,48 @@ k = mix(k, haze, max(smoothstep(.1, -.02, e.y) * .8, (1. - smoothstep(.15, .6, c
     for (let i = 0; i < 5200 && list.length < (H.links ? 0 : H.coast ? 700 : 1500); i++) { const k = 1 + R() * R() * 480, w = R(), x = w < .72 ? (R() < .5 ? -1 : 1) * (122 + k) : (R() - .5) * 500, z = w < .72 ? -60 + R() * (L + 420) : L + 98 + k; if (side && x * side > 78 || H.end && z > L + 60 || fbm(x * .011 + 9, z * .011) < .34) continue; list.push([x, at(x, z), -z, 8 + R() * 10]); }
     if (list.length) G.add(forest(list, air, H.jp ? ['#2f5540', '#3a6145', '#4b6b3f', '#8d7a4a'] : undefined)); return G;
   }
-  // Grass blades on top of the painted ground, close by
-  function blades(m, sand) {
-    m.onBeforeCompile = s => { s.uniforms.blade = { value: ART().grass }; s.vertexShader = 'varying vec3 vG;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvG = transformed;'); s.fragmentShader = 'uniform sampler2D blade; varying vec3 vG;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float dd = distance(vG, cameraPosition), g = smoothstep(.0, .05, diffuseColor.g - diffuseColor.r), n = texture2D(blade, vG.xz * .85).r - .5, f = texture2D(blade, vG.xz * .06 + .3).r - .5, w = texture2D(blade, vG.zx * .011).r - .5; diffuseColor.rgb *= 1. + g * (n * 1.5 * exp(-dd * .06) + f * .5 * exp(-dd * .012) + w * .55); }'); }; return m;
+  // What the ground shader needs to know about the green: a map (slope across and along, metres inside the edge), where the hole is cut, and the slope grid
+  const GREEN = {
+    gMap: { value: null }, gBox: { value: new T.Vector4(0, 0, 1, 0) }, gCol: { value: C('#ffffff') }, cup: { value: new T.Vector3(0, 0, 0) },
+    eyeAt: { value: new T.Vector3() }, // three.js does not give the camera's place to this kind of material
+    grid: { value: new T.Vector4(0, 0, 0, 1) }, gridC: { value: new T.Vector4(0, 0, 0, 0) }, // from x, z, direction; height of the ball, strength, length, time
+  };
+  // Grass blades on top of the painted ground, close by. On the green: short, even turf mown in two directions, and the grid
+  function blades(m, trim) { // trim: leave out what lies on the green, which has a patch of its own
+    m.onBeforeCompile = s => {
+      s.uniforms.blade = { value: ART().grass }; Object.assign(s.uniforms, GREEN, { trim: { value: trim ? 1 : 0 } });
+      s.vertexShader = 'varying vec3 vG;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvG = transformed;');
+      s.fragmentShader = `uniform sampler2D blade, gMap; uniform float trim; uniform vec4 gBox, grid, gridC; uniform vec3 gCol, cup, eyeAt; varying vec3 vG;
+        vec4 onGreen(vec2 P) { vec2 q = (P - gBox.xy) / gBox.z * .5 + .5, e = step(vec2(0.), q) * step(q, vec2(1.)); return mix(vec4(0., 0., -9., 0.), texture2D(gMap, clamp(q, 0., 1.)), e.x * e.y * gBox.w); }
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(12.7, 78.2))) * 4375.5); }
+        // a bead that runs downhill along one line of one square: at = place along and distance from the line, s = fall
+        float bead(vec2 at, float s, float seed, float w) { float ph = fract(seed + s * 20. * gridC.w), r = max(.04, w) * smoothstep(0., .14, ph) * smoothstep(1., .86, ph) * smoothstep(.003, .012, abs(s)); return r > 0. ? 1. - smoothstep(r * .7, r + w * .6, length(vec2(at.x - ph, at.y))) : 0.; }\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 gP = vec2(vG.x, -vG.z); if (distance(gP, cup.xy) < cup.z) discard;
+        vec4 gm = onGreen(gP); if (trim > .5 && gm.b > .12) discard; {
+          float dd = distance(vG, eyeAt), g = smoothstep(.0, .05, diffuseColor.g - diffuseColor.r), n = texture2D(blade, vG.xz * .85).r - .5, f = texture2D(blade, vG.xz * .06 + .3).r - .5, w = texture2D(blade, vG.zx * .011).r - .5, aa = max(fwidth(gm.b), .02);
+          float on = smoothstep(-aa, aa, gm.b), collar = smoothstep(-aa, aa, gm.b + 1.05) - on;
+          vec3 rough = diffuseColor.rgb * (1. + g * (n * 1.5 * exp(-dd * .06) + f * .5 * exp(-dd * .012) + w * .55));
+          rough = mix(rough, gCol * .8 * (1. + n * 1.1 * exp(-dd * .07) + w * .3), collar * .8);
+          vec2 A = vec2(.829, .559), B = vec2(-.559, .829), V = normalize(gP - vec2(eyeAt.x, -eyeAt.z)); // the bands look light or dark by whether they were mown away from you
+          vec2 k = vec2(dot(gP, A), dot(gP, B)) * 3.14159 / 1.25, fw = fwidth(k), sq = smoothstep(-.12 - fw, .12 + fw, sin(k)) * 2. - 1.;
+          float mow = (sq.x * dot(V, B) + sq.y * dot(V, A) * .8) * exp(-dd * .012), fine = (texture2D(blade, vG.xz * 2.9).r - .5) * exp(-dd * .12) * .8 + n * .3 * exp(-dd * .05);
+          vec3 turf = gCol * (1. + mow * .085 + fine + w * .22 + f * .06) * (1. - .2 * exp(-max(gm.b, 0.) * 9.));
+          diffuseColor.rgb = mix(rough, turf, on);
+        }`).replace('#include <fog_fragment>', `#include <fog_fragment>
+        if (gridC.y > .003) {
+          vec2 q = gP - grid.xy, D = grid.zw, R = vec2(grid.w, -grid.z), uv = vec2(dot(q, D), dot(q, R) + .5); float seg = length(vec2(uv.x - clamp(uv.x, 0., gridC.z), uv.y - .5));
+          vec2 fw = fwidth(uv); float k = gridC.y * smoothstep(-.05, .08, gm.b) * (1. - smoothstep(3., 6.5, seg)), px = max(fw.x, fw.y);
+          if (k > .003) {
+            vec2 near = abs(fract(uv - .5) - .5), wide = max(vec2(.007), fw * .5), l = (1. - smoothstep(wide, wide + fw, near)) * (1. - smoothstep(vec2(.22), vec2(.55), fw));
+            float up = clamp((vG.y - gridC.x) / .32, -1., 1.); vec3 tint = up > 0. ? mix(vec3(1.), vec3(1., .36, .1), pow(up, .7)) : mix(vec3(1.), vec3(.12, .5, 1.), pow(-up, .7));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, tint, max(l.x, l.y) * k * (.62 - .3 * smoothstep(.02, .14, px)));
+            vec2 a = vec2(floor(uv.x), floor(uv.y + .5)), b = vec2(floor(uv.x + .5), floor(uv.y)); // the nearest line along the putt and the nearest across it
+            float sa = -dot(onGreen(grid.xy + D * (a.x + .5) + R * (a.y - .5)).rg, D), sb = -dot(onGreen(grid.xy + D * b.x + R * b.y).rg, R);
+            float dots = max(bead(vec2(uv.x - a.x, uv.y - a.y), sa, hash(a), px), bead(vec2(uv.y - b.y, uv.x - b.x), sb, hash(b + 31.), px));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1., .96, .45), dots * k * (1. - smoothstep(.05, .16, px)));
+          }
+        }`);
+    }; return m;
   }
-  return { tone, noise, fbm, dome, range, peak, hazy, forest, hills, trees, blades, time, sway, KIND, shape, leaves, ART };
+  return { GREEN, tone, noise, fbm, dome, range, peak, hazy, forest, hills, trees, blades, time, sway, KIND, shape, leaves, ART };
 })();
