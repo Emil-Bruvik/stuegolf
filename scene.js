@@ -21,11 +21,11 @@ class Scene3D {
     this.air = { air: { value: this.s.fog.color }, clear: { value: 1 }, thick: { value: .00016 } }; const rock = Nature.hazy(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), this.air, true), R = Phys.rng(41);
     // Three horizons: steep walls along the fjord, wooded mountains round Voss, low hills in Japan. Each has one mountain to look at
     const put = (m, x, z) => { m.position.set(x, 0, z); return m; };
-    this.places = [['fjord', [{ top: 430, rad: 640, deep: .7, pow: 1.02, rough: .72, seed: 4, line: 60, snow: 400 }, 560, -1430], [{ top: 300, rad: 600, deep: .7, pow: 1.1, rough: .68, seed: 9, line: 70, snow: 330 }, -780, -1420]], ['voss', [{ top: 420, rad: 1080, deep: .6, pow: 1.25, rough: .8, seed: 12, line: 140, snow: 265 }, 380, -1560]], ['japan', [{ top: 420, rad: 1000, deep: .6, fuji: true }, 230, -1720]], ['coast'], ['links', [{ top: 150, rad: 330, deep: .9, pow: 1.15, rough: .35, seed: 31, line: 900, snow: 2000 }, -600, -1300]], ['links']].map(([kind, ...tops], n) => {
+    this.places = [['fjord', [{ top: 430, rad: 640, deep: .7, pow: 1.02, rough: .72, seed: 4, line: 60, snow: 400 }, 560, -1430], [{ top: 300, rad: 600, deep: .7, pow: 1.1, rough: .68, seed: 9, line: 70, snow: 330 }, -780, -1420]], ['voss', [{ top: 420, rad: 1080, deep: .6, pow: 1.25, rough: .8, seed: 12, line: 140, snow: 265 }, 380, -1560]], ['japan', [{ top: 420, rad: 1000, deep: .6, fuji: true }, 230, -1720]], ['coast'], ['links', [{ top: 150, rad: 330, deep: .9, pow: 1.15, rough: .35, seed: 31, line: 900, snow: 2000 }, -600, -1300]], ['links'], ['tropic', [{ top: 330, rad: 640, deep: .6, pow: 1.75, rough: .95, seed: 17, line: 900, snow: 9000 }, -620, -1500], [{ top: 170, rad: 420, deep: .6, pow: 1.6, rough: .9, seed: 23, line: 900, snow: 9000 }, 940, -1250], [{ top: 90, rad: 330, deep: .5, pow: 1.6, rough: .8, seed: 29, line: 900, snow: 9000 }, 240, -2100]]].map(([kind, ...tops], n) => {
       const g = new T.Group(), ring = Nature.range(kind, rock), list = []; g.add(ring); for (const [o, x, z] of tops) g.add(put(Nature.peak(o, rock), x, z));
       if (n === 4) g.add(put(Places.island(rock), 760, -1250));
-      for (let i = 0; i < 6000 && list.length < (kind === 'links' ? 160 : 1300); i++) { const a = R() * 6.283, q = ring.low + 60 + R() * R() * 900, y = ring.at(a, q); if (y > 4 && y < (kind === 'fjord' ? 105 : 150) && Nature.fbm(Math.sin(a) * q * .006, Math.cos(a) * q * .006) > .36) list.push([Math.sin(a) * q, y, -Math.cos(a) * q, 15 + R() * 13]); }
-      g.add(Nature.forest(list, this.air)); g.visible = false; this.sky.add(g); return g;
+      if (kind !== 'tropic') for (let i = 0; i < 6000 && list.length < (kind === 'links' ? 160 : 1300); i++) { const a = R() * 6.283, q = ring.low + 60 + R() * R() * 900, y = ring.at(a, q); if (y > 4 && y < (kind === 'fjord' ? 105 : 150) && Nature.fbm(Math.sin(a) * q * .006, Math.cos(a) * q * .006) > .36) list.push([Math.sin(a) * q, y, -Math.cos(a) * q, 15 + R() * 13]); }
+      if (list.length) g.add(Nature.forest(list, this.air)); g.visible = false; this.sky.add(g); return g;
     });
     this.s.add(this.sky);
     // all water: slow ripples, brighter towards the horizon, with small glints
@@ -43,7 +43,29 @@ gl_FragColor = vec4(c, 1.);
 #include <fog_fragment>
 #include <encodings_fragment>
 }` });
-    const sea = new T.Mesh(new T.CircleGeometry(2900, 48), this.water);
+    // the sea round the tropical island: clear over the sand, turquoise, then deep blue. map = metres inland, so the shader knows how far out it is
+    this.lagoon = new T.ShaderMaterial({ fog: true, transparent: true, depthWrite: false, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { t: { value: 0 }, sun: { value: 1 }, light: { value: 1 }, deep: { value: new T.Color('#1d5a68') }, sky: { value: new T.Color('#c9e6ee') }, map: { value: null }, box: { value: new T.Vector4(-124, -48, 248, 500) }, cA: { value: new T.Color('#a5eadb') }, cB: { value: new T.Color('#45cbc9') }, cC: { value: new T.Color('#1691b8') }, cD: { value: new T.Color('#0d5f92') } }]), vertexShader: this.water.vertexShader,
+      fragmentShader: `#include <common>
+#include <fog_pars_fragment>
+uniform float t, sun, light; uniform vec3 deep, sky, cA, cB, cC, cD; uniform sampler2D map; uniform vec4 box; varying vec3 w;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
+float w2(vec2 p){ return sin(p.x * 1.7 + t * .9 + 1.3 * sin(p.y * .8 + t * .4)) * sin(p.y * 2.1 - t * .7 + 1.7 * sin(p.x * .6)); }
+void main(){ vec2 P = vec2(w.x, -w.z), q = (P - box.xy) / box.zw, k = clamp(q, .002, .998); float away = length((q - k) * box.zw), off = max(0., 2.6 - texture2D(map, k).r + away * .55);
+vec3 e = cameraPosition - w; float d = length(e), near = exp(-d * .018), f = pow(1. - abs(e.y) / d, 4.), slow = n2(P * .021), mid = n2(P * .083 + 7.), o = off + (mid - .5) * 9. * smoothstep(2., 20., off);
+vec3 c = mix(cA, cB, smoothstep(0., 13., o)); c = mix(c, cC, smoothstep(16., 58., o + slow * 10. - 5.)); c = mix(c, cD, smoothstep(62., 150., o + slow * 40. - 20.));
+c *= 1. - .34 * smoothstep(.56, .72, mid * .55 + slow * .5) * smoothstep(9., 20., off) * (1. - smoothstep(48., 80., off)); // coral
+float net = pow(1. - abs(w2(P * 1.15) * .6 + w2(P.yx * 1.9 + 3.) * .4), 7.); c += net * .16 * near * (1. - smoothstep(4., 22., off)) * sun; // light playing on the sand
+c = mix(c, deep * 1.25, (1. - sun) * .5) * (.4 + .6 * light);
+float a = w2(P * .55) * .5 + w2(P.yx * 1.35 + 4.) * .3 + w2(P * 3.1 + 9.) * .2 * near; c = mix(c, sky * .95, clamp(.03 + .46 * f + a * (.03 + .16 * f), 0., .8)); c += smoothstep(.6, .97, a) * (.04 + .12 * near) * sky * (.3 + .7 * sun);
+float rag = n2(P * .45 + t * .05), roll = fract(off / 12. + t * .075 + slow * 1.6 + mid * .25), crest = smoothstep(0., .035, roll) * smoothstep(.2, .035, roll) * smoothstep(15., 6., off) * smoothstep(.22, .5, rag + .18); // small waves running in
+float lap = 1.5 + .9 * sin(t * .55 + slow * 20.), edge = smoothstep(lap, lap - .55, off) * smoothstep(.12, .45, n2(P * 1.6 + vec2(t * .1, 0.)) + .12), out1 = 64. + 26. * (slow - .5), reef = smoothstep(5., 0., abs(off - out1 - 2.5 * sin(t * .3 + mid * 8.))) * smoothstep(.45, .7, n2(P * .19 + vec2(0., t * .06))) * smoothstep(.35, .55, slow + mid * .3); // the lap of the water, and breakers on the reef
+float foam = clamp(crest * .8 + edge * .75 + reef * .85, 0., 1.); c = mix(c, vec3(.97, .98, .97) * (.5 + .5 * light), foam);
+gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, foam * .92));
+#include <fog_fragment>
+#include <encodings_fragment>
+}` });
+    const sea = this.sea = new T.Mesh(new T.CircleGeometry(2900, 48), this.water);
     sea.rotation.x = -Math.PI / 2; sea.position.y = -5; this.s.add(sea);
   }
 
@@ -73,10 +95,11 @@ gl_FragColor = vec4(c, 1.);
       over: ['#7d8e9a', '#a1afb7', '#bfc9cd', '#ced5d6', '#ced5d6', '#c0cacd'], storm: ['#3f4b58', '#5d6a76', '#808c93', '#929da1', '#929da1', '#8a969c'], mist: ['#bac5c9', '#cdd5d7', '#dce1e1', '#e3e6e5', '#e3e6e5', '#d8dede'], snow: ['#9aa8b4', '#bbc6ce', '#d7dee2', '#e4e9eb', '#e4e9eb', '#d7dee2'],
     }, K = Weather.KINDS[kind], steps = [[0, 'dawn'], [.22, 'day'], [.62, 'day'], [.84, 'dusk'], [1, 'sunset']], out = []; let i = 0; while (i < 3 && time > steps[i + 1][0]) i++;
     if (jp) Object.assign(P, { dawn: ['#6f8fba', '#b3bbd4', '#ecd2d6', '#ffc6b4', '#ffc6b4', '#d8cbd0'], day: ['#5585b3', '#92b7d0', '#d2dde3', '#ffe9d6', '#ffe9d6', '#c3cfd5'], dusk: ['#5a7cab', '#a7a9c9', '#ebc0c4', '#ffb18f', '#ffb18f', '#d6bfc2'], sunset: ['#48608f', '#8d90b3', '#dba9a6', '#ff9b70', '#ff9b70', '#c4a9aa'] });
+    if (course === 6) Object.assign(P, { dawn: ['#4f86bf', '#a5bfd8', '#f0d3c6', '#ffc79c', '#ffc79c', '#d9d3d2'], day: ['#2b72b8', '#69aede', '#c4e4ee', '#fff0cf', '#fff0cf', '#b9dbe6'], dusk: ['#3f76ae', '#9ab3cc', '#f3cda6', '#ffb56c', '#ffb56c', '#dcc8b4'], sunset: ['#3b558c', '#a184ab', '#f0ac8a', '#ff9558', '#ff9558', '#d9a898'] });
     const f = Phys.clamp((time - steps[i][0]) / (steps[i + 1][0] - steps[i][0]), 0, 1), low = Math.max(1 - time / .22, (time - .7) / .3, 0), push = c => out.push(c.r, c.g, c.b);
     for (let n = 0; n < 6; n++) push(C(P[steps[i][1]][n]).lerp(C(P[steps[i + 1][1]][n]), f).lerp(C(P[K.sky][n]), K.k)); // 0-17: five sky colours, then the haze
     push(C('#fff4e0').lerp(C('#ffc793'), low).lerp(C('#dfe6ea'), K.k)); // 18-20 sunlight
-    push(C(['#1f4650', '#1f4353', '#27544f', '#1d5a68', '#2b5560', '#2b5560'][course]).lerp(C('#48697a'), K.k * .55)); // 21-23 water
+    push(C(['#1f4650', '#1f4353', '#27544f', '#1d5a68', '#2b5560', '#2b5560', '#1a6a80'][course]).lerp(C('#48697a'), K.k * .55)); // 21-23 water
     out.push(...K.fog, K.light * (1 - .12 * low), K.cloud, K.rain, K.snow, K.soft, 1 - K.k, kind === 'clear' && ['rain', 'drizzle', 'storm'].includes(from) ? 1 : 0, Phys.clamp(K.fog[1] / 900, .1, 1), Math.sin(Math.PI * (.14 + .72 * time))); // 24 near, 25 far, 26 light, 27 cloud, 28 rain, 29 snow, 30 wet, 31 sun, 32 rainbow, 33 hills, 34 sun height
     return out;
   }
@@ -90,6 +113,7 @@ gl_FragColor = vec4(c, 1.);
     const L = E[26], fl = this.flash * .55; col(this.s.fog.color, 15); this.s.fog.near = E[24]; this.s.fog.far = E[25]; this.hemi.intensity = (.5 + .5 * (1 - E[31])) * (.3 + .7 * L) + fl; this.sunL.intensity = 1.34 * L * (.16 + .84 * E[31]); col(this.sunL.color, 18);
     const e = .14 + .66 * E[34]; if (this.moved || Math.abs(e - this.toSun.y) > .035) { this.toSun.set(-1, e, -.42); this.aimSun(); } this.dome.U.sun.value.copy(this.toSun); Nature.time.value = this.t % 900; Nature.sway.value = this.calm ? 0 : .25 + .16 * Math.hypot(wind?.x || 0, wind?.z || 0); this.air.clear.value = E[33];
     this.water.uniforms.sky.value.copy(this.s.fog.color); col(this.water.uniforms.deep.value, 21).multiplyScalar(.45 + .55 * L);
+    { const u = this.lagoon.uniforms; u.t.value = this.t % 900; u.sky.value.copy(this.s.fog.color); u.deep.value.copy(this.water.uniforms.deep.value); u.sun.value = E[31]; u.light.value = L; }
     this.bow.children.forEach(m => { m.material.opacity = E[32] * .32; }); this.bow.visible = E[32] > .03;
     const fall = { petals: ['#ffd3e0', '#f7a8c4'], leaves: ['#d8472e', '#eda23a'] }[this.hole.jp && Phys.THEMES[this.hole.theme].deco]; if (fall) { this.petals.material.uniforms.c1.value.set(fall[0]); this.petals.material.uniforms.c2.value.set(fall[1]); }
     this.glow.emissiveIntensity = Phys.clamp(1.5 - E[34] * 1.5 + (1 - L) * 1.2, .15, 1.3);
@@ -154,7 +178,7 @@ gl_FragColor = vec4(c, 1.);
   greenMap(H) {
     const T = THREE, G = Nature.GREEN, n = 112, k = H.gr + 7, h = new Float32Array((n + 2) * (n + 2)), d = 2 * k / n, F = T.DataUtils.toHalfFloat, a = new Uint16Array(n * n * 4); G.gBox.value.set(H.gx, H.len, k, H.disc ? 0 : 1); this.gMap?.dispose();
     if (!H.disc) { const X = i => H.gx - k + (i - .5) * d, Z = j => H.len - k + (j - .5) * d; for (let j = 0; j < n + 2; j++) for (let i = 0; i < n + 2; i++) h[j * (n + 2) + i] = H.h(X(i), Z(j)); for (let j = 1; j <= n; j++) for (let i = 1; i <= n; i++) { const o = ((j - 1) * n + i - 1) * 4, q = j * (n + 2) + i; a[o] = F((h[q + 1] - h[q - 1]) / (2 * d)); a[o + 1] = F((h[q + n + 2] - h[q - n - 2]) / (2 * d)); a[o + 2] = F(Phys.clamp(H.fringe(X(i), Z(j)), -9, 20)); a[o + 3] = F(1); } }
-    this.gMap = G.gMap.value = new T.DataTexture(a, n, n, T.RGBAFormat, T.HalfFloatType); this.gMap.minFilter = this.gMap.magFilter = T.LinearFilter; this.gMap.needsUpdate = true; G.cup.value.set(H.cup.x, H.cup.z, H.disc ? 0 : Phys.CUP); G.gCol.value.copy(new T.Color(H.links ? '#94a261' : H.jp ? '#87a566' : H.coast ? '#92a964' : '#8aa964'));
+    this.gMap = G.gMap.value = new T.DataTexture(a, n, n, T.RGBAFormat, T.HalfFloatType); this.gMap.minFilter = this.gMap.magFilter = T.LinearFilter; this.gMap.needsUpdate = true; G.cup.value.set(H.cup.x, H.cup.z, H.disc ? 0 : Phys.CUP); G.gCol.value.copy(new T.Color(H.trop ? '#86b45e' : H.links ? '#94a261' : H.jp ? '#87a566' : H.coast ? '#92a964' : '#8aa964'));
   }
 
   // The golfer or thrower, a tee peg, and the bits of turf and sand that fly up
@@ -242,15 +266,23 @@ gl_FragColor = vec4(c, 1.);
     x.globalAlpha = 1;
     for (const [a, b, c, d, w] of H.roads) { x.lineCap = 'butt'; for (const [k, col] of [[w + 1.2, '#8f8d6a'], [w, '#8d8a83'], [w * .82, '#99968e']]) { x.strokeStyle = col; x.lineWidth = k; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); } }
     if (H.cart) { x.lineJoin = x.lineCap = 'round'; for (const [k, col] of [[2.9, '#8d8a6a'], [2.3, '#a29d92']]) { x.strokeStyle = col; x.lineWidth = k; x.beginPath(); H.cart.forEach((p, i) => { const n = H.cart[i + 1]; if (!i) x.moveTo(...p); else if (n) x.quadraticCurveTo(...p, (p[0] + n[0]) / 2, (p[1] + n[1]) / 2); else x.lineTo(...p); }); x.stroke(); } }
+    if (H.trop) return;
     for (const [cx, cz, rx, rz] of H.coves) for (const [k, col] of [[2, H.links ? '#d8cba0' : '#a08f72'], [-2.5, H.links ? '#cdbf95' : '#85765f'], [-6, '#6a6250']]) { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cz, rx + k, rz + k, 0, 0, 7); x.fill(); }
     x.strokeStyle = H.links ? '#ddd0a6' : H.coast ? '#96866b' : '#b9a98a'; x.lineCap = 'butt'; // rocky shore, or a beach
     for (const k of [1, -1]) { const w = H.cliff ? H.cliff * .6 : H.land ? 9 : 13; x.lineWidth = H.links ? 14 : H.cliff ? H.cliff : H.land ? 7 : 9; x.beginPath(); let on = false; for (let z = -60; z < L + 130; z += 3) { const q = H.shore(k, z); if (q < 1e3) { on = true; x.lineTo(k * (q + w), z); } } if (on) x.stroke(); }
     if (H.end) { x.lineWidth = H.links ? 14 : 8; x.beginPath(); x.moveTo(-124, L + H.gr + H.end + (H.cliff || 18) * .55); x.lineTo(124, L + H.gr + H.end + (H.cliff || 18) * .55); x.stroke(); }
     if (!H.land) { x.lineWidth = 9; for (const z of [-34, L + 69]) { x.beginPath(); x.moveTo(-124, z); x.lineTo(124, z); x.stroke(); } }
   }
+  // Sand along the water: pale and dry higher up, darker where the waves reach, with a line of seaweed between
+  beaches(x, H, x0, z0, w, d, per) {
+    const W = Math.round(w * per), D = Math.round(d * per), c = document.createElement('canvas'); c.width = W; c.height = D; const g = c.getContext('2d'), im = g.createImageData(W, D), sm = Phys.smooth, dry = [243, 231, 203], damp = [214, 192, 150], sea = [226, 212, 170];
+    for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { const X = x0 + (i + .5) / per, Z = z0 + d - (j + .5) / per, q = H.inland(X, Z); if (q > 22) continue; const n = Nature.noise(X * .5, Z * .5), b = q + (n - .5) * 1.6; let k = 0; for (let e = -1; e <= 1; e += 1) k += H.beach(X + e * .5, Z + e * .4) ? 1 / 3 : 0; if (!k) continue; if (!H.disc && (H.fringe(X, Z) > -1.1 || Math.abs(X) < 4 && Math.abs(Z) < 5)) continue;
+      const wet = sm(5.4, 3.4, b), under = sm(2.4, .4, q), weed = Math.max(0, 1 - Math.abs(b - 5.9 - 1.1 * Math.sin(Z * .11 + X * .08)) / .5) * (Nature.noise(X * 1.7, Z * 1.7) > .52 ? .42 : 0), sp = (Nature.noise(X * 3.1, Z * 3.1) - .5) * 14 + (n - .5) * 12, o = (j * W + i) * 4; for (let e = 0; e < 3; e++) im.data[o + e] = ((dry[e] * (1 - wet) + damp[e] * wet) * (1 - under) + sea[e] * under + sp) * (1 - weed * (.55 + e * .1)); im.data[o + 3] = 255 * k; }
+    g.putImageData(im, 0, 0); x.save(); x.imageSmoothingQuality = 'high'; x.translate(x0, z0 + d); x.scale(1 / per, -1 / per); x.drawImage(c, 0, 0); x.restore();
+  }
   ground(H, x0, z0, w, d, res, cell, lift, dig, plump) { // dig: leave room for the finer patches that lie on top
     const T = THREE, c = document.createElement('canvas'); c.width = w * res; c.height = d * res;
-    const x = c.getContext('2d'); x.setTransform(res, 0, 0, -res, -x0 * res, (z0 + d) * res); this.paint(x, H);
+    const x = c.getContext('2d'); x.setTransform(res, 0, 0, -res, -x0 * res, (z0 + d) * res); this.paint(x, H); if (H.trop) this.beaches(x, H, x0, z0, w, d, res > 5 ? 5 : 2.4);
     const map = new T.CanvasTexture(c); map.encoding = T.sRGBEncoding; map.anisotropy = this.r.capabilities.getMaxAnisotropy();
     const g = new T.PlaneGeometry(w, d, Math.round(w / cell), Math.round(d / cell)), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const X = p.getX(i) + x0 + w / 2, Z = p.getY(i) + z0 + d / 2; p.setXYZ(i, X, H.h(X, Z) + lift - (dig && H.sand.some(e => Phys.blob(e, X, Z) < (dig === 2 ? 1.24 : 1.17)) ? 2.6 : dig === 2 && !H.disc && Math.max(Math.abs(X - H.gx), Math.abs(Z - H.len)) < H.gr + 1.9 ? .32 : 0), -Z); }
@@ -261,7 +293,8 @@ gl_FragColor = vec4(c, 1.);
   load(H) {
     const T = THREE, M = Scene3D.mat;
     if (this.world) { this.s.remove(this.world); this.world.traverse(o => { if (o.userData.keep) return o.dispose?.(); o.geometry?.dispose(); if (o.userData.ground) o.material.map.dispose(); if (o.material !== this.water) o.material?.dispose(); }); }
-    const W = this.world = new T.Group(); this.hole = H; this.wet = []; this.places.forEach((g, i) => { g.visible = i === H.look; g.rotation.y = i > 2 && !H.lake && H.end ? Math.PI / 2 : 0; g.scale.x = i > 2 && H.lake?.[0][0] === 'L' ? -1 : 1; }); this.moved = true; this.koi = null; this.glow = new T.MeshLambertMaterial({ color: '#fff0cf', emissive: '#ffb04f' });
+    const W = this.world = new T.Group(); this.hole = H; this.wet = []; this.places.forEach((g, i) => { g.visible = i === H.look; g.rotation.y = i > 2 && i < 6 && !H.lake && H.end ? Math.PI / 2 : 0; g.scale.x = i > 2 && H.lake?.[0][0] === 'L' ? -1 : 1; }); this.moved = true; this.koi = null; this.glow = new T.MeshLambertMaterial({ color: '#fff0cf', emissive: '#ffb04f' });
+    this.sea.material = H.trop ? this.lagoon : this.water; this.sea.renderOrder = H.trop ? -5 : 0; if (H.trop) { const n = 128, m = 256, u = this.lagoon.uniforms, box = u.box.value.set(-124, -48, 248, H.len + 144), a = new Uint16Array(n * m * 4); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q = Phys.clamp(H.inland(box.x + (i + .5) / n * box.z, box.y + (j + .5) / m * box.w), -200, 60), o = (j * n + i) * 4; a[o] = T.DataUtils.toHalfFloat(q); a[o + 3] = T.DataUtils.toHalfFloat(1); } u.map.value?.dispose(); u.map.value = new T.DataTexture(a, n, m, T.RGBAFormat, T.HalfFloatType); u.map.value.minFilter = u.map.value.magFilter = T.LinearFilter; u.map.value.needsUpdate = true; }
     W.add(this.ground(H, -124, -48, 248, H.len + 144, 3.4, 2, 0, 2));
     const k = H.gr + 4, gx = H.gx - k, gz = H.len - k, green = this.ground(H, gx, gz, k * 2, k * 2, 14, .5, .035, true, !H.disc); this.greenMap(H);
     W.add(green);
@@ -293,7 +326,7 @@ gl_FragColor = vec4(c, 1.);
     const TH = Phys.THEMES[H.theme], spots = (n, ok) => { const out = []; for (let i = 0; i < n * 5 && out.length < n; i++) { const X = (r() - .5) * 190, Z = -20 + r() * (H.len + 60); if (H.off(X, Z) > H.fw * (H.disc ? 1 : 1.25) + 1.5 && Math.hypot(X - H.gx, Z - H.len) > H.gr + 7 && Math.hypot(X, Z) > 9 && H.surf(X, Z) === 'rough' && (!ok || ok(X, Z))) out.push([X, H.h(X, Z), Z, .7 + r() * .7]); } return out; };
     const lay = (p, w, h, y = 0) => { o.position.set(p[0], p[1] + y * p[3], -p[2]); o.scale.set(w * p[3], h * p[3], w * p[3]); };
     const pt = performance.now(); H.away = Cart.away(H); H.film = H.away && [H.away[2][0] - (Math.sign(H.away[0][0] - H.gx) || 1) * 4.2, H.away[2][1] * .75 + H.away[3][1] * .25]; this.grass = Plants.plant(H, W, r); this.lighten(); this.plantMs = performance.now() - pt;
-    Places.put(H, W, r);
+    Places.put(H, W, r, this.glow);
     if (H.jp) this.japan(H, W, many, spots, lay, o, r);
     if (TH.sheep) { const flock = spots(9, (X, Z) => Math.abs(X) > 34); many(ball(), flock, p => { lay(p, 1, 1); o.position.y = p[1] + .75; o.scale.set(.62, .46, .42); }, '#f4f1e8'); many(bead(), flock, (p, i) => { o.rotation.y = 0; o.position.set(p[0] + .66, p[1] + .9, -p[2]); o.scale.set(.2, .22, .17); }, '#33302c'); many(new T.BoxGeometry(1, 1, 1), flock, p => { o.rotation.y = 0; o.position.set(p[0], p[1] + .2, -p[2]); o.scale.set(.6, .42, .28); }, '#4a443c'); }
     // reeds along ponds, and lilies on the still ones

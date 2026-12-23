@@ -62,6 +62,16 @@ const Sound = (() => {
       },
       form: [{ s: 'A', with: ['drone', 'roll'] }, { s: 'A', lead: 'flute', with: ['drone', 'roll'] }, { s: 'B', lead: 'fiddle', with: ['drone', 'roll', 'pad'] }, { s: 'A', lead: 'fiddle', second: 'harp', with: ['drone', 'pad'] }, { rest: 3 }, { s: 'B', lead: 'flute', with: ['roll', 'pad'] }, { s: 'A', lead: 'harp', with: ['drone'] }, { rest: 6 }],
     },
+    { // Barefoot on the island: a strummed ukulele, soft steel drums and a marimba
+      name: 'Barefoot', style: 'isle', beats: 4, spb: 60 / 104,
+      parts: {
+        A: { ch: chords('F2 A4 C5 F5 | D2 A4 D5 F5 | A#2 A#4 D5 F5 | C2 G4 C5 E5 | F2 A4 C5 F5 | A2 A4 C5 E5 | A#2 A#4 D5 F5 | C2 G4 A#4 E5'),
+          mel: bars('C5 .5, F5 1, A5 1, G5 .5, F5 1 | r .5, D5 1, F5 .5, A5 2 | A#5 .5, A5 1, G5 .5, F5 1, D5 1 | E5 .5, G5 1, C5 2.5 | C5 .5, F5 1, A5 1, C6 .5, A5 1 | G5 .5, E5 1, C5 .5, E5 2 | D5 .5, F5 1, A#5 .5, A5 1, G5 1 | r .5, G5 .5, A5 .5, G5 .5, E5 1, G5 1') },
+        B: { ch: chords('A#2 A#4 D5 F5 | F2 A4 C5 F5 | C2 G4 C5 E5 | F2 A4 C5 F5 | A#2 A#4 D5 F5 | A2 A4 C5 E5 | G2 G4 A#4 D5 | C2 G4 A#4 E5'),
+          mel: bars('D6 1.5, A#5 .5, F5 1, A#5 1 | C6 1.5, A5 .5, F5 2 | E5 .5, G5 1, A#5 .5, G5 1, E5 1 | F5 1, A5 .5, C6 .5, A5 2 | D6 1.5, C6 .5, A#5 1, F5 1 | E5 .5, A5 1, C6 .5, A5 2 | A#5 .5, A5 .5, G5 1, D5 1, G5 1 | E5 1, G5 1, C5 2') },
+      },
+      form: [{ s: 'A', with: ['uke'] }, { s: 'A', lead: 'mari', with: ['uke', 'low', 'shake'] }, { s: 'B', lead: 'pan', with: ['uke', 'low', 'shake'] }, { s: 'A', lead: 'pan', second: 'mari', with: ['uke', 'low', 'shake', 'pad'] }, { rest: 3 }, { s: 'B', lead: 'flute', with: ['uke', 'low', 'pad'] }, { s: 'A', lead: 'mari', with: ['uke', 'low', 'shake'] }, { rest: 6 }],
+    },
   ];
 
   // ---------- instruments. ctx may also be an offline one, for testing ----------
@@ -96,6 +106,9 @@ const Sound = (() => {
       jaw(t, m, d, v, form) { const f = hz(m), e = t + .5, a = osc('sawtooth', f, t, e), g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * 3.4, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + .42); for (const [k, q, w] of [[1, 9, 1], [2.4, 11, .55]]) { const b = filt('bandpass', form * k, q), x = ctx.createGain(); b.frequency.setValueAtTime(form * k * .72, t); b.frequency.linearRampToValueAtTime(form * k, t + .09); x.gain.value = w; chain(a, b, x, g); } to(g, .2, .22); },
       stomp(t, m, d, v) { const o = osc('sine', 95, t, t + .25), g = ctx.createGain(); o.frequency.exponentialRampToValueAtTime(46, t + .1); g.gain.setValueAtTime(v * .5, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); to(g, .12); },
       taiko(t, m, d, v) { const o = osc('sine', 118, t, t + 1.3), g = ctx.createGain(), n = breath(t, .03, v * .22, 260, .6); o.frequency.exponentialRampToValueAtTime(58, t + .16); g.gain.setValueAtTime(v * .7, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(g); to(g, .6); to(n, .5); },
+      pan(t, m, d, v) { // steel drum: a round note with a shimmer an octave and a twelfth above
+        const f = hz(m), e = t + 1.7, g = ctx.createGain(); g.gain.value = 1; for (const [k, w, l] of [[1, .5, 1.1], [2.005, .3, .75], [2.99, .13, .4], [4.02, .06, .22]]) { const o = osc('sine', f * k, t, e), h = ctx.createGain(); h.gain.setValueAtTime(.0001, t); h.gain.linearRampToValueAtTime(v * w * .8, t + .008 + k * .003); h.gain.exponentialRampToValueAtTime(.0004, t + l); o.detune.setValueAtTime(14, t); o.detune.linearRampToValueAtTime(0, t + .09); chain(o, h, g); } to(g, .34, .2); },
+      mari(t, m, d, v) { const f = hz(m), e = t + .9, g = ctx.createGain(); g.gain.value = 1; for (const [k, w, l] of [[1, .62, .55], [3.93, .2, .12], [9.3, .05, .04]]) { const o = osc('sine', f * k, t, e), h = ctx.createGain(); h.gain.setValueAtTime(.0001, t); h.gain.linearRampToValueAtTime(v * w, t + .004); h.gain.exponentialRampToValueAtTime(.0004, t + l); chain(o, h, g); } to(g, .22, -.24); },
       shaker(t, m, d, v) { const n = breath(t, .03, v * .1, 6500, .8); to(n, .1, .3); },
       drone(t, m, d, v) { for (const [k, w] of [[m, 1], [m + 7, .7], [m + 12, .5]]) { const e = t + d + 1.5, a = osc('sawtooth', hz(k), t, e), g = env(t, .5, v * .1 * w, d, .4, 1); a.detune.value = (k - m) * .4 - 3; chain(a, filt('lowpass', 620, .8), g); to(g, .4, (k - m) / 20 - .3); } },
       rin(t, m, d, v) { for (const [k, w, l] of [[1, 1, 5], [2.76, .42, 3], [5.4, .16, 1.6]]) { const o = osc('sine', hz(m) * k, t, t + l), g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * .22 * w, t + .008); g.gain.exponentialRampToValueAtTime(.0002, t + l); o.connect(g); to(g, .7, .3); } },
@@ -118,6 +131,11 @@ const Sound = (() => {
       if (on('pick')) { I.bass(t + hum(), ch[0], 1, .4 * v()); I.bass(t + 2.5 * b + hum(), n % 2 ? ch[0] : ch[1], 1, .24 * v()); for (const [k, w] of [[1, .2], [1.5, .15], [2.5, .2], [3.5, .19]]) ch.slice(1).forEach((m, i) => I.guitar(t + k * b + i * .01 + hum(), m, 1, w * v())); }
       if (on('shake')) for (let k = 0; k < 8; k++) I.shaker(t + k * b / 2 + hum(), 0, 0, (k % 2 ? .5 : .28) * v());
       if (on('pad')) I.pad(t, [ch[1], ch[2], ch[3]], b * L, .32);
+    } else if (P.style === 'isle') { // down, down-up, up-down-up
+      if (on('uke')) for (const [k, up, w] of [[0, 0, .3], [1, 0, .22], [1.5, 1, .15], [2.5, 1, .2], [3, 0, .23], [3.5, 1, .14]]) (up ? [...ch.slice(1)].reverse() : ch.slice(1)).forEach((m, i) => I.guitar(t + k * b + i * .014 + hum(), m, .4, w * v() * (up && i > 1 ? .7 : 1)));
+      if (on('low')) for (const [k, m, w] of [[0, 0, .42], [1.5, 7, .26], [2.5, n % 2 ? 7 : 0, .32]]) I.bass(t + k * b + hum(), ch[0] + m, 1, w * v());
+      if (on('shake')) for (let k = 0; k < 8; k++) I.shaker(t + k * b / 2 + hum(), 0, 0, (k % 2 ? .24 : .4) * v());
+      if (on('pad')) I.pad(t, [ch[0] + 24, ch[1], ch[2]], b * L, .28);
     } else if (P.style === 'air') {
       if (on('drone')) I.drone(t, 38, b * L, .3); if (on('roll')) [0, 1, 2, 3, 2, 1, 2, 3].forEach((k, i) => I.harp(t + i * b / 2 + hum(), ch[k], 1, (i ? .17 : .28) * v())); if (on('pad')) I.pad(t, [ch[0] + 12, ch[2], ch[3]], b * L, .4);
     } else {
@@ -128,7 +146,7 @@ const Sound = (() => {
       if (on('rin') && n % 4 === 3) I.rin(t + b * 2, 81, 0, .3);
       if (late && part.lead) [57, 58, 62, 64, 65, 69, 70, 74, 76].forEach((m, i) => I.koto(t + b * 2.6 + i * .062, m, 1, .07 + i * .012)); // a sweep across the strings
     }
-    const GAIN = { fiddle: .52, flute: .48, shaku: .42, harp: .5, guitar: .66, koto: .8 };
+    const GAIN = { fiddle: .52, flute: .48, shaku: .42, harp: .5, guitar: .66, koto: .8, pan: .5, mari: .62 };
     const sing = (who, up, k) => S.mel[n].forEach(e => { if (e.m === null) return; const T = t + e.at * b + hum(), m = e.m + up; I[who](T, m, e.d * b, GAIN[who] * k * (e.at ? .92 : 1.04) * v());
       if (e.d * b > .45 && Math.random() < (P.beats === 6 && who === 'fiddle' ? .34 : who === 'koto' ? .16 : P.style === 'air' && who !== 'harp' ? .3 : 0)) I[who](T - .055, m + (P.beats === 4 && !P.style ? 1 : 2), .05, GAIN[who] * k * .5); }); // grace notes
     if (part.lead) sing(part.lead, part.low ? -12 : 0, 1); if (part.second) sing(part.second, part.second === 'flute' ? 12 : part.second === 'shaku' ? 0 : -12, .42);
@@ -158,6 +176,9 @@ const Sound = (() => {
       cricket(t) { const p = P(), v = any(.004, .009), f = any(4100, 4700), n = 3 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) blip(t + i * .42 + j * .045, [[0, f], [.03, f]], .034, v, 'sine', p, .2); },
       lark(t) { const p = P(), v = any(.01, .02), n = 22 + Math.random() * 16 | 0; let f = 3400; for (let i = 0; i < n; i++) { f = Phys.clamp(f + any(-600, 600), 2700, 5200); blip(t + i * .085, [[0, f], [.03, f * any(1.02, 1.2)], [.06, f * any(.85, 1)]], .068, v * Math.min(1, (n - i) / 6, (i + 1) / 5), 'sine', p); } }, // a skylark, high up
       seal(t) { const p = P(), n = 3 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) { const s = t + i * any(.38, .5), d = any(.2, .3), o = osc('sawtooth', any(150, 190), s, s + d + .1), g = ctx.createGain(); g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(.05, s + .03); g.gain.linearRampToValueAtTime(.0001, s + d); for (const [f, q] of [[520, 4], [1150, 5]]) chain(o, filt('bandpass', f, q), g); put(g, .8, p); } }, // sea lions on the rocks
+      coqui(t) { const p = P(), v = any(.008, .02), n = 2 + Math.random() * 3 | 0; for (let i = 0; i < n; i++) { const s = t + i * any(.95, 1.15); blip(s, [[0, 1180], [.09, 1190]], .1, v, 'sine', p); blip(s + .15, [[0, 1900], [.14, 2350]], .16, v * 1.2, 'sine', p); } }, // a small tree frog in the evening
+      islander(t) { const p = P(), v = any(.014, .028), f = any(1500, 1900); [[0, 1, 1.18], [.24, 1.3, 1.1], [.46, 1.3, 1.1], [.74, .86, 1.45]].forEach(([d, a, b]) => blip(t + d, [[0, f * a], [.08, f * b], [.17, f * a * .95]], .18, v, 'sine', p)); }, // a whistling bird
+      parrot(t) { const p = P(), n = 2 + Math.random() * 2 | 0; for (let i = 0; i < n; i++) { const s = t + i * any(.26, .36), f = any(1050, 1400); for (const [k, w] of [[1, 1], [1.51, .6], [2.04, .5]]) blip(s, [[0, f * k * .8], [.05, f * k * 1.15], [.16, f * k * .7]], .17, .012 * w, 'square', p); } },
       owl(t) { const p = P(); for (const [k, d] of [[0, .3], [.7, .16], [.95, .5]]) blip(t + k, [[0, 385], [d, 365]], d, .035, 'sine', p, .8); },
     };
   }
@@ -169,6 +190,7 @@ const Sound = (() => {
     [['uguisu', .06, DAY], ['songbird', .04, DAY], ['shishi', .03, () => 1], ['furin', .03, () => 1], ['higurashi', .07, k => Phys.clamp((k - .5) * 4, 0, 1)], ['cricket', .1, EVE]],
     [['gull', .07, DAY], ['seal', .045, () => 1], ['songbird', .05, DAY], ['cricket', .14, EVE]],
     [['lark', .055, DAY], ['gull', .07, DAY], ['sheep', .012, DAY], ['owl', .01, EVE]],
+    [['islander', .08, DAY], ['parrot', .03, DAY], ['gull', .03, DAY], ['songbird', .04, DAY], ['coqui', .13, EVE], ['cricket', .1, EVE]],
   ];
   // Short tunes when something good or bad happens, in each course's own scale and instrument
   const TUNE = [
@@ -177,6 +199,7 @@ const Sound = (() => {
     { who: 'koto', up: [69, 70, 74, 76, 81], ok: [69, 76, 81], sad: [77, 74, 70, 69], top: [81, 82, 86, 88, 93] },
     { who: 'guitar', up: [69, 73, 76, 80], ok: [73, 76, 81], sad: [71, 68, 64], top: [81, 85, 88, 92] },
     { who: 'harp', up: [74, 76, 78, 81], ok: [69, 74, 78], sad: [74, 71, 69], top: [83, 86, 88, 90] },
+    { who: 'pan', up: [72, 77, 81, 84], ok: [77, 81, 84], sad: [76, 73, 70], top: [84, 86, 89, 93] },
   ];
 
   // ---------- the live player ----------
@@ -232,7 +255,7 @@ Object.assign(SFX, {
     if (club < 2) { hiss(.05, 3600, .7 + p * .5, 1.2); tone(2140, .16, .09 + p * .05, 0, 'triangle'); tone(3390, .1, .05); tone(170, .1, .4, 0, 'triangle'); return hiss(.35, 1500, .22 * p, .8); } // the ring of a wood, then the whoosh
     hiss(.055, 2500, .6 + p * .4, .9); tone(240, .07, .32, 0, 'triangle'); hiss(.13, 480, .55, .6); // iron and turf
   },
-  bounce: g => { if (g === 'sand') hiss(.2, 1500, .5, .5); else if (g === 'rock') { tone(1250, .06, .16, 0, 'triangle'); hiss(.04, 3000, .3); } else if (g === 'green') { tone(150, .08, .2, 0, 'triangle'); hiss(.05, 420, .3); } else if (g === 'fairway' || g === 'tee') { tone(125, .08, .24, 0, 'triangle'); hiss(.07, 340, .5); } else hiss(.17, 1900, .3, .5); },
+  bounce: g => { if (g === 'sand' || g === 'beach') hiss(.2, 1500, .5, .5); else if (g === 'rock') { tone(1250, .06, .16, 0, 'triangle'); hiss(.04, 3000, .3); } else if (g === 'green') { tone(150, .08, .2, 0, 'triangle'); hiss(.05, 420, .3); } else if (g === 'fairway' || g === 'tee') { tone(125, .08, .24, 0, 'triangle'); hiss(.07, 340, .5); } else hiss(.17, 1900, .3, .5); },
   tree: k => { if (k === 'bamboo') { tone(430, .11, .3); tone(1010, .06, .14); tone(640, .1, .16, .07); hiss(.3, 3600, .16); } else { tone(k === 'snag' ? 300 : 210, .07, .28, 0, 'triangle'); hiss(['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? .4 : .5, ['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? 2300 : 3300, .34, .5); } },
   wall: () => { tone(1700, .05, .2, 0, 'triangle'); tone(620, .07, .22, 0, 'triangle'); hiss(.05, 2600, .4); }, // stone
   water: () => { hiss(.5, 900, .8, .5); hiss(.9, 380, .6, .5); tone(120, .25, .25); [.16, .27, .36, .49].forEach(t => tone(500 + Math.random() * 700, .07, .07, t)); },

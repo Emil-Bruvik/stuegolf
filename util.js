@@ -14,9 +14,9 @@ const store = {
 function note(s) { text($('note').firstElementChild, s); show('note', true); }
 $('note').lastElementChild.onclick = () => show('note', false);
 
-const meter = (id, need, fill, label) => {
-  const m = $(id), t = m.children[2]; m.children[0].style.width = clamp(fill, 0, 1.1) / 1.1 * 100 + '%'; m.children[1].style.left = need / 1.1 * 100 + '%';
-  text(t, label); t.style.textAlign = need > .55 ? 'left' : 'right'; t.style.color = need > .55 && fill > .2 ? '#fff' : 'var(--ink)';
+const meter = (id, need, fill, label, top = 1.1) => { // top = the strength at the right-hand end
+  const m = $(id), t = m.children[2]; m.children[0].style.width = clamp(fill, 0, top) / top * 100 + '%'; m.children[1].style.left = need / top * 100 + '%';
+  text(t, label); const far = need / top > .5; t.style.textAlign = far ? 'left' : 'right'; t.style.color = far && fill > .2 ? '#fff' : 'var(--ink)';
 };
 // Tap once, or hold to repeat
 // A list laid invisibly over the club's name: tap the name to choose from the whole bag
@@ -76,12 +76,12 @@ const sensor = new SwingSensor({
 $('disarm').onclick = () => sensor.disarm();
 
 // ---------- drag down, flick up ----------
-function flick(el, { ok, pull, hit }) {
+function flick(el, { ok, pull, hit, top = () => 1.1 }) {
   let g = null;
   el.addEventListener('pointerdown', e => { if (!ok()) return; g = { y0: e.clientY, p: 0, low: e.clientY, lx: e.clientX }; try { el.setPointerCapture(e.pointerId); } catch { } });
   el.addEventListener('pointermove', e => {
-    if (!g) return; const span = Math.min(260, innerHeight * .28);
-    if (e.clientY >= g.low) { g.low = e.clientY; g.lx = e.clientX; g.p = clamp((g.low - g.y0) / span, 0, 1.1); pull(g.p); }
+    if (!g) return; const span = Math.min(235, innerHeight * .25);
+    if (e.clientY >= g.low) { g.low = e.clientY; g.lx = e.clientX; g.p = clamp((g.low - g.y0) / span, 0, top()); pull(g.p); }
     else if (g.p > .05 && e.clientY < g.y0 - 14) { const face = Math.atan2(e.clientX - g.lx, g.low - e.clientY) * 57.3 * .8, p = g.p; g = null; pull(null); hit({ p, face: clamp(face, -45, 45) }); }
   });
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { if (g) { g = null; pull(null); } });

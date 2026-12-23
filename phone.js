@@ -45,7 +45,7 @@
       const m = pulled && v.putt ? m1(25 * Math.pow(pulled, 1.7)) + ' m' : pulled ? Math.round(pulled * 100) + '%' : v.ask;
       if (flicks) put(v.putt ? 'Putt' : dg ? 'Throw' : 'Hit', dg ? 'Drag down here, then flick up.' : 'Drag down here, then flick up through the ball.', true);
       else put(v.learn ? `Practice ${move}` : v.putt ? 'Putt' : dg ? 'Throw' : 'Swing', (v.own ? '' : `Playing for ${v.who}. `) + (v.learn ? `Tap, then make a full, comfortable ${move}. The game learns your speed.` : 'Tap, stand still, wait for the beep.'), true);
-      meter('cmeter', clamp(+v.need || 0, 0, 1.1), pulled || 0, m || ''); text($('cangn'), v.hy || ''); text($('cstyle'), v.style || '');
+      meter('cmeter', clamp(+v.need || 0, 0, 1.1), pulled || 0, m || '', +v.top || 1.1); text($('cangn'), v.hy || ''); text($('cstyle'), v.style || '');
       text($('cclubn'), v.club); fill('cclubs', Array.isArray(v.bag) ? v.bag.map(String) : [], v.ci); return;
     }
     if (aim) return put(`${v.who} is up`, v.late ? 'You are in from the next game.' : 'Give them some room.', false);
@@ -60,7 +60,7 @@
     wake(); if (V.ph === 'lobby' || V.ph === 'aim' && V.mine) { if (!motion.on) return; const dg = V.sport === 'disc', aim = V.ph === 'aim'; if (dg && !warned) { warned = true; return note('Hold the phone flat like a disc and throw, but never let go of it. Use a wrist strap. Tap again when ready.'); } sensor.arm(dg ? aim && V.putt ? 'toss' : 'throw' : aim && V.putt ? 'putt' : 'swing', V.spin || (me.sk?.hand ?? 1)); } else if (V.ph !== 'aim') send({ t: 'ctl', k: 'next', ph: V.ph }); };
   motion.onArm = (on, s) => { send({ t: 'ctl', k: 'hush', v: on ? 1 : -1 }); if (s !== 'done') send({ t: 'ctl', k: 'pose', v: s === 'back' ? 2 : on ? 1 : 0 }); }; // the music steps back while someone concentrates
   motion.onSwing = r => send({ t: 'swing', speed: +r.speed.toFixed(1), face: +r.face.toFixed(1), ...(r.spin ? { spin: r.spin, bank: +r.bank.toFixed(1), nose: +r.nose.toFixed(1) } : {}) });
-  flick($('cswing'), { ok: () => !motion.on && up && V?.ph === 'aim' && V.mine, pull: p => { pulled = p; draw(); }, hit: ({ p, face }) => send({ t: 'swing', p: +p.toFixed(3), face: +face.toFixed(1) }) });
+  flick($('cswing'), { top: () => +V?.top || 1.1, ok: () => !motion.on && up && V?.ph === 'aim' && V.mine, pull: p => { pulled = p; draw(); }, hit: ({ p, face }) => send({ t: 'swing', p: +p.toFixed(3), face: +face.toFixed(1) }) });
   hold('caiml', () => send({ t: 'ctl', k: 'aim', v: -1 })); hold('caimr', () => send({ t: 'ctl', k: 'aim', v: 1 }));
   $('cline').onclick = () => send({ t: 'ctl', k: 'line' }); $('cgrid').onclick = () => send({ t: 'ctl', k: 'grid' });
   $('cclubs').onchange = e => send({ t: 'ctl', k: 'pick', v: +e.target.value }); $('cclubm').onclick = () => send({ t: 'ctl', k: 'club', v: -1 }); $('cclubp').onclick = () => send({ t: 'ctl', k: 'club', v: 1 });

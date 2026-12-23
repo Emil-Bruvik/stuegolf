@@ -33,6 +33,7 @@ const Phys = (() => {
     green:   { name: 'Green',   keep: .5,  e: .26, mu: .95, lie: 1 },
     rough:   { name: 'Rough',   keep: .42, e: .22, mu: 6,   lie: .88 },
     sand:    { name: 'Bunker',  keep: .1,  e: .02, mu: 16,  lie: .75 },
+    beach:   { name: 'Beach',   keep: .3,  e: .12, mu: 9,   lie: .84 },
     deep:    { name: 'Heavy rough', keep: .28, e: .12, mu: 10, lie: .72 },
     rock:    { name: 'Rock',    keep: .7,  e: .5,  mu: 5,   lie: .8 },
     water:   { name: 'Water',   keep: 0,   e: 0,   mu: 99,  lie: 1 },
@@ -57,6 +58,8 @@ const Phys = (() => {
     cedar:  { h: [14, 20],  r: [1.7, 2.5], lo: .22, taper: .8 },
     ginkgo: { h: [9, 13],   r: [2.2, 3],   lo: .24, taper: .45 },
     cypress: { h: [7, 11],  r: [3.4, 4.8], lo: .46, taper: .1 },
+    palm:   { h: [9, 15],   r: [2.7, 3.7], lo: .74, taper: .1 },
+    mango:  { h: [6, 10],   r: [3, 4.4],   lo: .22, taper: .1 },
     snag:   { h: [6, 9],    r: [.5, .7],   lo: .5,  taper: .5 },
   };
   // The character of a hole: which trees grow there and what the rough looks like (rough = three greens, deco = what is scattered in it)
@@ -78,6 +81,8 @@ const Phys = (() => {
     shrine:  { mix: { cedar: 7, maple: 2, sakura: 1 },         rough: ['#4d8541', '#5a934c', '#417537'], deco: 'moss', hill: 'cedar' },
     cypress: { mix: { cypress: 6, pine: 2 },                    rough: ['#6f8f4a', '#7f9b55', '#5f7f40'], deco: 'moss', hill: 'pine', few: .42 },
     dunes:   { mix: { rowan: 1 },                               rough: ['#8a9650', '#9da45c', '#768645'], deco: 'fescue', few: .001 },
+    palms:   { mix: { palm: 9, mango: 1 },                      rough: ['#5c9a40', '#6cab4a', '#4c8837'], deco: 'none', hill: 'mango', few: .75 },
+    jungle:  { mix: { mango: 5, palm: 5 },                      rough: ['#4a8a38', '#599a42', '#3c782f'], deco: 'none', hill: 'mango', few: 1.15 },
     shore:   { mix: { aspen: 3, willow: 2, birch: 2, spruce: 1 }, rough: ['#4f8f42', '#5d9c4c', '#42803a'], deco: 'reeds' },
   };
 
@@ -292,6 +297,33 @@ const Phys = (() => {
       { hills: [['V', 12, 54, 3]], pop: 1 }, { up: [3, 0, 5, 20] }, { hills: [['S', 92, 2.4, 10], ['S', 126, 2.4, 10]] }, { up: [0, 6, 16, 76], pop: 1 },
     ],
   };
+  // Palmeoya, an invented tropical island. trop = beaches instead of rocky shores, with shallow water outside.
+  // isles = the land is made of these islands only [x, z, rx, rz]; without it the sea lies on the sides named in lake.
+  // beach = how wide the sand is, bank = how many metres the ground takes to rise from the water, walks = boardwalks [x, z, x, z]
+  const TR = { land: true, trop: true, theme: 'palms', rim: 9, crest: 88, hill: 'mango', water: [], sand: [], up: [-2, -2], fw: 17, houses: false, boats: false }, TI = { ...TR, land: false, boats: true };
+  const TROPIC = [
+    { ...TR, name: 'Long Beach', par: 4, len: 332, bend: 8, gx: 2, gr: 13, amp: .7, seed: 141, tilt: [.012, .012], beach: 15, bank: 22, lake: [['R', -70, 560, 37]], sand: [[-13, 322, 5, 7], [-18, 196, 5, 8], [-15, 214, 5, 7]], guard: [[27, 150, 'palm'], [28, 214, 'palm'], [-20, 122, 'palm']], props: [['parasols', 27, 60, 1, 0], ['parasols', 28, 262, 1, 0], ['bar', -36, 22, 1, 1.1], ['boards', 30, 96, 1, .3]] },
+    { ...TR, name: 'The Cove', par: 3, len: 144, gx: 0, gr: 13, amp: .7, seed: 142, tilt: [-.012, .014], up: [1, -1.6, 10, 40], lake: [['R', -70, 380, 44]], coves: [[34, 74, 72, 39]], bank: 14, sand: [[-17, 142, 5, 8], [6, 164, 7, 3.6]], props: [['canoe', 20, 122, 1, .7], ['parasols', 30, 146, 1, -.3]] },
+    { ...TI, name: 'Three Islands', par: 5, len: 474, path: [[0, 0], [26, 236], [-14, 474]], gx: -14, gr: 14, amp: .9, seed: 143, tilt: [.01, .014], fw: 20, isles: [[0, -26, 92, 58], [26, 234, 47, 94], [-14, 478, 42, 44]], bank: 15, sand: [[8, 252, 5, 8], [46, 218, 5, 8], [-32, 472, 4, 7], [2, 482, 4, 6]], guard: [[10, 292, 'palm']], walks: [[34, 28, 44, 146], [8, 314, -4, 440]], props: [['torches', 0, 10, 1, 0], ['parasols', 60, 244, 1, .4]] },
+    { ...TR, name: 'Turtle Bay', par: 4, len: 352, path: [[0, 0], [30, 206], [-26, 352]], gx: -26, gr: 13, amp: .9, seed: 144, tilt: [.012, .01], lake: [['L', -70, 560, 58]], coves: [[-46, 178, 58, 92]], bank: 15, sand: [[52, 214, 6, 9], [36, 236, 5, 7], [-9, 344, 5, 7], [-40, 360, 4, 6]], guard: [[24, 262, 'palm']], props: [['turtles', -30, 280, 1, 0], ['canoe', -14, 266, 1, 1.9]] },
+    { ...TI, name: 'Little Motu', par: 3, len: 122, gx: 0, gr: 12, amp: .4, seed: 145, tilt: [-.01, .012], isles: [[0, -28, 84, 54], [0, 123, 27, 26]], bank: 8, beach: 6.5, sand: [[-3, 107.5, 5, 2.6, .9]], walks: [[19, 19, 13, 104]], props: [['torches', 0, 10, 1, 0], ['bungalows', 66, 92, 5, 2.2]] },
+    { ...TR, name: 'Jungle Stream', theme: 'jungle', par: 4, len: 306, bend: -26, gx: 10, gr: 13, amp: 1.6, seed: 146, tilt: [.01, .014], up: [6, -1.5, 40, 200], rivers: [['X', 214, .1, 3.4]], end: 34, sand: [[-8, 296, 5, 7], [27, 300, 5, 7], [-32, 176, 5, 8]], water: [[24, 252, 11, 14]], guard: [[-4, 140, 'mango']] },
+    { ...TI, name: 'Two Ways', par: 4, len: 350, bend: 22, gx: 4, gr: 14, amp: .9, seed: 147, tilt: [-.012, .01], fw: 19, isles: [[2, 58, 58, 116], [12, 318, 50, 100]], bank: 15, sand: [[30, 262, 5, 8], [-13, 344, 5, 7], [22, 352, 4, 7]], walks: [[-10, 160, -8, 232]], props: [['canoe', 34, 118, 1, .8], ['hut', 44, 322, 1, -1.2]] },
+    { ...TR, name: 'Lighthouse', par: 3, len: 172, gx: 2, gr: 14, amp: .8, seed: 148, tilt: [.014, .012], up: [15, -1.5, 14, 120], lake: [['R', -70, 420, 31]], sand: [[-14, 166, 5, 8], [14, 160, 4, 6], [2, 190, 7, 3.6]], props: [['lighthouse', -48, 212, 1, 0], ['parasols', 21, 118, 1, 0]] },
+    { ...TR, name: 'Home Lagoon', par: 5, len: 486, path: [[0, 0], [-16, 268], [18, 486]], gx: 18, gr: 15, amp: .9, seed: 149, tilt: [-.008, .014], fw: 19, lake: [['L', -70, 760, 50], ['R', 452, 760, 52]], end: 32, coves: [[-58, 372, 74, 17]], bank: 13, sand: [[-38, 236, 5, 9], [6, 250, 6, 8], [0, 478, 5, 7], [35, 474, 5, 7]], guard: [[-32, 160, 'palm'], [2, 330, 'palm']], props: [['bungalows', -92, 250, 7, 1.571], ['parasols', -44, 90, 1, 0], ['bar', 36, 502, 1, -2]] },
+  ];
+  const TD = { ...D, ...TR, disc: true, fw: 10, bank: 9, beach: 6 }, TDI = { ...TD, land: false, boats: true };
+  const TROPIC_DISC = [
+    { ...TD, name: 'Long Beach', par: 3, len: 82, bend: 5, gx: 2, seed: 151, lake: [['R', -70, 260, 24]], guard: [[1, 46, 'palm']], props: [['parasols', 16, 34, 1, 0]] },
+    { ...TD, name: 'The Cove', par: 3, len: 66, gx: 0, seed: 152, fw: 12, lake: [['R', -70, 240, 32]], coves: [[22, 34, 46, 17]] },
+    { ...TDI, name: 'Three Islands', par: 4, len: 156, path: [[0, 0], [14, 78], [-8, 156]], gx: -8, seed: 153, fw: 12, isles: [[0, -18, 60, 40], [14, 80, 32, 30], [-8, 158, 31, 30]], guard: [[8, 92, 'palm']], walks: [[14, 18, 18, 54], [6, 106, 0, 132]] },
+    { ...TD, name: 'Palm Grove', theme: 'jungle', par: 3, len: 78, bend: 16, gx: -2, seed: 154, fw: 8, guard: [[3, 44, 'palm']], end: 26 },
+    { ...TDI, name: 'Little Motu', par: 3, len: 58, gx: 0, seed: 155, fw: 14, isles: [[0, -18, 60, 38], [0, 59, 23, 21]], bank: 7, beach: 4.5, walks: [[12, 16, 9, 42]], props: [['bungalows', 46, 62, 4, 2.2]] },
+    { ...TD, name: 'Turtle Bay', par: 4, len: 142, path: [[0, 0], [14, 78], [-12, 142]], gx: -12, seed: 156, fw: 11, lake: [['L', -70, 320, 32]], coves: [[-26, 74, 32, 34]], guard: [[8, 108, 'palm']], props: [['turtles', -6, 40, 1, 0]] },
+    { ...TDI, name: 'Two Ways', par: 3, len: 92, bend: 8, gx: 2, seed: 157, fw: 12, isles: [[0, 0, 44, 42], [3, 91, 32, 33]], guard: [[4, 72, 'palm']] },
+    { ...TD, name: 'Lighthouse', par: 3, len: 96, gx: 0, seed: 158, up: [15, -1.5, 8, 74], fw: 12, lake: [['R', -70, 260, 25]], props: [['lighthouse', -34, 122, .9, 0]] },
+    { ...TD, name: 'Home Lagoon', par: 4, len: 168, bend: -12, gx: 6, seed: 159, fw: 12, lake: [['L', -70, 400, 34], ['R', 148, 400, 34]], end: 24, guard: [[-6, 100, 'palm'], [2, 142, 'palm']], props: [['bungalows', -66, 86, 6, 1.571]] },
+  ];
   // pin = the holes used for nearest the pin, tour = the hole behind the menu
   const COURSES = [
     { name: 'Stuegolf fjord', look: 0, golf: { holes: shape(FJORD, SHAPES.fjord), pin: [1, 3, 6, 1, 3], tour: 4 }, disc: { holes: shape(FJORD_DISC, SHAPES.fjordDisc), pin: [1, 6, 3, 1, 6], tour: 1 } },
@@ -300,6 +332,7 @@ const Phys = (() => {
     { name: 'Pebble Beach, USA', look: 3, golf: { holes: PEBBLE, pin: [1, 3, 7, 1, 3], tour: 3 }, disc: { holes: PEBBLE_DISC, pin: [1, 3, 7, 1, 3], tour: 3 } },
     { name: 'North Berwick, Scotland', look: 4, golf: { holes: BERWICK, pin: [5, 5, 5, 5, 5], tour: 5 }, disc: { holes: LINKS_DISC, pin: [2, 4, 6, 2, 4], tour: 1 } },
     { name: 'St Andrews, Scotland', look: 5, golf: { holes: ANDREWS, pin: [2, 3, 2, 3, 2], tour: 8 }, disc: { holes: mirror(LINKS_DISC), pin: [2, 4, 6, 2, 4], tour: 0 } },
+    { name: 'Palmeøya, tropical island', look: 6, golf: { holes: TROPIC, pin: [1, 4, 7, 4, 1], tour: 2 }, disc: { holes: TROPIC_DISC, pin: [1, 4, 7, 1, 4], tour: 2 } },
   ];
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -325,7 +358,7 @@ const Phys = (() => {
       if (s.path) { // two straights with a rounded corner
         const [a, c, e] = s.path, z = e[1] * t, on = (p, n) => p[0] + (n[0] - p[0]) * (z - p[1]) / (n[1] - p[1]), w = smooth(c[1] - 22, c[1] + 22, z);
         H.line.push([on(a, c) * (1 - w) + on(c, e) * w, z]);
-      } else H.line.push([2 * u * t * s.bend + t * t * s.gx, 2 * u * t * L * .5 + t * t * L]);
+      } else H.line.push([2 * u * t * (s.bend || 0) + t * t * s.gx, 2 * u * t * L * .5 + t * t * L]);
     }
     H.mid = z => { const n = H.line.length - 1; let k = clamp(Math.floor(z / L * n), 0, n - 1); while (k > 0 && H.line[k][1] > z) k--; while (k < n - 1 && H.line[k + 1][1] < z) k++; const a = H.line[k], b = H.line[k + 1]; return a[0] + (b[0] - a[0]) * clamp((z - a[1]) / (b[1] - a[1] || 1), 0, 1); }; // where the middle of the fairway is
     // half the width of the fairway: it breathes in and out along the hole
@@ -342,9 +375,19 @@ const Phys = (() => {
     // Where the shore runs on each side (k = 1 right, -1 left); 1e3 where that side is land
     const lakes = k => (s.lake || []).filter(l => l[0] === (k > 0 ? 'R' : 'L'));
     H.shore = (k, z) => { const ls = lakes(k); if (s.land && !ls.length) return 1e3; let x = 86; for (const [, a, b, w] of ls) x -= Math.max(0, x - w) * smooth(a - 45, a, z) * (1 - smooth(b, b + 45, z)); return x; };
+    // Tropical: metres inland from the water's edge, negative out in the sea
+    const beach = (x, z) => (s.beach ?? 11) + 1.8 * Math.sin(z * .083 + x * .06 + s.seed) + 1.1 * Math.sin(z * .19 - x * .13), bank = s.bank ?? 18;
+    if (s.trop) H.inland = (x, z) => {
+      let d = 1e3; const u = 1.7 * Math.sin(z * .061 + s.seed) + 1.1 * Math.sin(x * .09 + z * .13);
+      if (s.isles) { d = -1e3; for (const [a, b, p, q] of s.isles) { const k = Math.hypot((x - a) / p, (z - b) / q), t = Math.atan2((z - b) / q, (x - a) / p); d = Math.max(d, (1 + .045 * Math.sin(3 * t + a + s.seed) + .03 * Math.sin(5 * t + b) - k) * Math.min(p, q)); } d = Math.min(d, 119 - Math.abs(x)); }
+      else { for (const k of [1, -1]) if (lakes(k).length) d = Math.min(d, H.shore(k, z) - k * x); if (s.end) d = Math.min(d, L + s.gr + s.end - z); }
+      for (const c of H.coves) d = Math.min(d, (ell(c, x, z) - 1) * Math.min(c[2], c[3])); return s.isles ? Math.min(d + u, z + 43, L + 91 - z) : d + u;
+    };
+    H.beach = (x, z) => s.trop && H.inland(x, z) < beach(x, z);
     // how far out of the course a point is, 0..1: into water, and up the wooded hillside
     H.edge = (x, z) => {
       const ends = Math.max(smooth(-24, -42, z), smooth(L + 48, L + 86, z)), k = x > 0 ? 1 : -1, ax = Math.abs(x), e = H.shore(k, z), wet = Math.max(e < 1e3 ? smooth(e, e + (s.cliff || (s.land ? 18 : 26)), ax) : 0, s.end ? smooth(L + s.gr + s.end, L + s.gr + s.end + (s.cliff || 18), z) : 0, ...H.coves.map(c => 1 - smooth(1 - (s.cliff || 12) / Math.min(c[2], c[3]), 1, ell(c, x, z))));
+      if (s.trop) return [1 - smooth(1, beach(x, z) * .55, H.inland(x, z)), s.land && e >= 1e3 ? smooth(86, 112, ax) : 0];
       if (!s.land) return [Math.max(ends, wet), 0];
       return [wet, Math.max(ends, e < 1e3 ? 0 : s.path && !s.disc ? k < 0 ? smooth(100, 122, ax) : smooth(80, 112, ax) : smooth(86, 112, ax))];
     };
@@ -400,6 +443,7 @@ const Phys = (() => {
         h += .42 * f * (1 - .9 * smooth(-1, .2, H.fringe(x, z))) * Math.exp(-(((b - 1.08) / .13) ** 2)) - depth(e) * (1 - smooth(.6, 1.02, b)) * (.8 + .2 * f);
       });
       const [lake, hill] = H.edge(x, z);
+      if (s.trop) { const d = H.inland(x, z), w = smooth(-1, bank, d); h += (s.rim - h) * hill; return h * w - (5.2 + Math.min(4.6, Math.max(0, -d) * .15)) * (1 - w); }
       if (s.land) h += ((s.rim ?? 13) - h) * hill * (1 - lake); // without it the hole is a headland
       return s.land ? h * (1 - lake) - 9 * lake : h - (9 + Math.max(0, h)) * lake;
     };
@@ -407,7 +451,7 @@ const Phys = (() => {
     H.h = (x, z) => { let h = H.dry(x, z); for (const v of H.rivers) { const d = off(v, x, z); if (d < v.w + 1.5) h -= v.dep * (1 - smooth(v.w - 1.3, v.w + 1.5, d)); } return h; };
     H.surf = (x, z) => {
       const [lake, land] = H.edge(x, z), dg = Math.hypot(x - s.gx, z - L);
-      if (lake > .3 && H.h(x, z) < -4.6) return 'water';
+      if (s.trop ? H.h(x, z) < -4.93 : lake > .3 && H.h(x, z) < -4.6) return 'water';
       if (land > .4) return 'out';
       for (const { e, y } of H.ponds) if (blob(e, x, z) < 1.35 && H.h(x, z) < y) return 'water';
       if (H.rivers.length && H.river(x, z) < 0) return 'water';
@@ -415,6 +459,7 @@ const Phys = (() => {
       for (const [a, b, c, d, w] of H.roads) if (H.fringe(x, z) < 0 && toLine(x, z, a, b, c, d) < w / 2) return 'rock';
       if (H.fringe(x, z) > 0) return 'green';
       if (s.disc ? Math.abs(x) < 1.6 && Math.abs(z) < 2.5 : Math.abs(x) < 4 && Math.abs(z) < 5) return 'tee';
+      if (s.trop && H.beach(x, z)) return 'beach';
       if (dg < s.gr + 5) return 'fairway';
       for (const e of H.knoll) if (ell(e, x, z) < .62) return 'rock';
       if ((s.disc || s.par > 3 && z > 38 && !H.cut(x, z)) && H.off(x, z) < H.fwAt(z)) return 'fairway';
@@ -428,15 +473,16 @@ const Phys = (() => {
     H.cart = null;
     for (const [x, z, kind] of s.guard || []) plant(x, z, kind); // trees in the way, on purpose
     if (TH.mix.willow) for (const e of s.water) for (let n = 0; n < 3; n++) { const a = r() * 6.28, q = 1.5 * wob(e, a), x = e[0] + Math.cos(a) * e[2] * q, z = e[1] + Math.sin(a) * e[3] * q; if (H.off(x, z) > H.fw + 5 && Math.hypot(x - s.gx, z - L) > s.gr + 9 && z > 12 && H.edge(x, z)[0] < .02 && free(x, z, 5)) plant(x, z, 'willow'); }
-    const wide = s.disc ? 150 : s.land ? 236 : 172, most = s.bare ? 0 : s.disc ? (105 + L * 1.4) * (TH.dense || 1) : (s.land ? 120 + L * .42 : 95 + L * .34) * (TH.few ?? 1) * (TH.many || 1), gap = s.disc ? 1.5 : 7, open = s.disc ? 7.5 : s.gr + 12;
+    const wide = s.disc ? 150 : s.land || s.trop ? 236 : 172, most = s.bare ? 0 : s.disc ? (105 + L * 1.4) * (TH.dense || 1) : (s.land ? 120 + L * .42 : 95 + L * .34) * (TH.few ?? 1) * (TH.many || 1), gap = s.disc ? 1.5 : 7, open = s.disc ? 7.5 : s.gr + 12;
     for (let n = 0; n < (TH.dense ? 8000 : 4200) && H.trees.length < most; n++) {
       const x = (r() - .5) * wide, z = -20 + r() * (L + (s.land ? 95 : 62)), o = H.off(x, z), dg = Math.hypot(x - s.gx, z - L), [lake, land] = H.edge(x, z), kn = H.knoll.find(e => ell(e, x, z) < .9);
-      if (o < H.fw + gap || dg < open || z < 14 && Math.abs(x) < (s.disc ? 5 : 16) || lake > (s.land ? 0 : .02) || kn && !kn[5]) continue;
+      if (o < H.fw + gap || dg < open || z < 14 && Math.abs(x) < (s.disc ? 5 : 16) || lake > (s.land || s.trop ? 0 : .02) || kn && !kn[5]) continue;
       if (s.disc && o > H.fw + 9 && r() < .6) continue; // the wood is thickest along the fairway
       if (s.land && !s.disc && !kn && land < .05 && r() < .45) continue; // farmland: most of the wood stands along the edges
       if (H.deep.some(e => ell(e, x, z) < 1) || !free(x, z, TH.dense ? 1.9 : 3.4)) continue;
       let q = r() * sum, kind = mix[0][0]; for (const [k, w] of mix) if ((q -= w) <= 0) { kind = k; break; }
       if (s.land && land > .3 && r() < .6) kind = s.jp ? r() < .55 ? TH.hill : 'cedar' : s.hill || 'spruce'; // the hillside is forest
+      if (s.trop && s.props?.some(p => Math.hypot(p[1] - x, p[2] - z) < 9)) continue;
       if (H.walls.some(w => toLine(x, z, ...w) < 5) || H.roads.some(w => toLine(x, z, ...w) < w[4])) continue;
       plant(x, z, kn && !s.disc && !s.jp ? r() < .5 ? 'pine' : 'spruce' : kind, kn ? 3 : 0);
     }
@@ -448,7 +494,9 @@ const Phys = (() => {
   // A flat, endless field: used to work out how hard a shot needs to be
   const flat = kind => ({ flat: true, h: () => 0, surf: () => kind, cup: { x: 1e9, z: 1e9 }, trees: [] });
 
-  // Putting strength p (0..1.1) stands for metres rolled on a flat green: gentle near the bottom, 25 m at 1
+  // The hardest a shot can be hit, as a share of the player's own normal full swing
+  const MAX = 1.4, MAX_DISC = 1.3;
+  // Putting strength p stands for metres rolled on a flat green: gentle near the bottom, 25 m at 1
   const puttM = p => 25 * Math.pow(Math.max(0, p), 1.7), puttP = m => Math.pow(Math.max(0, m) / 25, 1 / 1.7);
   // Metres of strength that roll the ball `dist` along dir on the real, sloping green
   function puttNeed(H, pos, dir, dist) {
@@ -601,6 +649,6 @@ const Phys = (() => {
   // The flight of a perfect shot, for drawing: points, and where it ends
   function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, inTree, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, inTree, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

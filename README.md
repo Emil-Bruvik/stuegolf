@@ -61,11 +61,12 @@ The dotted line shows a flight that misses the trees, with the release angle to 
 - **Pebble Beach, USA:** the 4th to the 10th along the cliffs, then the 17th and 18th (par 35).
 - **North Berwick, Scotland:** Point Garry (out), Sea, Trap, Pit, Perfection, Redan, Gate, Point Garry (in) and Home (par 35), with stone walls to play over and the Bass Rock out at sea.
 - **St Andrews, Scotland:** nine holes from the Old Course (par 35): Burn, Dyke, Short, High, Heathery, Long, Corner of the Dyke, Road and Tom Morris.
+- **Palmeøya, tropical island:** an invented course (par 35). Five holes follow the beach, one goes through the jungle, and three go from island to island: *Three Islands* (par 5) has the tee, the fairway and the green on three different ones, *Little Motu* is a green in the lagoon, and *Two Ways* lets you lay up or go for the second island. A ball in the sea costs one shot and is played again from where it was hit. The beach can be played from, but the ball does not roll far.
 - **Disc golf** has its own nine invented holes at each place. The two Scottish places share a set, mirrored.
 
 The three famous courses are fan-made versions, not official ones, and have no connection with the clubs. Order, par and length follow published scorecards as far as they were found, and the well-known hazards follow written descriptions. Exact shapes, slopes, bunker positions, buildings and plants are estimated or invented.
 
-Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside, in Japan cherry, bamboo, garden, maple, tea or shrine, and by the open sea cypress or dunes. It decides which kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
+Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside, in Japan cherry, bamboo, garden, maple, tea or shrine, and by the open sea cypress or dunes, and on the island palms or jungle. It decides which kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
 
 ### Hills and slopes
 
@@ -74,6 +75,10 @@ Fairways climb, drop, lean to one side, run through valleys and over ridges, cha
 Slopes matter in golf: an uphill lie sends the ball higher and shorter, a downhill lie lower. With the ball above your feet it curves left, below them right. The suggested aim and strength allow for this, and lay up short of water that you would only just clear.
 
 Stone walls stop a low ball or disc, and it bounces back off them.
+
+## Hitting harder than normal
+
+100% is your own full swing, as you taught it. You can go up to 140% in golf and 130% in disc golf. With the driver that is about 285 m through the air, against 200 m at 100%. The harder you go past 100%, the more a crooked club face costs you.
 
 ## The golf cart
 
@@ -113,7 +118,7 @@ Grass, ferns, flowers, bushes, logs, stumps and rocks follow the theme of the ho
 
 ## Weather
 
-A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers (no snow at Pebble Beach). Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
+A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers (no snow at Pebble Beach, and neither snow nor fog on Palmeøya). Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
 
 The dotted line shows the planned shot. With Help on *Lots*, aim and strength already allow for the wind. On *Some*, the line shows the drift but the aiming is up to you. On *None*, the wind is left out of the line. Choose **Always sunny** in the menu for a calm round.
 
@@ -128,6 +133,7 @@ Each course has its own piece, written for this game and played live by the brow
 | Kawasemi, Japan | Koto, bamboo flute, drum and temple bell | Bush warbler, cicadas, wind chime, a bamboo water pipe |
 | Pebble Beach | An easy-going tune on nylon guitar, with flute | Gulls, sea lions, songbirds |
 | North Berwick and St Andrews | A slow air over a drone: harp, flute, fiddle | Skylarks, gulls, sheep |
+| Palmeøya | A strummed ukulele, soft steel drums and a marimba | Whistling birds, parrots, gulls, tree frogs in the evening |
 
 The music steps back while someone is about to swing and sounds duller in rain and fog. Birds go quiet in bad weather, and crickets come out in the evening. Shots, bounces and tree hits sound different by club, ground and tree, and each course has its own little tunes for good and bad holes.
 
@@ -145,7 +151,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `golfer.js` | The player's body and every swing and throw (`GOLF` and `THROW`) |
 | `nature.js` | Sky and clouds, mountains, forest, trees, the texture of grass, and the slope grid |
 | `plants.js` | Grass, flowers and bushes, and which grow on which kind of hole (`MIX`) |
-| `places.js` | Stone walls, houses, bridges, sea rocks and the Bass Rock |
+| `places.js` | Stone walls, houses, bridges, sea rocks, the Bass Rock, and the huts, boardwalks and small islands of Palmeøya |
 | `cart.js` | The golf cart, its map screen, and where it drives and waits |
 | `sound.js` | The music, the instruments, and the sounds of nature and play |
 | `net.js` | Connects phones and screen |

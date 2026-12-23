@@ -21,9 +21,9 @@ const Weather = (() => {
   const draw = (w, seen) => { const e = Object.entries(w).map(([k, v]) => [k, v / (1 + 2.5 * (seen[k] || 0))]); let r = Math.random() * e.reduce((a, b) => a + b[1], 0); for (const [k, v] of e) if ((r -= v) <= 0) return k; return e[0][0]; };
   const last = players => Math.round((2 + Math.random() * 2.4) * players); // shots until it changes
 
-  function begin(change, players) { const kind = change ? draw({ clear: 3, cloudy: 2, fog: 1.4 }, {}) : 'clear'; return { kind, from: null, seen: { [kind]: 1 }, left: change ? last(players) : Infinity, change }; }
+  function begin(change, players, warm) { const kind = change ? draw({ clear: 3, cloudy: 2, fog: 1.4 }, {}) : 'clear'; return { kind, from: null, seen: { [kind]: 1 }, left: change ? last(players) : Infinity, change }; }
   // One shot has been played. Answers true when the weather has just changed
-  function tick(w, players) { if (!w.change || --w.left > 0) return false; w.from = w.kind; w.kind = draw(NEXT[w.kind], w.seen); if (w.mild && w.kind === 'snow') w.kind = 'fog'; w.seen[w.kind] = (w.seen[w.kind] || 0) + 1; w.left = last(players); return true; }
+  function tick(w, players) { if (!w.change || --w.left > 0) return false; w.from = w.kind; w.kind = draw(NEXT[w.kind], w.seen); if (w.mild && w.kind === 'snow') w.kind = 'fog'; if (w.warm && ['snow', 'fog'].includes(w.kind)) w.kind = 'cloudy'; w.seen[w.kind] = (w.seen[w.kind] || 0) + 1; w.left = last(players); return true; }
   function wind(w, disc) { const a = Math.random() * 6.283, v = between(KINDS[w.kind][disc ? 'dw' : 'gw']); return { x: Math.sin(a) * v, z: Math.cos(a) * v }; }
   return { KINDS, begin, tick, wind };
 })();
