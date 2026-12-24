@@ -3,14 +3,14 @@
 // air = how much heavier the air plays. gw / dw = wind range in golf and disc golf (m/s).
 const Weather = (() => {
   const KINDS = {
-    clear:   { name: 'Sunny',        say: 'The sun is out',            sky: 'over',  k: 0,   cloud: .18, rain: 0,   snow: 0, fog: [260, 1500], light: 1,    soft: 0,  air: 1,    gw: [0, 3],  dw: [0, 1.6] },
-    cloudy:  { name: 'Cloudy',       say: 'Clouds are moving in',      sky: 'over',  k: .6,  cloud: .8,  rain: 0,   snow: 0, fog: [220, 1300], light: .84,  soft: 0,  air: 1,    gw: [1, 4],  dw: [.4, 2.2] },
-    windy:   { name: 'Windy',        say: 'The wind is picking up',    sky: 'over',  k: .25, cloud: .55, rain: 0,   snow: 0, fog: [260, 1500], light: .95,  soft: 0,  air: 1,    gw: [5, 8],  dw: [2.6, 4.2] },
-    drizzle: { name: 'Light rain',   say: 'It has started to drizzle', sky: 'over',  k: .85, cloud: .95, rain: .35, snow: 0, fog: [140, 900],  light: .74,  soft: .5, air: 1.03, gw: [1, 4],  dw: [.4, 2.2] },
-    rain:    { name: 'Rain',         say: 'Here comes the rain',       sky: 'over',  k: 1,   cloud: 1,   rain: 1,   snow: 0, fog: [80, 620],   light: .62,  soft: 1,  air: 1.06, gw: [2, 5],  dw: [1, 2.8] },
-    storm:   { name: 'Thunderstorm', say: 'Thunder! Hold on to your cap', sky: 'storm', k: 1, cloud: 1, rain: 1,   snow: 0, fog: [60, 480],   light: .48,  soft: 1,  air: 1.06, gw: [5, 9],  dw: [2.6, 4.4] },
-    fog:     { name: 'Fog',          say: 'Fog is rolling in',         sky: 'mist',  k: 1,   cloud: 0,   rain: 0,   snow: 0, fog: [14, 170],   light: .86,  soft: .2, air: 1.02, gw: [0, 1.2], dw: [0, .8] },
-    snow:    { name: 'Snow shower',  say: 'A snow shower',             sky: 'snow',  k: 1,   cloud: .9,  rain: 0,   snow: 1, fog: [55, 460],   light: .86,  soft: .6, air: 1.05, gw: [1, 4],  dw: [.4, 2] },
+    clear:   { name: 'Sunny',        sky: 'over',  k: 0,   cloud: .18, rain: 0,   snow: 0, fog: [260, 1500], light: 1,    soft: 0,  air: 1,    gw: [0, 3],  dw: [0, 1.6] },
+    cloudy:  { name: 'Cloudy',       sky: 'over',  k: .6,  cloud: .8,  rain: 0,   snow: 0, fog: [220, 1300], light: .84,  soft: 0,  air: 1,    gw: [1, 4],  dw: [.4, 2.2] },
+    windy:   { name: 'Windy',        sky: 'over',  k: .25, cloud: .55, rain: 0,   snow: 0, fog: [260, 1500], light: .95,  soft: 0,  air: 1,    gw: [5, 8],  dw: [2.6, 4.2] },
+    drizzle: { name: 'Light rain',   sky: 'over',  k: .85, cloud: .95, rain: .35, snow: 0, fog: [140, 900],  light: .74,  soft: .5, air: 1.03, gw: [1, 4],  dw: [.4, 2.2] },
+    rain:    { name: 'Rain',         sky: 'over',  k: 1,   cloud: 1,   rain: 1,   snow: 0, fog: [80, 620],   light: .62,  soft: 1,  air: 1.06, gw: [2, 5],  dw: [1, 2.8] },
+    storm:   { name: 'Thunderstorm', sky: 'storm', k: 1, cloud: 1, rain: 1,   snow: 0, fog: [60, 480],   light: .48,  soft: 1,  air: 1.06, gw: [5, 9],  dw: [2.6, 4.4] },
+    fog:     { name: 'Fog',          sky: 'mist',  k: 1,   cloud: 0,   rain: 0,   snow: 0, fog: [14, 170],   light: .86,  soft: .2, air: 1.02, gw: [0, 1.2], dw: [0, .8] },
+    snow:    { name: 'Snow shower',  sky: 'snow',  k: 1,   cloud: .9,  rain: 0,   snow: 1, fog: [55, 460],   light: .86,  soft: .6, air: 1.05, gw: [1, 4],  dw: [.4, 2] },
   };
   const NEXT = {
     clear: { cloudy: 4, windy: 3 }, cloudy: { drizzle: 4, clear: 2, windy: 2, fog: 2, snow: 1 }, windy: { cloudy: 3, rain: 2, clear: 2 },

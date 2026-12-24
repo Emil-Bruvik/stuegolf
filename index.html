@@ -168,7 +168,7 @@ th:first-child,td:first-child{text-align:left}tfoot td{font-weight:700;font-size
 
 <script>
   // Raise this number with every change, so that browsers fetch the new files instead of their stored ones
-  const VERSION = 15;
+  const VERSION = 16;
   for (const s of ['swing', 'util', 'lib/peerjs.min', 'net', 'main']) document.write(`<script src="${s}.js?v=${VERSION}"><\/script>`);
   // This page may be a stored copy itself: ask the site, and reload once if there is a newer one
   fetch('index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const n = +/VERSION = (\d+)/.exec(t)?.[1]; if (n > VERSION && sessionStorage.v != n) { sessionStorage.v = n; fetch(location.pathname, { cache: 'reload' }).finally(() => location.reload()); } }).catch(() => {});

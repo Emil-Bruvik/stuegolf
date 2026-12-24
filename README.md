@@ -78,6 +78,8 @@ The three famous courses are fan-made versions, not official ones, and have no c
 
 Every hole has a character of its own (`theme`): meadow, pine heath, oak wood, links, spruce forest, marsh, larch hillside, orchard, farmland or lakeside, in Japan cherry, bamboo, garden, maple, tea or shrine, and by the open sea cypress or dunes, and on the island palms or jungle. It decides which kinds of trees grow there and what lies in the rough. Tree kinds matter: a low shot passes under the crown of a pine but not of a spruce.
 
+Leaves are soft: a ball or disc flies on through a crown but loses speed, more in a dense oak, mango or cypress than in a birch or palm, and more for a disc than for a ball. Trunks, stone walls, buildings, lanterns and big stones are hard and stop it (`trees`, `walls` and `bump` in `physics.js`).
+
 ### Hills and slopes
 
 Fairways climb, drop, lean to one side, run through valleys and over ridges, change width, and are sometimes broken by rough. Greens can be raised, sunken or in two levels. The panel shows how far up or down the target is.

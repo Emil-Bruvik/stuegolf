@@ -189,9 +189,9 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     this.cart = new Cart(this.shade.material); this.s.add(this.cart.g); this.s.add(this.man.g, this.man.cast, this.peg, this.bits);
   }
   // what flies up: 'turf', 'sand' or 'water', at a point, along dir
-  spray(kind, x, z, dir = 0, n = 30) {
-    const y = this.hole.h(x, z), C = { turf: ['#4c7a2f', '#6b4e32', '#7fae4c'], sand: this.hole.jp ? ['#ebe7dc', '#d9d4c6', '#ffffff'] : ['#f3dfac', '#e6cb91', '#d8b877'], water: ['#ffffff', '#cfe8f2', '#a9d3e4'] }[kind], up = kind === 'water' ? 4.2 : kind === 'sand' ? 2.6 : 2.1, on = kind === 'water' ? 0 : kind === 'sand' ? 2.6 : 3.2;
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = Math.random(), f = on * (.4 + Math.random() * .8); if (this.bitL.length >= 70) this.bitL.shift(); this.bitL.push({ p: [x + Math.cos(a) * .06, y + .04, z + Math.sin(a) * .06], v: [Math.cos(a) * q * 1.1 + Math.sin(dir) * f, up * (.35 + Math.random() * .75), Math.sin(a) * q * 1.1 + Math.cos(dir) * f], y: y - .02, c: new THREE.Color(C[i % 3]) }); }
+  spray(kind, x, z, dir = 0, n = 30, high = 0, tree) { // high = up in a tree
+    const y = this.hole.h(x, z), y0 = high || y, C = { turf: ['#4c7a2f', '#6b4e32', '#7fae4c'], sand: this.hole.jp ? ['#ebe7dc', '#d9d4c6', '#ffffff'] : ['#f3dfac', '#e6cb91', '#d8b877'], water: ['#ffffff', '#cfe8f2', '#a9d3e4'], leaves: tree && Nature.KIND[tree][2] }[kind], up = kind === 'leaves' ? .8 : kind === 'water' ? 4.2 : kind === 'sand' ? 2.6 : 2.1, on = kind === 'water' ? 0 : kind === 'sand' ? 2.6 : 3.2;
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = Math.random(), f = on * (.4 + Math.random() * .8); if (this.bitL.length >= 70) this.bitL.shift(); this.bitL.push({ p: [x + Math.cos(a) * .06, y0 + .04, z + Math.sin(a) * .06], v: [Math.cos(a) * q * 1.1 + Math.sin(dir) * f, up * (.35 + Math.random() * .75), Math.sin(a) * q * 1.1 + Math.cos(dir) * f], y: y - .02, c: new THREE.Color(C[i % 3]) }); }
   }
 
   discs() {

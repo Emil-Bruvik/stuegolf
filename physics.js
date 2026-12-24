@@ -41,26 +41,27 @@ const Phys = (() => {
   };
 
   // Trees. h, r = height and crown radius in metres. lo = where the crown starts (share of the height), taper = how much it narrows upwards
+  // lo = where the crown starts, taper = how much narrower it gets, thick = speed lost per metre through the leaves, stem = how far up the hard trunk goes
   const SPECIES = {
-    spruce: { h: [7, 14],   r: [1.8, 3],   lo: .16, taper: .8 },
-    pine:   { h: [11, 17],  r: [2.1, 3.1], lo: .56, taper: .3 },
-    larch:  { h: [10, 15],  r: [1.7, 2.4], lo: .2,  taper: .75 },
-    birch:  { h: [6, 10],   r: [2, 2.7],   lo: .36, taper: .15 },
-    aspen:  { h: [10, 15],  r: [1.3, 1.8], lo: .2,  taper: .2 },
-    oak:    { h: [8, 12],   r: [3.3, 4.5], lo: .3,  taper: .1 },
-    rowan:  { h: [4, 6],    r: [1.6, 2.1], lo: .36, taper: .1 },
-    willow: { h: [6, 8],    r: [2.9, 3.7], lo: .16, taper: .15 },
-    apple:  { h: [3.4, 4.6], r: [1.7, 2.3], lo: .34, taper: .1 },
-    sakura: { h: [6, 9],    r: [3, 4.2],   lo: .34, taper: .1 },
-    maple:  { h: [5, 8],    r: [2.2, 3.2], lo: .32, taper: .1 },
-    matsu:  { h: [4.5, 7],  r: [2.2, 3],   lo: .4,  taper: .1 },
-    bamboo: { h: [11, 16],  r: [1, 1.5],   lo: .46, taper: .2 },
-    cedar:  { h: [14, 20],  r: [1.7, 2.5], lo: .22, taper: .8 },
-    ginkgo: { h: [9, 13],   r: [2.2, 3],   lo: .24, taper: .45 },
-    cypress: { h: [7, 11],  r: [3.4, 4.8], lo: .46, taper: .1 },
-    palm:   { h: [9, 15],   r: [2.7, 3.7], lo: .74, taper: .1 },
-    mango:  { h: [6, 10],   r: [3, 4.4],   lo: .22, taper: .1 },
-    snag:   { h: [6, 9],    r: [.5, .7],   lo: .5,  taper: .5 },
+    spruce: { h: [7, 14],   r: [1.8, 3],   lo: .16, taper: .8, thick: 0.13, stem: 0.9 },
+    pine:   { h: [11, 17],  r: [2.1, 3.1], lo: .56, taper: .3, thick: 0.11, stem: 0.9 },
+    larch:  { h: [10, 15],  r: [1.7, 2.4], lo: .2,  taper: .75, thick: 0.09, stem: 0.9 },
+    birch:  { h: [6, 10],   r: [2, 2.7],   lo: .36, taper: .15, thick: 0.07, stem: 0.54 },
+    aspen:  { h: [10, 15],  r: [1.3, 1.8], lo: .2,  taper: .2, thick: 0.09, stem: 0.38 },
+    oak:    { h: [8, 12],   r: [3.3, 4.5], lo: .3,  taper: .1, thick: 0.1, stem: 0.48 },
+    rowan:  { h: [4, 6],    r: [1.6, 2.1], lo: .36, taper: .1, thick: 0.09, stem: 0.54 },
+    willow: { h: [6, 8],    r: [2.9, 3.7], lo: .16, taper: .15, thick: 0.08, stem: 0.34 },
+    apple:  { h: [3.4, 4.6], r: [1.7, 2.3], lo: .34, taper: .1, thick: 0.09, stem: 0.52 },
+    sakura: { h: [6, 9],    r: [3, 4.2],   lo: .34, taper: .1, thick: 0.09, stem: 0.52 },
+    maple:  { h: [5, 8],    r: [2.2, 3.2], lo: .32, taper: .1, thick: 0.1, stem: 0.5 },
+    matsu:  { h: [4.5, 7],  r: [2.2, 3],   lo: .4,  taper: .1, thick: 0.11, stem: 0.9 },
+    bamboo: { h: [11, 16],  r: [1, 1.5],   lo: .46, taper: .2, thick: 0.2, stem: 0.6 },
+    cedar:  { h: [14, 20],  r: [1.7, 2.5], lo: .22, taper: .8, thick: 0.13, stem: 0.9 },
+    ginkgo: { h: [9, 13],   r: [2.2, 3],   lo: .24, taper: .45, thick: 0.09, stem: 0.42 },
+    cypress: { h: [7, 11],  r: [3.4, 4.8], lo: .46, taper: .1, thick: 0.1, stem: 0.9 },
+    palm:   { h: [9, 15],   r: [2.7, 3.7], lo: .74, taper: .1, thick: 0.05, stem: 0.93 },
+    mango:  { h: [6, 10],   r: [3, 4.4],   lo: .22, taper: .1, thick: 0.12, stem: 0.4 },
+    snag:   { h: [6, 9],    r: [.5, .7],   lo: .5,  taper: .5, thick: 0, stem: 0.94 },
   };
   // The character of a hole: which trees grow there and what the rough looks like (rough = three greens, deco = what is scattered in it)
   const THEMES = {
@@ -345,7 +346,38 @@ const Phys = (() => {
   const wob = (e, a) => 1 + .1 * Math.sin(3 * a + e[0]) + .07 * Math.sin(5 * a + e[1]);
   const blob = (e, x, z) => { const k = ell(e, x, z); return k > 1.9 ? k : k / wob(e, Math.atan2((z - e[1]) / e[3], (x - e[0]) / e[2])); };
   const depth = e => e[4] || Math.min(1.75, .17 * Math.min(e[2], e[3]) + .35);
-  const inTree = (t, x, y, z) => { const k = (y - t.y) / t.h; if (k >= 1 || k < -.05) return false; const S = SPECIES[t.kind], o = Math.hypot(t.x - x, t.z - z); return o < .3 && k < .94 || k > S.lo && o < t.r * (1 - S.taper * k); };
+  // Trees: the trunk stops a ball or disc, the leaves let it through but take speed from it. x0, z0 = where it was a moment ago, fat = its size, k = how much leaves brake it
+  function trees(H, b, x0, z0, dt, fat = .06, k = 1) {
+    const mx = b.x - x0, mz = b.z - z0, mm = mx * mx + mz * mz;
+    for (const t of H.trees) {
+      if (Math.abs(t.x - b.x) > 5 || Math.abs(t.z - b.z) > 5 || b.hit === t || b.skip.includes(t)) continue;
+      const S = SPECIES[t.kind], f = (b.y - t.y) / t.h; if (f >= 1 || f < -.05) continue;
+      const u = mm ? clamp(((t.x - x0) * mx + (t.z - z0) * mz) / mm, 0, 1) : 0, trunk = Math.max(.2, t.r * .085) * (1 - .6 * Math.max(0, f)) + fat;
+      if (f < S.stem && Math.hypot(x0 + mx * u - t.x, z0 + mz * u - t.z) < trunk) { b.x = x0; b.z = z0; b.hit = t; b.vx *= -.12; b.vz *= -.12; b.vy = Math.min(b.vy, 0) * .3; b.ev.push('tree'); return; }
+      if (b.mode === 'air' && f > S.lo && S.thick && Math.hypot(t.x - b.x, t.z - b.z) < t.r * (1 - S.taper * f)) { const q = Math.exp(-S.thick * k * Math.hypot(b.vx, b.vy, b.vz) * dt); b.vx *= q; b.vy *= q; b.vz *= q; if (b.leaf !== t) { b.leaf = t; b.ev.push('leaves'); } }
+    }
+  }
+  // Buildings, lanterns and big stones: hard boxes [half width, half depth, height, middle x, middle z]
+  const SOLID = { lantern: [[.35, .35, 2]], tea: [[3.8, 2.6, 5.4]], pagoda: [[3.6, 3.6, 21]], house: [[8, 5.5, 9]], lodge: [[17, 6.5, 9], [7, 9, 9, 18, 2]], clubhouse: [[10, 6.5, 10], [4.5, 8, 12, -9, 1]], hotel: [[13, 7.5, 15, -14, 0], [15, 7.5, 18, 14, 0]], sheds: [[12.3, 25.4, 8]], lighthouse: [[2.8, 2.8, 21]], hut: [[2.3, 2.2, 4.4, 0, -.5]], bar: [[2.6, 1.7, 1.2]] };
+  function solids(H) {
+    const out = []; for (const [kind, x, z, k = 1, turn = 0] of H.props || []) {
+      if (H.walls.some(w => w[5]) && ['sheds', 'hotel'].includes(kind)) continue; // these already have walls of their own
+      if (kind === 'stones') { const e = H.sand.find(e => e[0] === x && e[1] === z); for (const [a, b, s, h] of [[-.25, .2, 1.5, 1.5], [.2, .42, 1, .9], [.05, -.3, .8, .55]]) out.push({ x: x + a * e[2], z: z + b * e[3], w: s * .65, d: s * .6, top: H.h(x + a * e[2], z + b * e[3]) + h * 1.4, c: 1, s: 0 }); continue; }
+      const c = Math.cos(turn), s = Math.sin(turn); for (const [w, d, h, mx = 0, mz = 0] of kind === 'row' ? [[k * 7.3, 5.5, 13]] : SOLID[kind] || []) { const q = kind === 'row' ? 1 : k; out.push({ x: x + (mx * c + mz * s) * q, z: z - (mz * c - mx * s) * q, w: w * q, d: d * q, top: H.h(x, z) + h * q, c, s }); }
+    } return out;
+  }
+  function bump(H, b, x0, z0) {
+    for (const o of H.solid) {
+      const at = (x, z) => [(x - o.x) * o.c + (z - o.z) * o.s, (x - o.x) * o.s - (z - o.z) * o.c], [p, q] = at(b.x, b.z); if (Math.abs(p) > o.w || Math.abs(q) > o.d || b.y > o.top) continue;
+      const [p0, q0] = at(x0, z0), sideP = Math.abs(p0) > o.w, sideQ = Math.abs(q0) > o.d; let vp = b.vx * o.c + b.vz * o.s, vq = b.vx * o.s - b.vz * o.c;
+      if (sideP || sideQ) { b.x = x0; b.z = z0; vp *= sideP ? -.35 : .6; vq *= sideQ ? -.35 : .6; b.vy *= .6; }
+      else { // on the roof: on in the same direction, or off to the nearest side
+        b.y = o.top; b.vy = Math.abs(b.vy) * .35; const v = Math.max(Math.abs(vp), Math.abs(vq)), alongP = v > 1 ? Math.abs(vp) === v : o.w - Math.abs(p) < o.d - Math.abs(q);
+        if (alongP) { vp = Math.sign(v > 1 ? vp : p || 1) * Math.max(3, v * .7); vq *= .5; } else { vq = Math.sign(v > 1 ? vq : q || 1) * Math.max(3, v * .7); vp *= .5; }
+      }
+      b.vx = vp * o.c + vq * o.s; b.vz = vp * o.s - vq * o.c; b.tilt = 0; b.wall = true; b.ev.push('wall'); return;
+    }
+  }
 
   // Trees whose crown you stand under: you reach out past them, so they cannot stop your own shot
   const under = (H, p) => H.trees.filter(t => Math.hypot(t.x - p.x, t.z - p.z) < t.r + .4);
@@ -488,7 +520,7 @@ const Phys = (() => {
     }
     const clear = (x, z) => !['water', 'sand', 'out'].includes(H.surf(x, z)) && H.edge(x, z)[0] < .02 && !H.trees.some(t => Math.hypot(t.x - x, t.z - z) < 2.4) && !H.walls.some(w => toLine(x, z, ...w) < 2.5) && !(H.props || []).some(p => Math.hypot(p[1] - x, p[2] - z) < (p[0] === 'row' ? p[3] * 7.5 + 4 : ['lodge', 'sheds', 'hotel'].includes(p[0]) ? 30 : H.jp ? 7 : 13)), way = k => [[k * 27, -13], [k * 20, -12.5], [k * 13, -10.5], [k * 8.6, -6], [k * 7.4, .5]];
     for (const k of [1, -1]) for (const from of [0, 1, 2]) if (!H.cart) { const w = way(k).slice(from); if (w.every(([x, z]) => clear(x, z))) H.cart = w; }
-    H.clear = clear; return H;
+    H.clear = clear; H.solid = solids(H); return H;
   }
 
   // A flat, endless field: used to work out how hard a shot needs to be
@@ -565,15 +597,10 @@ const Phys = (() => {
       b.vx += (-AD * v * rx - up * (ry / v) * (rx / f) + side * rz / f) * dt;
       b.vz += (-AD * v * rz - up * (ry / v) * (rz / f) - side * rx / f) * dt;
       b.vy += (-G - AD * v * ry + up * (f / v)) * dt;
-      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (H.walls?.length) walls(H, b, x0, z0);
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (H.walls?.length) walls(H, b, x0, z0); if (H.solid?.length) bump(H, b, x0, z0);
       const g = H.h(b.x, b.z);
       b.apex = Math.max(b.apex, b.y - g);
-      for (const t of H.trees) {
-        if (b.hit === t || b.skip.includes(t) || Math.abs(t.x - b.x) > 5 || Math.abs(t.z - b.z) > 5) continue;
-        if (inTree(t, b.x, b.y, b.z)) {
-          b.hit = t; b.vx *= -.12; b.vz *= -.12; b.vy = Math.min(b.vy, 0) * .3; b.ev.push('tree');
-        }
-      }
+      trees(H, b, x0, z0, dt);
       if (b.y < g && b.vy >= 0 && b.t > .02 && !H.flat) { // flying into a bank, such as the lip of a bunker
         const e = .2, nx = -(H.h(b.x + e, b.z) - H.h(b.x - e, b.z)) / (2 * e), nz = -(H.h(b.x, b.z + e) - H.h(b.x, b.z - e)) / (2 * e);
         if (b.vx * nx + b.vz * nz + b.vy < 0) { b.vx *= -.12; b.vz *= -.12; b.vy = .6; b.y = g + .02; b.lip = true; b.ev.push('bounce'); } else b.y = g;
@@ -596,7 +623,7 @@ const Phys = (() => {
       if (v < .07 && Math.hypot(sx, sz) < mu * 1.2 || b.t > 40) { b.mode = 'stop'; b.vx = b.vz = 0; return; }
       const m = Math.min(mu * dt, v) / (v || 1);
       b.vx += sx * dt - b.vx * m; b.vz += sz * dt - b.vz * m;
-      b.x += b.vx * dt; b.z += b.vz * dt; if (H.walls?.length) walls(H, b, x0, z0); b.y = H.h(b.x, b.z);
+      b.x += b.vx * dt; b.z += b.vz * dt; if (H.walls?.length) walls(H, b, x0, z0); if (H.solid?.length) bump(H, b, x0, z0); if (H.trees.length) trees(H, b, x0, z0, dt); b.y = H.h(b.x, b.z);
       overCup(H, b, v, dt);
     }
   }
@@ -647,8 +674,8 @@ const Phys = (() => {
     return null;
   }
   // The flight of a perfect shot, for drawing: points, and where it ends
-  function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
+  function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], solid: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, inTree, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, trees, bump, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

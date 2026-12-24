@@ -212,10 +212,10 @@
   function riding(dt) { if (!R || G?.phase !== 'ride') return; R.t += dt; const left = R.T - R.t; $('fade').style.opacity = R.part ? Math.max(0, 1 - R.t / .55) : Math.max(0, 1 - left / .55); Sound.drive(clamp((view.speed || 0) / 8, 0, 1)); if (left <= (R.part ? -.7 : 0)) R.part ? endRide() : arrive(); }
   function aim() {
     clearTimeout(auto); G.phase = 'aim'; const b = me(); ball = { x: b.x, z: b.z, y: H.h(b.x, b.z), mode: 'stop' };
-    const turned = G.news; G.news = false; plan(); show('card', false); show('tell', false); cut = true; save(); hear(); Sound.hush(false); draw(); const took = G.took; G.took = ''; if (turned) flash(Weather.KINDS[G.wx.kind].say); else if (took) flash(took);
+    plan(); show('card', false); show('tell', false); cut = true; save(); hear(); Sound.hush(false); draw(); const took = G.took; G.took = ''; if (took) flash(took);
   }
   function nextTurn() {
-    clearTimeout(auto); if (G?.phase !== 'result') return; if (Weather.tick(G.wx, G.players.length)) { G.wind = Weather.wind(G.wx, disc()); G.news = true; sky(false); }
+    clearTimeout(auto); if (G?.phase !== 'result') return; if (Weather.tick(G.wx, G.players.length)) { G.wind = Weather.wind(G.wx, disc()); sky(false); }
     if (G.team) return teamTurn();
     const n = G.players.length, order = G.players.map((_, i) => (G.hi + i) % n), open = order.filter(i => !G.balls[i].done);
     if (!open.length) return card();
@@ -411,7 +411,7 @@
 
   // ---------- main loop ----------
   let t0 = performance.now(), run = true;
-  function heard() { while (ball.ev.length) { const e = ball.ev.shift(), k = e[1] >= 0 ? e[0] : e, on = H.surf(ball.x, ball.z); if (view && (k === 'water' || k === 'bounce' && (on === 'sand' || on === 'beach'))) view.spray(k === 'water' ? 'water' : 'sand', ball.x, ball.z, S.dir, k === 'water' ? 40 : 22); SFX[k]?.(k === 'tree' ? ball.hit?.kind : e[1] >= 0 ? e[1] : on); if (k === 'holed' || k === 'chains') navigator.vibrate?.([60, 40, 120]); } }
+  function heard() { while (ball.ev.length) { const e = ball.ev.shift(), k = e[1] >= 0 ? e[0] : e, on = H.surf(ball.x, ball.z); if (view && (k === 'water' || k === 'bounce' && (on === 'sand' || on === 'beach'))) view.spray(k === 'water' ? 'water' : 'sand', ball.x, ball.z, S.dir, k === 'water' ? 40 : 22); if (view && k === 'leaves') view.spray('leaves', ball.x, ball.z, S.dir, 14, ball.y, ball.leaf.kind); SFX[k]?.(k === 'tree' ? ball.hit?.kind : k === 'leaves' ? ball.leaf.kind : e[1] >= 0 ? e[1] : on); if (k === 'holed' || k === 'chains') navigator.vibrate?.([60, 40, 120]); } }
   function advance(dt) {
     if (G?.phase !== 'fly') return; if (ball.go) { ball.wait -= dt; if (ball.wait > 0) return; ball.go(); ball.go = null; }
     const fast = ball.mode === 'air' ? 1.45 : G.last.putt ? 1 : 1.6; let n = Math.max(1, Math.round(dt * fast * 240));

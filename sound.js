@@ -257,6 +257,7 @@ Object.assign(SFX, {
   },
   bounce: g => { if (g === 'sand' || g === 'beach') hiss(.2, 1500, .5, .5); else if (g === 'rock') { tone(1250, .06, .16, 0, 'triangle'); hiss(.04, 3000, .3); } else if (g === 'green') { tone(150, .08, .2, 0, 'triangle'); hiss(.05, 420, .3); } else if (g === 'fairway' || g === 'tee') { tone(125, .08, .24, 0, 'triangle'); hiss(.07, 340, .5); } else hiss(.17, 1900, .3, .5); },
   tree: k => { if (k === 'bamboo') { tone(430, .11, .3); tone(1010, .06, .14); tone(640, .1, .16, .07); hiss(.3, 3600, .16); } else { tone(k === 'snag' ? 300 : 210, .07, .28, 0, 'triangle'); hiss(['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? .4 : .5, ['spruce', 'pine', 'cedar', 'larch', 'matsu'].includes(k) ? 2300 : 3300, .34, .5); } },
+  leaves: k => { const n = ['spruce', 'pine', 'cedar', 'larch', 'matsu', 'cypress'].includes(k); hiss(.34, n ? 2500 : 3800, .24, .6); hiss(.16, n ? 1700 : 5200, .12, .5); }, // brushing through a crown
   wall: () => { tone(1700, .05, .2, 0, 'triangle'); tone(620, .07, .22, 0, 'triangle'); hiss(.05, 2600, .4); }, // stone
   water: () => { hiss(.5, 900, .8, .5); hiss(.9, 380, .6, .5); tone(120, .25, .25); [.16, .27, .36, .49].forEach(t => tone(500 + Math.random() * 700, .07, .07, t)); },
   holed: () => tone(520, .04, .14, 0, 'triangle'), // over the edge
