@@ -35,12 +35,12 @@
 #endif
 `);
     sub('float f = smoothstep(.17, .52, t.r)', 'float er = hd_n3(e * 34. + turn * 200.) * .5 + hd_n3(e * 83.) * .3 + hd_n3(e * 190.) * .2; t.r -= (er - .3) * .36 * smoothstep(.02, .14, t.r) * (1. - smoothstep(.4, .95, t.r)); t.g = clamp(t.g + (er - .5) * .32, 0., 1.); float f = smoothstep(.13, .44, t.r)');
-    sub('gl_FragColor = vec4(k, 1.);', `k += glow * sunny * f * (1. - f) * 4. * (.25 * pow(q, 3.) + 2.2 * pow(q, 24.)) * light;
+    sub('gl_FragColor = vec4(k, 1.);', `k += (1. - space) * glow * sunny * f * (1. - f) * 4. * (.25 * pow(q, 3.) + 2.2 * pow(q, 24.)) * light;
 #ifdef ENV
       k = mix(k, ground * light, smoothstep(.02, -.12, e.y));
 #endif
 #ifdef ENV
-      k = mix(k, vec3(dot(k, vec3(.3, .55, .15))), .45) * .56;
+      k = mix(k, vec3(dot(k, vec3(.3, .55, .15))), .45) * .56 * mix(1., .3, space);
 #endif
       k = mix(vec3(dot(k, vec3(.3, .55, .15))), k, 1.18); gl_FragColor = vec4(max(k, 0.) * 1.12, 1.);`);
     return m;
@@ -146,11 +146,11 @@ void main() { vec3 e = cameraPosition - w; float d = length(e); vec3 v = e / d, 
 
     load(H) {
       super.load(H); const W = this.wu, lot = W.lot.value.set(-124, -48, 248, H.len + 144), n = 249, m = Math.round(lot.w) + 1, a = new Uint16Array(n * m * 4), F = T.DataUtils.toHalfFloat; // heights, and how long the grass is
-      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = lot.x + (i + .5) / n * lot.z, z = lot.y + (j + .5) / m * lot.w, k = H.surf(x, z), o = (j * n + i) * 4; a[o] = F(H.h(x, z)); a[o + 1] = F(k === 'rough' && !(H.cart && H.cart.some((p, q) => q && Phys.toLine(x, z, ...H.cart[q - 1], ...p) < 2.1)) && !H.roads.some(w => Phys.toLine(x, z, ...w) < w[4] / 2 + .8) ? 1 : k === 'deep' ? 1.9 : 0); a[o + 3] = F(1); }
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = lot.x + (i + .5) / n * lot.z, z = lot.y + (j + .5) / m * lot.w, k = H.surf(x, z), o = (j * n + i) * 4; a[o] = F(H.h(x, z)); a[o + 1] = F(H.moon ? 0 : k === 'rough' && !(H.cart && H.cart.some((p, q) => q && Phys.toLine(x, z, ...H.cart[q - 1], ...p) < 2.1)) && !H.roads.some(w => Phys.toLine(x, z, ...w) < w[4] / 2 + .8) ? 1 : k === 'deep' ? 1.9 : 0); a[o + 3] = F(1); }
       this.landT?.dispose(); const L = this.landT = W.land.value = new T.DataTexture(a, n, m, T.RGBAFormat, T.HalfFloatType); L.minFilter = L.magFilter = T.LinearFilter; L.needsUpdate = true; const base = this.world.children.find(o => o.userData.ground); W.bed.value = base.material.map;
       const S = HD.Surface, thin = new Set(); this.grass?.traverse(o => thin.add(o)); this.hillG?.traverse(o => { if (o.material instanceof S) { o.material.is(); o.material.roughness = .95; } });
       this.world.traverse(o => { const q = o.material; if (!o.isMesh || !(q instanceof S) || o.userData.ground || o.userData.keep) return; if (thin.has(o)) { q.is('HD_SSS', '.55'); q.roughness = .75; return; } if (this.hillG && o.parent === this.hillG) return; o.castShadow = o.receiveShadow = true; if (q === this.glow) q.is(); });
-      this.dome.U.ground.value.set(H.trop ? '#6d7a4a' : H.links ? '#6e6f3c' : '#4a5c2c').multiplyScalar(.9); this.fxL.length = 0; this.pools = H.ponds.map(p => ({ x: p.e[0], z: p.e[1], r: Math.max(p.e[2], p.e[3]) * 1.3, y: p.y })); this.lit = null; this.post.first = true;
+      this.dome.U.ground.value.set(H.moon ? '#4a4948' : H.trop ? '#6d7a4a' : H.links ? '#6e6f3c' : '#4a5c2c').multiplyScalar(.9); this.fxL.length = 0; this.pools = H.ponds.map(p => ({ x: p.e[0], z: p.e[1], r: Math.max(p.e[2], p.e[3]) * 1.3, y: p.y })); this.lit = null; this.post.first = true;
     }
 
     aimSun() {
@@ -160,14 +160,14 @@ void main() { vec3 e = cameraPosition - w; float d = length(e); vec3 v = e / d, 
 
     sky3(dt, wind) {
       super.sky3(dt, wind); const E = this.env; if (!E) return; const L = E[26], sun = E[31], low = 1 - Phys.clamp((E[34] - .35) / .5, 0, 1), W = this.wu, P = this.post, A = P.air.uniforms, K = P.look.uniforms, H = this.hole, wx = wind?.x || 0, wz = wind?.z || 0;
-      this.hemi.intensity = .1 + this.flash * .9; this.sunL.intensity *= 2.35; this.nearL.color.set('#000000'); const d = this.toSun.clone().normalize(); W.sunD.value.copy(d); W.sunC.value.copy(this.sunL.color).multiplyScalar(this.sunL.intensity * sun); W.rain.value = E[28]; U.hdT.value = this.t % 900; U.hdWet.value = E[30] * (1 - E[29]);
+      this.hemi.intensity = (this.moon ? .06 : .1) + this.flash * .9; this.sunL.intensity *= this.moon ? 1.05 : 2.35; this.nearL.color.set('#000000'); const d = this.toSun.clone().normalize(); W.sunD.value.copy(d); W.sunC.value.copy(this.sunL.color).multiplyScalar(this.sunL.intensity * sun); W.rain.value = E[28]; U.hdT.value = this.t % 900; U.hdWet.value = E[30] * (1 - E[29]);
       // the sky lights the course: drawn into an environment picture again whenever it has changed
       const now = E.slice(0, 35), diff = this.lit ? now.reduce((m, q, i) => i === 24 || i === 25 ? m : Math.max(m, Math.abs(q - this.lit[i])), 0) : 9; this.litAt = (this.litAt || 0) - dt; if (diff > .012 && this.litAt <= 0 || diff > 5) { this.lit = now; this.litAt = 1.2; const t = this.pm.fromScene(this.probe, 0, 1, 5000); this.envT?.dispose(); this.envT = t; this.s.environment = t.texture; }
       // haze: thin on a clear day, thicker early, late and in bad weather
-      const b = this.fogY ?? 0; A.fog.value.set(.00035 + .0009 * low + .0018 * E[28] + .012 * (1 - E[33]) * (1 - E[28]), b, .055, 0); A.glow.value.copy(this.sunL.color).multiplyScalar(this.sunL.intensity * (.12 + .88 * sun) * (.6 + .7 * low)); A.haze.value.copy(this.s.fog.color).multiplyScalar(.4 * L); A.sun.value.copy(d); A.t.value = this.t % 900; A.wind.value.set(wx * .25, -wz * .25);
-      const M = this.mu; M.t.value = this.t % 900; M.eye.value.copy(this.eye); M.wind.value.set(wx, -wz); M.amt.value = sun * (1 - E[28]) * (1 - .6 * E[27]); this.motes.visible = M.amt.value > .05; this.splash.material.uniforms.amt.value = E[28] * .9; this.splash.visible = E[28] > .05; this.gu.blow.value.set(wx * .1, -wz * .1); this.fxU.light.value.copy(this.sunL.color).multiplyScalar(this.sunL.intensity * .5 * sun + .25).addScalar(.25 * L);
+      const b = this.fogY ?? 0; A.fog.value.set(.00035 + .0009 * low + .0018 * E[28] + .012 * (1 - E[33]) * (1 - E[28]), b, .055, 0); if (this.moon) A.fog.value.x = 0; A.glow.value.copy(this.sunL.color).multiplyScalar(this.sunL.intensity * (.12 + .88 * sun) * (.6 + .7 * low)); A.haze.value.copy(this.s.fog.color).multiplyScalar(.4 * L); A.sun.value.copy(d); A.t.value = this.t % 900; A.wind.value.set(wx * .25, -wz * .25);
+      const M = this.mu; M.t.value = this.t % 900; M.eye.value.copy(this.eye); M.wind.value.set(wx, -wz); M.amt.value = sun * (1 - E[28]) * (1 - .6 * E[27]); this.motes.visible = M.amt.value > .05 && !this.moon; this.splash.material.uniforms.amt.value = E[28] * .9; this.splash.visible = E[28] > .05; this.gu.blow.value.set(wx * .1, -wz * .1); this.fxU.light.value.copy(this.sunL.color).multiplyScalar(this.sunL.intensity * .5 * sun + .25).addScalar(.25 * L);
       // the look of each course, and warmer towards evening
-      const G = [[1.0, 1.06, .22, [1, 1, 1.02], [-.004, .002, .014], [.012, .006, -.006]], [1.0, 1.05, .2, [1, 1.01, 1], [-.002, .004, .008], [.012, .008, -.004]], [1.02, 1.02, .16, [1.02, .995, 1.01], [.006, -.002, .012], [.012, .002, .004]], [1.02, 1.08, .24, [1.02, 1, .98], [-.006, .002, .014], [.016, .008, -.008]], [.98, .96, .22, [1, 1, 1], [-.002, .002, .01], [.012, .008, -.004]], [.98, .97, .22, [1.01, 1, .98], [-.002, .002, .01], [.014, .008, -.006]], [1.04, 1.13, .2, [1.01, 1, 1], [-.008, .004, .014], [.014, .008, -.006]]][H.look];
+      const G = [[1.0, 1.06, .22, [1, 1, 1.02], [-.004, .002, .014], [.012, .006, -.006]], [1.0, 1.05, .2, [1, 1.01, 1], [-.002, .004, .008], [.012, .008, -.004]], [1.02, 1.02, .16, [1.02, .995, 1.01], [.006, -.002, .012], [.012, .002, .004]], [1.02, 1.08, .24, [1.02, 1, .98], [-.006, .002, .014], [.016, .008, -.008]], [.98, .96, .22, [1, 1, 1], [-.002, .002, .01], [.012, .008, -.004]], [.98, .97, .22, [1.01, 1, .98], [-.002, .002, .01], [.014, .008, -.006]], [1.04, 1.13, .2, [1.01, 1, 1], [-.008, .004, .014], [.014, .008, -.006]], [1.0, 1.1, .24, [1, 1, 1.02], [-.006, .002, .014], [.014, .008, -.006]], [.74, 1.02, .3, [1, 1, 1], [-.002, 0, .004], [.004, .002, 0]]][H.look];
       K.expo.value = G[0] * .86 * (1 + 1.15 * (1 - L)); K.sat.value = G[1] * (.86 + .14 * sun); K.contrast.value = G[2]; K.tint.value.set(G[3][0] * (1 + .035 * low * sun), G[3][1], G[3][2] * (1 - .05 * low * sun)); K.low.value.set(...G[4]); K.high.value.set(...G[5]);
       if (this.lagoon.uniforms.t) this.lagoon.uniforms.t.value = this.water.uniforms.t.value;
     }

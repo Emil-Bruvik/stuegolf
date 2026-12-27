@@ -49,6 +49,8 @@ const Plants = (() => {
     dunes:   { g: ['#b0ac5c', '#c6b667'], tall: '#d6c274', p: [['tall', '#d2bf70', 27, 9, 1.05], ['bush', '#5a7836', 26, 4, 1.7, '#f4cc2c'], ['tall', '#aab263', 18, 8, 1.1], ['low', '#7d8a4a', 8, 4, 1, '#9a6fa0'], ['flowers', '#ffffff', 6, 6, .9]] },
     palms:   { g: ['#74a94a', '#8cb858'], tall: '#a3b85c', p: [['broad', '#5fa043', 18, 3, 1.5], ['bush', '#3f8038', 15, 3, 1.5, '#e8447a'], ['bush', '#47883c', 9, 2, 1.5, '#ff8a2e'], ['broad', '#4f9440', 11, 3, 1.4, '#e8492e'], ['flowers', '#ffffff', 9, 6, 1.1], ['fern', '#63a445', 8, 4, 1.2], ['flowers', '#ffd23e', 7, 6, 1]] },
     jungle:  { g: ['#5b9a40', '#70a84a'], tall: '#8fae52', p: [['broad', '#4a9038', 34, 5, 1.8], ['fern', '#57a03e', 24, 6, 1.5], ['broad', '#6aa844', 16, 4, 1.4, '#ff7a2a'], ['bush', '#37742f', 14, 3, 1.7, '#d94bb0'], ['bush', '#2f6b2c', 12, 3, 1.9], ['rocks', '#7d8079', 9, 1, 1.7, '#5a9640'], ['log', '#6d5442', 4, 1, 1.5]] },
+    alm:     { g: ['#7fae4e', '#96bb5c'], tall: '#b7b566', p: [['flowers', '#ffffff', 17, 7, 1], ['flowers', '#4f6fe0', 12, 6, .9], ['flowers', '#f5cf3a', 13, 7, 1], ['low', '#4f7f3f', 16, 4, 1.2, '#d8446a'], ['spikes', '#8b5fc8', 9, 5, 1.1], ['rocks', '#a7a8a4', 13, 1, 1.7, '#6f9a48'], ['juniper', '#4c7d50', 7, 2, 1.1], ['stump', '#7a5f48', 3, 1, 1.2]] },
+    moon:    { g: [], tall: '#72706e', p: [] },
     shrine:  { g: ['#5f9345', '#749f4d'], tall: '#93a257', p: [['fern', '#5a9642', 17, 5, 1.2], ['round', '#437c40', 12, 3, 1.3, '#6f86e6'], ['rocks', '#878d87', 14, 1, 1.8, '#5b8f3e'], ['stump', '#6a4e3c', 5, 1, 1.4], ['log', '#6a4e3c', 4, 1, 1.5], ['sasa', '#6ea04b', 9, 5, 1.1]] },
   };
   // Put everything out on hole H, in the group W. spots(n, ok) finds places in the rough
@@ -61,6 +63,7 @@ const Plants = (() => {
     // a place in the rough; most of them near the fairway, where people are looking
     const find = () => { for (let i = 0; i < 14; i++) { const z = -8 + r() * (H.len + 42), side = r() < .5 ? -1 : 1, x = r() < .72 ? H.mid(Phys.clamp(z, 0, H.len)) + side * (edge(Phys.clamp(z, 0, H.len)) + 1.5 + r() * r() * 34) : (r() - .5) * 190; if (ok(x, z)) return [x, z]; } return null; };
     const patch = (n, each, size, wide, out) => { for (let i = 0; i < n; i++) { const c = find(); if (!c) continue; for (let j = 0, m = Math.max(1, Math.round(each * (.6 + r() * .8))); j < m; j++) { const a = r() * 6.28, q = j ? Math.sqrt(r()) * wide : 0, x = c[0] + Math.cos(a) * q, z = c[1] + Math.sin(a) * q; if (ok(x, z)) out.push([x, z, size * (.7 + r() * .6), .86 + r() * .26]); } } return out; };
+    if (H.moon) return W.add(all), all;
     for (const c of [...Q.g, dim(Q.g[0], 1.12)]) put(MAKE.grass(r, c), patch(Math.round(H.disc ? 40 : 30 + H.len * .16), 10, 1.25, 4.6, []));
     for (const [kind, c, n, each, size, extra] of Q.p) for (let v = 0; v < 2; v++) put(MAKE[kind](r, c, extra), patch(Math.max(1, Math.round(n * few * (.5 + H.len / 620) / 1.6)), each * (['flowers', 'spikes', 'tufts'].includes(kind) ? 1.4 : 1), size * (['flowers', 'spikes', 'tufts', 'low'].includes(kind) ? 1.45 : 1.1), 1 + each * .42, []), !['flowers', 'spikes', 'tufts', 'low'].includes(kind));
     // the heavy rough stands high and thick

@@ -40,6 +40,9 @@ const Phys = (() => {
     out:     { name: 'Out of bounds', keep: 0, e: 0, mu: 99, lie: 1 },
   };
 
+  // What the ground is called on this course
+  const called = (H, k) => (H.moon && { rough: 'Moon dust', deep: 'Deep dust', sand: 'Crater', rock: 'Rover track' }[k]) || SURF[k].name;
+
   // Trees. h, r = height and crown radius in metres. lo = where the crown starts (share of the height), taper = how much it narrows upwards
   // lo = where the crown starts, taper = how much narrower it gets, thick = speed lost per metre through the leaves, stem = how far up the hard trunk goes
   const SPECIES = {
@@ -84,6 +87,8 @@ const Phys = (() => {
     dunes:   { mix: { rowan: 1 },                               rough: ['#8a9650', '#9da45c', '#768645'], deco: 'fescue', few: .001 },
     palms:   { mix: { palm: 9, mango: 1 },                      rough: ['#5c9a40', '#6cab4a', '#4c8837'], deco: 'none', hill: 'mango', few: .75 },
     jungle:  { mix: { mango: 5, palm: 5 },                      rough: ['#4a8a38', '#599a42', '#3c782f'], deco: 'none', hill: 'mango', few: 1.15 },
+    alm:     { mix: { larch: 2.4, spruce: 6, snag: .3 },          rough: ['#639c45', '#73ab50', '#54893b'], deco: 'flowers', few: .55, cows: true },
+    moon:    { mix: { snag: 1 },                                rough: ['#9fa1a7', '#adafb5', '#8f9197'], deco: 'none', few: 0 },
     shore:   { mix: { aspen: 3, willow: 2, birch: 2, spruce: 1 }, rough: ['#4f8f42', '#5d9c4c', '#42803a'], deco: 'reeds' },
   };
 
@@ -325,6 +330,57 @@ const Phys = (() => {
     { ...TD, name: 'Lighthouse', par: 3, len: 96, gx: 0, seed: 158, up: [15, -1.5, 8, 74], fw: 12, lake: [['R', -70, 260, 25]], props: [['lighthouse', -34, 122, .9, 0]] },
     { ...TD, name: 'Home Lagoon', par: 4, len: 168, bend: -12, gx: 6, seed: 159, fw: 12, lake: [['L', -70, 400, 34], ['R', 148, 400, 34]], end: 24, guard: [[-6, 100, 'palm'], [2, 142, 'palm']], props: [['bungalows', -66, 86, 6, 1.571]] },
   ];
+  // Alpenrose, an invented course high up in the Alps. thin = how much air there is up here: the ball flies further and curves less
+  const AL = { land: true, alp: true, thin: .86, theme: 'alm', hill: 'spruce', rim: 24, crest: 120, water: [], sand: [], fw: 17, gr: 13, amp: 1.5, up: [4, 2] };
+  const ALPS = [
+    { ...AL, name: 'Edelweiss', par: 4, len: 346, bend: 14, gx: -4, seed: 161, tilt: [.012, .014], up: [24, 1, 20, 190], hills: [['R', 246, 2.4, 26]], sand: [[-20, 340, 5, 8], [13, 330, 5, 6], [24, 206, 6, 9]], props: [['chalet', -40, 22, 1, .5], ['chalet', 44, 300, 1, -1.1], ['hay', 32, 120, 1, .4]], pop: .6, tier: [0, .5] },
+    { ...AL, name: 'The Chapel', par: 3, len: 152, gx: 2, gr: 12, seed: 162, tilt: [-.012, .014], up: [17, 1, 14, 120], water: [[14, 118, 14, 11]], sand: [[-15, 146, 4, 8], [6, 171, 7, 3.6]], props: [['chapel', -38, 176, 1, .7], ['fence', -24, 60, 7, 1.2]] },
+    { ...AL, name: 'Glacier Stream', par: 4, len: 374, path: [[0, 0], [26, 212], [-22, 374]], gx: -22, seed: 163, theme: 'larch', tilt: [.012, .01], up: [10, 3, 20, 200], rivers: [['X', 262, -.12, 3.2]], hills: [['V', 60, 235, 3]], sand: [[44, 206, 6, 9], [-6, 366, 5, 7], [-38, 380, 4, 7]], props: [['hut', -18, 236, 1, 1], ['hay', 58, 250, 1, 0]], pop: 1, bowl: .3 },
+    { ...AL, name: 'Gondola', par: 5, len: 498, bend: 20, gx: 6, gr: 14, seed: 164, tilt: [-.01, .014], up: [38, 2, 30, 400], hills: [['S', 250, -5, 30], ['C', 90, 220, -.05], ['R', 380, 2.8, 24]], sand: [[-16, 262, 6, 9], [36, 352, 6, 9], [-10, 490, 5, 7], [24, 500, 5, 7]], props: [['gondola', 62, 30, 460, 0], ['chalet', -46, 420, 1, 1]], tier: [.3, .6] },
+    { ...AL, name: 'The Leap', par: 3, len: 178, gx: 0, gr: 13, seed: 165, theme: 'spruce', tilt: [.01, .013], up: [30, 0, 8, 150], hills: [['V', 30, 140, -3]], sand: [[-16, 172, 5, 8], [15, 184, 4, 7]], props: [['lookout', -9, -6, 1, 0], ['cross', 34, 210, 1, 0]], pop: 1.2 },
+    { ...AL, name: 'High Pasture', par: 4, len: 322, bend: -18, gx: 6, seed: 166, tilt: [.01, .016], up: [0, 17, 60, 280], hills: [['S', 150, 4, 34], ['R', 226, 2, 22]], sand: [[-24, 176, 6, 9], [-9, 316, 5, 7], [21, 326, 4, 7]], props: [['chalet', 36, 338, 1, -2.2], ['chalet', 58, 318, .85, -1.6], ['fence', -30, 120, 9, 1.4], ['hay', -40, 232, 1, .3]], pop: .8, tier: [0, .7] },
+    { ...AL, name: 'Mirror Lake', par: 4, len: 362, path: [[0, 0], [22, 196], [-14, 362]], gx: -14, seed: 167, theme: 'larch', tilt: [.013, .01], up: [12, 1, 10, 170], lake: [['L', 60, 560, 34]], sand: [[40, 200, 6, 9], [5, 356, 5, 7], [-8, 382, 7, 3.6]], props: [['boathouse', 46, 330, 1, -.4]], cliff: 12 },
+    { ...AL, name: 'Marmot', par: 3, len: 128, gx: -2, gr: 12, seed: 168, tilt: [-.012, .013], up: [6, 5, 20, 100], water: [[0, 98, 24, 12]], hills: [['M', -34, 120, 14, 18, 6], ['M', 30, 138, 13, 16, 5]], sand: [[-17, 130, 4, 7], [4, 148, 7, 3.4]], knoll: [[-31, 88, 7, 8, 4]], pop: 1.4, tier: [0, .6] },
+    { ...AL, name: 'Matterhorn View', par: 5, len: 506, path: [[0, 0], [-24, 262], [14, 506]], gx: 14, gr: 15, seed: 169, tilt: [-.01, .014], up: [34, 2, 40, 330], hills: [['V', 60, 300, 3], ['R', 330, 2.4, 26], ['S', 420, 3, 40]], water: [[-14, 478, 14, 20]], sand: [[-46, 262, 6, 9], [0, 280, 6, 9], [35, 498, 5, 8], [14, 528, 8, 4]], props: [['inn', 40, 548, 1, -2.7], ['alphorn', 27, 470, 1, 0], ['flagpole', 26, 536, 1, 0]], pop: .8, tier: [0, .7] },
+  ];
+  const AD = { ...D, ...AL, disc: true, gr: 10, fw: 9, theme: 'larch', up: [3, 1], crest: 110, rim: 18 };
+  const ALPS_DISC = [
+    { ...AD, name: 'Edelweiss', par: 3, len: 84, bend: 6, gx: -2, seed: 171, theme: 'alm', up: [14, 1, 6, 60] },
+    { ...AD, name: 'The Chapel', par: 3, len: 72, gx: 2, seed: 172, props: [['chapel', -26, 92, 1, .7]], guard: [[-3, 44, 'larch']] },
+    { ...AD, name: 'Larch Alley', par: 3, len: 88, bend: -14, gx: 3, seed: 173, fw: 7.5 },
+    { ...AD, name: 'Gondola', par: 4, len: 164, bend: 12, gx: -4, seed: 174, theme: 'alm', up: [26, 1, 10, 130], props: [['gondola', 36, 10, 160, 0]] },
+    { ...AD, name: 'The Leap', par: 3, len: 102, gx: 0, seed: 175, theme: 'spruce', up: [22, 0, 5, 80], props: [['lookout', -7, -4, 1, 0]] },
+    { ...AD, name: 'Glacier Stream', par: 3, len: 76, gx: -2, seed: 176, rivers: [['X', 52, .1, 2.6]] },
+    { ...AD, name: 'High Pasture', par: 4, len: 146, path: [[0, 0], [16, 82], [-10, 146]], gx: -10, seed: 177, theme: 'alm', up: [0, 11, 24, 120], props: [['chalet', 26, 128, 1, -1.8]] },
+    { ...AD, name: 'Mirror Lake', par: 3, len: 90, bend: 8, gx: 0, seed: 178, lake: [['L', 10, 260, 20]], cliff: 9, guard: [[4, 58, 'larch']] },
+    { ...AD, name: 'Matterhorn View', par: 4, len: 172, bend: -14, gx: 5, seed: 179, up: [22, 1, 14, 130], props: [['inn', 30, 200, 1, -2.7], ['alphorn', 18, 150, 1, 0]] },
+  ];
+  // Luna Links, an invented course on the Moon. No air: nothing curves and nothing slows the ball, and a third of the weight (the real Moon has a sixth) keeps it up for long.
+  // craters = big ones [x, z, radius, depth]; small ones come by themselves
+  const MN = { land: true, moon: true, thin: 0, grav: .3, bare: true, theme: 'moon', rim: 9, crest: 74, water: [], sand: [], fw: 18, gr: 14, amp: 1.1, up: [2, 1] };
+  const MOON = [
+    { ...MN, name: 'One Small Step', par: 4, len: 334, bend: 10, gx: 2, seed: 181, tilt: [.012, .012], sand: [[-19, 326, 7, 7], [22, 338, 6, 6], [24, 192, 9, 9], [-24, 150, 7, 7]], craters: [[-58, 96, 22, 5], [62, 250, 26, 6]], props: [['lander', -34, 30, 1, .6], ['astroflag', -26, 22, 1, 0], ['rover', 31, 58, 1, 2.2]], up: [7, 1, 20, 160] },
+    { ...MN, name: 'Eagle', par: 3, len: 148, gx: 0, seed: 182, tilt: [-.012, .013], sand: [[-19, 142, 7, 7], [17, 156, 6, 6], [3, 121, 7, 6]], craters: [[42, 84, 24, 6]], props: [['lander', 33, 176, 1.2, -.6], ['astroflag', 24, 182, 1, 0]], up: [9, 1, 14, 110] },
+    { ...MN, name: 'Long Shadow', par: 4, len: 366, path: [[0, 0], [28, 206], [-18, 366]], gx: -18, seed: 183, tilt: [.012, .01], hills: [['R', 120, 4, 34], ['V', 200, 330, 3]], sand: [[46, 210, 9, 9], [8, 222, 7, 7], [0, 358, 6, 6], [-38, 372, 6, 6]], craters: [[-44, 210, 30, 8]], props: [['solar', -52, 130, 4, .3], ['mast', 58, 300, 1, 0]] },
+    { ...MN, name: 'Giant Leap', par: 5, len: 502, bend: -16, gx: 6, gr: 15, seed: 184, tilt: [-.01, .013], cuts: [[262, 296]], hills: [['S', 250, -7, 26], ['R', 279, -7, 20], ['S', 330, 5, 40], ['R', 420, 3, 24]], sand: [[14, 240, 8, 8], [-32, 330, 9, 9], [-13, 494, 6, 6], [27, 500, 7, 7]], craters: [[60, 380, 28, 7]], props: [['rocket', -64, 440, 1, 0], ['rover', 24, 306, 1, .5]], up: [6, 1, 20, 90] },
+    { ...MN, name: 'Crater Green', par: 3, len: 168, gx: 0, gr: 14, seed: 185, tilt: [.006, .008], sand: [[-20, 170, 6, 6]], craters: [[0, 168, 44, 7], [-52, 70, 18, 4]], up: [8, 7, 20, 100], props: [['dish', 50, 128, 1, -.6]] },
+    { ...MN, name: 'Rover Road', par: 4, len: 312, bend: 24, gx: -6, seed: 186, tilt: [.012, .013], roads: [[-60, 128, 70, 176, 3.4]], hills: [['C', 60, 260, .05]], sand: [[-14, 196, 8, 8], [-22, 304, 6, 6], [11, 318, 6, 6]], craters: [[-52, 230, 24, 6]], props: [['rover', 36, 160, 1, 1.2], ['dome', 62, 214, 1, 0], ['dome', 44, 236, .7, 0], ['tunnel', 53.7, 224.2, 29.5, 2.256]] },
+    { ...MN, name: 'The Far Side', par: 4, len: 352, path: [[0, 0], [-26, 200], [20, 352]], gx: 20, seed: 187, tilt: [-.013, .012], hills: [['R', 184, 5, 26], ['S', 250, 4, 40]], sand: [[-46, 206, 8, 8], [-8, 226, 7, 7], [2, 344, 6, 6], [39, 354, 6, 6]], craters: [[52, 180, 32, 8]], props: [['dish', -56, 290, 1.2, .8], ['solar', 58, 86, 5, -.4]] },
+    { ...MN, name: 'Earthrise', par: 3, len: 124, gx: 0, gr: 12, seed: 188, tilt: [-.01, .013], sand: [[0, 100, 9, 6.5], [-17, 126, 5, 5], [17, 122, 5, 5]], craters: [[-44, 100, 20, 5]], up: [15, 2, 10, 100], props: [['astroflag', -6, -5, 1, 0]] },
+    { ...MN, name: 'Base Camp', par: 5, len: 488, path: [[0, 0], [24, 256], [-12, 488]], gx: -12, gr: 15, seed: 189, tilt: [.009, .014], hills: [['V', 90, 280, 3], ['R', 344, 3.4, 26]], sand: [[44, 262, 9, 9], [2, 280, 8, 8], [-32, 480, 7, 7], [9, 492, 6, 6]], craters: [[-58, 330, 28, 7]], up: [10, 1, 30, 220], props: [['dome', -46, 530, 1.25, 0], ['dome', -14, 544, 1, 0], ['dome', 14, 536, .8, 0], ['tunnel', -29.2, 537.3, 32.5, .412], ['tunnel', .4, 539.9, 30, -.278], ['rocket', 62, 520, 1, 0], ['lander', 46, 420, .9, 1]] },
+  ];
+  const MD = { ...D, ...MN, disc: true, grav: 1, thin: 1, gr: 10, fw: 11 };
+  const MOON_DISC = [
+    { ...MD, name: 'One Small Step', par: 3, len: 82, bend: 6, gx: 0, seed: 191, craters: [[-26, 50, 14, 4]], props: [['lander', 14, 58, 1, .6], ['astroflag', -9, 90, 1, 0]] },
+    { ...MD, name: 'Eagle', par: 3, len: 68, gx: 0, seed: 192, props: [['lander', 0, 34, .8, .4]], craters: [[24, 40, 12, 3]] },
+    { ...MD, name: 'Crater Green', par: 3, len: 90, gx: 0, seed: 193, craters: [[0, 90, 26, 5]], up: [6, 5, 10, 60], props: [['dish', 26, 72, .8, -.6]] },
+    { ...MD, name: 'Giant Leap', par: 4, len: 160, bend: -10, gx: 4, seed: 194, hills: [['R', 96, -6, 18]], cuts: [[86, 106]], props: [['rocket', -30, 124, .8, 0]] },
+    { ...MD, name: 'Between the Domes', par: 3, len: 78, gx: 0, seed: 195, props: [['dome', -11, 42, .8, 0], ['dome', 12, 50, .9, 0]] },
+    { ...MD, name: 'Solar Field', par: 3, len: 86, bend: 16, gx: -2, seed: 196, props: [['solar', -14, 46, 3, .3], ['mast', 5, 60, .7, 0]] },
+    { ...MD, name: 'Long Shadow', par: 4, len: 148, path: [[0, 0], [16, 78], [-10, 148]], gx: -10, seed: 197, hills: [['R', 60, 3, 18]], craters: [[-24, 80, 18, 5]], props: [['rover', 4, 112, 1, .4]] },
+    { ...MD, name: 'Earthrise', par: 3, len: 96, gx: 2, seed: 198, up: [14, 1, 8, 76], craters: [[-26, 60, 13, 4]], props: [['astroflag', -5, -3, 1, 0]] },
+    { ...MD, name: 'Base Camp', par: 4, len: 166, bend: 12, gx: -4, seed: 199, props: [['dome', -26, 176, 1, 0], ['dome', 8, 186, .8, 0], ['lander', 10, 104, .8, .8]], craters: [[-30, 96, 15, 4]] },
+  ];
   // pin = the holes used for nearest the pin, tour = the hole behind the menu
   const COURSES = [
     { name: 'Stuegolf fjord', look: 0, golf: { holes: shape(FJORD, SHAPES.fjord), pin: [1, 3, 6, 1, 3], tour: 4 }, disc: { holes: shape(FJORD_DISC, SHAPES.fjordDisc), pin: [1, 6, 3, 1, 6], tour: 1 } },
@@ -334,6 +390,8 @@ const Phys = (() => {
     { name: 'North Berwick, Scotland', look: 4, golf: { holes: BERWICK, pin: [5, 5, 5, 5, 5], tour: 5 }, disc: { holes: LINKS_DISC, pin: [2, 4, 6, 2, 4], tour: 1 } },
     { name: 'St Andrews, Scotland', look: 5, golf: { holes: ANDREWS, pin: [2, 3, 2, 3, 2], tour: 8 }, disc: { holes: mirror(LINKS_DISC), pin: [2, 4, 6, 2, 4], tour: 0 } },
     { name: 'Palmeøya, tropical island', look: 6, golf: { holes: TROPIC, pin: [1, 4, 7, 4, 1], tour: 2 }, disc: { holes: TROPIC_DISC, pin: [1, 4, 7, 1, 4], tour: 2 } },
+    { name: 'Alpenrose, the Alps', look: 7, golf: { holes: ALPS, pin: [1, 4, 7, 1, 4], tour: 8 }, disc: { holes: ALPS_DISC, pin: [1, 4, 5, 1, 4], tour: 8 } },
+    { name: 'Luna Links, the Moon', look: 8, golf: { holes: MOON, pin: [1, 4, 7, 1, 4], tour: 8 }, disc: { holes: MOON_DISC, pin: [1, 4, 5, 1, 4], tour: 0 } },
   ];
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -358,7 +416,7 @@ const Phys = (() => {
     }
   }
   // Buildings, lanterns and big stones: hard boxes [half width, half depth, height, middle x, middle z]
-  const SOLID = { lantern: [[.35, .35, 2]], tea: [[3.8, 2.6, 5.4]], pagoda: [[3.6, 3.6, 21]], house: [[8, 5.5, 9]], lodge: [[17, 6.5, 9], [7, 9, 9, 18, 2]], clubhouse: [[10, 6.5, 10], [4.5, 8, 12, -9, 1]], hotel: [[13, 7.5, 15, -14, 0], [15, 7.5, 18, 14, 0]], sheds: [[12.3, 25.4, 8]], lighthouse: [[2.8, 2.8, 21]], hut: [[2.3, 2.2, 4.4, 0, -.5]], bar: [[2.6, 1.7, 1.2]] };
+  const SOLID = { lantern: [[.35, .35, 2]], tea: [[3.8, 2.6, 5.4]], pagoda: [[3.6, 3.6, 21]], house: [[8, 5.5, 9]], lodge: [[17, 6.5, 9], [7, 9, 9, 18, 2]], clubhouse: [[10, 6.5, 10], [4.5, 8, 12, -9, 1]], hotel: [[13, 7.5, 15, -14, 0], [15, 7.5, 18, 14, 0]], sheds: [[12.3, 25.4, 8]], lighthouse: [[2.8, 2.8, 21]], hut: [[2.3, 2.2, 4.4, 0, -.5]], bar: [[2.6, 1.7, 1.2]], chalet: [[5.4, 4.6, 7.4]], inn: [[9.4, 6, 12]], chapel: [[3.4, 6, 8, 0, -2], [2.1, 2.1, 19, 0, 5.4]], boathouse: [[3, 4, 5.4]], hay: [[1.3, .9, 2.4]], dome: [[5, 5, 4.6], [3.4, 6.2, 3], [6.2, 3.4, 3]], lander: [[2.1, 2.1, 5.2]], rover: [[1.1, 1.7, 1.3]], rocket: [[2.4, 2.4, 22]], dish: [[1.4, 1.4, 5]], mast: [[.5, .5, 14]] };
   function solids(H) {
     const out = []; for (const [kind, x, z, k = 1, turn = 0] of H.props || []) {
       if (H.walls.some(w => w[5]) && ['sheds', 'hotel'].includes(kind)) continue; // these already have walls of their own
@@ -427,12 +485,15 @@ const Phys = (() => {
     const q = rng(s.seed * 4001 + 7), dune = H.theme === 'links' ? 1.7 : H.theme === 'dunes' ? 1.9 : H.theme === 'marsh' ? .6 : 1, humps = [...Array(Math.round(L / (s.disc ? 11 : 13)))].map(() => { const z = 24 + q() * (L + 20), k = 6 + q() * 9, side = q() < .5 ? -1 : 1; return [H.mid(z) + side * (H.fw * (.55 + q() * 1.5)), z, k, k * (.8 + q() * .7), (.35 + q() * .85) * dune * (s.disc ? .8 : 1) * (q() < .22 ? -.7 : 1)]; });
     for (const e of H.hills) if (e[0] === 'M') humps.push(e.slice(1));
     const long = H.hills.filter(e => 'RCV'.includes(e[0]));
+    // Craters: a bowl with a raised rim. Those named for the hole, and small ones scattered in the dust
+    H.craters = (s.craters || []).slice(); if (s.moon) for (let n = 0; n < 900 && H.craters.length < 10 + L / 9; n++) { const k = 1.6 + q() * q() * 9, x = (q() - .5) * 200, z = -30 + q() * (L + 90), o = H.off(x, z); if (o < H.fw * 1.25 + k * 1.5 || Math.hypot(x, z) < 14 + k || Math.hypot(x - s.gx, z - L) < s.gr + 8 + k * 1.5 || H.craters.some(e => Math.hypot(e[0] - x, e[1] - z) < e[2] * 1.35 + k * 1.3) || s.sand.some(e => Math.hypot(e[0] - x, e[1] - z) < e[2] * 1.6 + k * 1.4) || H.roads.some(w => toLine(x, z, ...w) < k * 1.5 + 3) || (s.props || []).some(p => Math.hypot(p[1] - x, p[2] - z) < 11 + k)) continue; H.craters.push([x, z, k, k * (.2 + q() * .08)]); }
     const relief = (x, z) => {
       let h = 0; for (const e of humps) { const a = Math.abs(x - e[0]); if (a < e[2] && Math.abs(z - e[1]) < e[3]) { const k = ell(e, x, z); if (k < 1) h += e[4] * (1 - smooth(0, 1, k)); } }
       for (const [t, a, b, c, d = 0] of long) {
         if (t === 'R') h += b * (1 - smooth(0, 1, Math.abs(z - a - d * x) / c));
         else { const w = smooth(a - 14, a + 22, z) * (1 - smooth(b - 22, b + 14, z)); if (w > 0) { const o = x - H.mid(z); h += w * (t === 'C' ? c * 34 * Math.tanh(o / 34) : c * Math.min(1, (o / (H.fw * 1.5)) ** 2)); } }
       }
+      for (const [a, b, k, d] of H.craters) { const x1 = Math.abs(x - a); if (x1 > k * 1.7 || Math.abs(z - b) > k * 1.7) continue; const u = Math.hypot(x - a, z - b) / k; h += u < 1 ? d * (.26 - 1.26 * (1 - u * u) ** 1.3) : d * .26 * (1 - smooth(1, 1.7, u)); }
       if (h) { for (const e of s.water) { const k = ell(e, x, z); if (k < 2.1) h *= smooth(1.25, 2.1, k); } if (H.rivers.length) h *= smooth(1, 15, H.river(x, z)); } // calm by the water
       return h;
     };
@@ -471,8 +532,8 @@ const Phys = (() => {
       for (const { e, y } of H.ponds) { const w = 1 - smooth(1, 1.3, blob(e, x, z)); if (w > 0) h = h * (1 - w) + (y - 1) * w; }
       H.sand.forEach((e, i) => { // a steep-sided bowl with a raised grass lip, highest towards the green
         const b = blob(e, x, z); if (b > 1.5) return;
-        const f = .55 + .45 * Math.cos(Math.atan2((z - e[1]) / e[3], (x - e[0]) / e[2]) - front[i]);
-        h += .42 * f * (1 - .9 * smooth(-1, .2, H.fringe(x, z))) * Math.exp(-(((b - 1.08) / .13) ** 2)) - depth(e) * (1 - smooth(.6, 1.02, b)) * (.8 + .2 * f);
+        const f = s.moon ? 1.5 : .55 + .45 * Math.cos(Math.atan2((z - e[1]) / e[3], (x - e[0]) / e[2]) - front[i]);
+        h += .42 * f * (1 - .9 * smooth(-1, .2, H.fringe(x, z))) * Math.exp(-(((b - 1.08) / .13) ** 2)) - depth(e) * (1 - smooth(s.moon ? .1 : .6, 1.02, b)) * (.8 + .2 * f);
       });
       const [lake, hill] = H.edge(x, z);
       if (s.trop) { const d = H.inland(x, z), w = smooth(-1, bank, d); h += (s.rim - h) * hill; return h * w - (5.2 + Math.min(4.6, Math.max(0, -d) * .15)) * (1 - w); }
@@ -548,15 +609,17 @@ const Phys = (() => {
   const twist = (kind, club) => club === PUTTER ? 1 : 1 + ({ rough: .35, deep: .8, sand: .15, beach: .15 }[kind] || 0) * (1 - .55 * steep(club));
 
   // face = where the club face looks, path = which way the club moves, both in degrees to the right. The ball starts mostly where the face looks and curves away from the path
+  // On the Moon every club is hit higher and softer, so that it carries as far as it does at home, but hangs in the black for twice as long
+  const steepUp = c => Math.min(66, c.loft * .72 + 21), slow = {}, gentle = club => slow[club] ??= (() => { const b = strike(flat('fairway'), { x: 0, z: 0 }, 0, 1, 0, club); while (b.carry === null) step({ ...flat('fairway'), flat: true }, b, 1 / 120); return Math.sqrt(b.carry * G * .3 / Math.sin(2 * steepUp(CLUBS[club]) * Math.PI / 180)); })();
   function strike(H, pos, dir, p, face, club, lie = 1, path = 0) {
-    const c = CLUBS[club], putt = club === PUTTER, v = putt ? Math.sqrt(2 * SURF.green.mu * puttM(p)) : c.v * p * lie;
+    const moon = H.moon && !H.disc, c = CLUBS[club], putt = club === PUTTER, v = putt ? Math.sqrt(2 * SURF.green.mu * puttM(p)) : moon ? gentle(club) * Math.pow(p * lie, .78) : c.v * p * lie;
     const sand = !putt && !H.flat && (H.open ?? H.surf(pos.x, pos.z) === 'sand'), [rise, side] = putt || H.flat || sand ? [0, 0] : lean(H, pos, dir);
-    const a = Math.max(5, c.loft + (sand ? c.open || 0 : 0) + clamp(rise * 34, -9, 10)) * Math.PI / 180; // a wedge is opened up in a bunker; an uphill lie sends the ball higher
-    const d = dir + (putt ? face : face * .6 + path * .15) * Math.PI / 180;
+    const a = Math.max(5, (moon ? steepUp(c) : c.loft) + (sand ? c.open || 0 : 0) + clamp(rise * 34, -9, 10)) * Math.PI / 180; // a wedge is opened up in a bunker; an uphill lie sends the ball higher
+    const d = dir + (putt ? face : moon ? face * .85 + path * .15 : face * .6 + path * .15) * Math.PI / 180;
     return {
       x: pos.x, z: pos.z, y: H.h(pos.x, pos.z) + (putt ? 0 : .02),
       vx: Math.sin(d) * Math.cos(a) * v, vz: Math.cos(d) * Math.cos(a) * v, vy: Math.sin(a) * v,
-      tilt: putt ? 0 : clamp(face * .9 - path * .78 - clamp(side * 40, -9, 9), -40, 40) * Math.PI / 180, // ball above the feet: it curves left
+      tilt: putt || moon ? 0 : clamp(face * .9 - path * .78 - clamp(side * 40, -9, 9), -40, 40) * Math.PI / 180, // ball above the feet: it curves left
       mode: putt ? 'roll' : 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [], stick: !putt, skip: under(H, pos),
     };
   }
@@ -598,12 +661,12 @@ const Phys = (() => {
     b.t += dt; const x0 = b.x, z0 = b.z;
     if (b.mode === 'air') {
       const rx = b.vx - (wind ? wind.x : 0), rz = b.vz - (wind ? wind.z : 0), ry = b.vy;
-      const v = Math.hypot(rx, ry, rz) || 1e-6, f = Math.hypot(rx, rz) || 1e-6, L = KL * v * v, AD = KD * (H.air || 1);
+      const v = Math.hypot(rx, ry, rz) || 1e-6, f = Math.hypot(rx, rz) || 1e-6, L = KL * v * v * (H.thin ?? 1), AD = KD * (H.air ?? 1), g0 = G * (H.grav || 1);
       const up = Math.cos(b.tilt) * L, side = Math.sin(b.tilt) * L;
       // lift is square to the flight; its sideways part bends the ball
       b.vx += (-AD * v * rx - up * (ry / v) * (rx / f) + side * rz / f) * dt;
       b.vz += (-AD * v * rz - up * (ry / v) * (rz / f) - side * rx / f) * dt;
-      b.vy += (-G - AD * v * ry + up * (f / v)) * dt;
+      b.vy += (-g0 - AD * v * ry + up * (f / v)) * dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (H.walls?.length) walls(H, b, x0, z0); if (H.solid?.length) bump(H, b, x0, z0);
       const g = H.h(b.x, b.z);
       b.apex = Math.max(b.apex, b.y - g);
@@ -664,8 +727,8 @@ const Phys = (() => {
   // Aim and strength that finish at `to` on the real ground, with this wind. fix = keep this direction and only find the strength.
   function solve(H, pos, to, club, lie, wind, fix) {
     let wet = false, pond = false; // did the last trial shot touch water or sand on its way?
-    const on = H.surf(to.x, to.z) === 'green' ? 'green' : 'fairway', O = { h: H.h, soft: H.soft, air: H.air, walls: H.walls, surf: (x, z) => { const k = H.surf(x, z); if (k === 'water' || k === 'sand') wet = true; if (k === 'water') pond = true; return k === 'water' || k === 'sand' || k === 'out' ? on : k; }, cup: { x: 1e9, z: 1e9 }, trees: [], open: H.surf(pos.x, pos.z) === 'sand' };
-    const want = Math.hypot(to.x - pos.x, to.z - pos.z), head = Math.atan2(to.x - pos.x, to.z - pos.z), shot = (d, p) => { wet = pond = false; const b = strike(O, pos, d, p, 0, club, lie); while (moving(b) && b.t < 16) step(O, b, 1 / 90, wind); return b; }; let dir = fix ?? head, p = .7;
+    const on = H.surf(to.x, to.z) === 'green' ? 'green' : 'fairway', O = { h: H.h, soft: H.soft, air: H.air, thin: H.thin, grav: H.grav, moon: H.moon, disc: H.disc, walls: H.walls, surf: (x, z) => { const k = H.surf(x, z); if (k === 'water' || k === 'sand') wet = true; if (k === 'water') pond = true; return k === 'water' || k === 'sand' || k === 'out' ? on : k; }, cup: { x: 1e9, z: 1e9 }, trees: [], open: H.surf(pos.x, pos.z) === 'sand' };
+    const want = Math.hypot(to.x - pos.x, to.z - pos.z), head = Math.atan2(to.x - pos.x, to.z - pos.z), shot = (d, p) => { wet = pond = false; const b = strike(O, pos, d, p, 0, club, lie); while (moving(b) && b.t < (H.moon ? 34 : 16)) step(O, b, 1 / 90, wind); return b; }; let dir = fix ?? head, p = .7;
     for (let k = 0; k < (fix === undefined && wind ? 2 : 1); k++) {
       let a = .04, c = 1.1; for (let i = 0; i < 8; i++) { p = (a + c) / 2; const b = shot(dir, p); (b.x - pos.x) * Math.sin(head) + (b.z - pos.z) * Math.cos(head) < want ? a = p : c = p; }
       // On hilly ground harder is not always farther: a ball can run into a slope and stop. Then try every strength
@@ -688,15 +751,15 @@ const Phys = (() => {
     return null;
   }
   // Does this shot leave the bunker? Then where it ends, otherwise null
-  function leaves(H, pos, dir, p, club, lie) { const b = strike(H, pos, dir, p, 0, club, lie); while (moving(b) && b.t < 16) step(H, b, 1 / 120); return b.mode !== 'holed' && (b.mode !== 'stop' || b.lip || H.surf(b.x, b.z) === 'sand') ? null : b; }
+  function leaves(H, pos, dir, p, club, lie) { const b = strike(H, pos, dir, p, 0, club, lie); while (moving(b) && b.t < (H.moon ? 34 : 16)) step(H, b, 1 / 120); return b.mode !== 'holed' && (b.mode !== 'stop' || b.lip || H.surf(b.x, b.z) === 'sand') ? null : b; }
   // Up against a steep face: the way out that is closest to the direction wanted, even sideways or backwards
   function escape(H, pos, dir) {
     const lie = SURF.sand.lie; for (let a = 15; a <= 180; a += 15) for (const k of [1, -1]) for (const club of [SAND + 1, SAND]) for (const p of [.45, .65, .85, .3]) { const d = dir + k * a * Math.PI / 180, b = leaves(H, pos, d, p, club, lie); if (b && leaves(H, pos, d, p * .9, club, lie) && Math.hypot(b.x - pos.x, b.z - pos.z) > 3) return { dir: d, p, club, x: b.x, z: b.z }; }
     return null;
   }
   // The flight of a perfect shot, for drawing: points, and where it ends
-  function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], solid: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
+  function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], solid: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < (H.moon ? 34 : 16)) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { drop, hold, twist, longest, MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, trees, bump, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { drop, called, hold, twist, longest, MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, trees, bump, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

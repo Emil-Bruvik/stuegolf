@@ -31,12 +31,13 @@ const Disc = (() => {
   const putt = (H, pos, dir, m, bank, spin, rise) => fly(H, pos, dir, puttV(m, rise), bank * .5, spin, PUTTER, puttLift(m) + rise * 3);
 
   function step(H, b, dt, wind) {
+    if (H.moon) dt *= .62; // on the Moon everything floats: the same flight in slow motion
     b.t += dt; const x0 = b.x, z0 = b.z;
     if (b.mode === 'air') {
       const n = b.n, k = b.k, x = b.vx - (wind ? wind.x : 0), y = b.vy, z = b.vz - (wind ? wind.z : 0), v = Math.hypot(x, y, z) || 1e-6, d = [x / v, y / v, z / v];
       const nd = n[0] * d[0] + n[1] * d[1] + n[2] * d[2], al = Phys.clamp(-Math.asin(Phys.clamp(nd, -1, 1)), -.8, .8), CL = Phys.clamp(k.cl + 2 * al, -.9, 1.1), CD = k.cd + 2.1 * (al + .05) ** 2;
       let l = [n[0] - nd * d[0], n[1] - nd * d[1], n[2] - nd * d[2]]; const m = Math.hypot(...l) || 1; l = l.map(q => q / m);
-      const A = Q * (H.air || 1) * v * v; b.vx += A * (CL * l[0] - CD * d[0]) * dt; b.vy += (A * (CL * l[1] - CD * d[1]) - G) * dt; b.vz += A * (CL * l[2] - CD * d[2]) * dt;
+      const A = Q * (H.air ?? 1) * v * v; b.vx += A * (CL * l[0] - CD * d[0]) * dt; b.vy += (A * (CL * l[1] - CD * d[1]) - G) * dt; b.vz += A * (CL * l[2] - CD * d[2]) * dt;
       // the spinning disc slowly leans over: with the spin while fast, against it as it slows
       const w = b.spin * (k.turn * Phys.clamp((v - k.vt) / 6, 0, 1.4) - k.fade * Phys.clamp((k.vf - v) / 6, 0, 1.5)), f = Math.hypot(b.vx, b.vz) || 1, r = [b.vz / f, 0, -b.vx / f];
       const q = n.map((c, i) => c + r[i] * w * dt), e = Math.hypot(...q); b.n = q.map(c => c / e);
@@ -67,7 +68,7 @@ const Disc = (() => {
 
   // Find the aim and strength that end at the target when the disc leaves the hand at this angle
   function solve(H, pos, to, disc, bank, spin, wind) {
-    const O = { h: H.h, soft: H.soft, air: H.air, surf: () => 'fairway', trees: [] }, want = Math.hypot(to.x - pos.x, to.z - pos.z), head = Math.atan2(to.x - pos.x, to.z - pos.z); let dir = head, p = .8;
+    const O = { h: H.h, soft: H.soft, air: H.air, moon: H.moon, surf: () => 'fairway', trees: [] }, want = Math.hypot(to.x - pos.x, to.z - pos.z), head = Math.atan2(to.x - pos.x, to.z - pos.z); let dir = head, p = .8;
     for (let k = 0; k < 3; k++) {
       let a = .15, c = 1.1; for (let i = 0; i < 9; i++) { p = (a + c) / 2; const b = toss(O, pos, dir, p, bank, spin, disc); run(O, b, false, wind); Math.hypot(b.x - pos.x, b.z - pos.z) < want ? a = p : c = p; }
       const b = toss(O, pos, dir, p, bank, spin, disc); run(O, b, false, wind); let e = Math.atan2(b.x - pos.x, b.z - pos.z) - head; e -= 2 * Math.PI * Math.round(e / 2 / Math.PI); dir -= e; if (Math.abs(e) < .004) break;

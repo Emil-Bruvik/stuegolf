@@ -21,10 +21,10 @@ class Scene3D {
     this.air = { air: { value: this.s.fog.color }, clear: { value: 1 }, thick: { value: .00016 } }; const rock = Nature.hazy(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), this.air, true), R = Phys.rng(41);
     // Three horizons: steep walls along the fjord, wooded mountains round Voss, low hills in Japan. Each has one mountain to look at
     const put = (m, x, z) => { m.position.set(x, 0, z); return m; };
-    this.places = [['fjord', [{ top: 430, rad: 640, deep: .7, pow: 1.02, rough: .72, seed: 4, line: 60, snow: 400 }, 560, -1430], [{ top: 300, rad: 600, deep: .7, pow: 1.1, rough: .68, seed: 9, line: 70, snow: 330 }, -780, -1420]], ['voss', [{ top: 420, rad: 1080, deep: .6, pow: 1.25, rough: .8, seed: 12, line: 140, snow: 265 }, 380, -1560]], ['japan', [{ top: 420, rad: 1000, deep: .6, fuji: true }, 230, -1720]], ['coast'], ['links', [{ top: 150, rad: 330, deep: .9, pow: 1.15, rough: .35, seed: 31, line: 900, snow: 2000 }, -600, -1300]], ['links'], ['tropic', [{ top: 330, rad: 640, deep: .6, pow: 1.75, rough: .95, seed: 17, line: 900, snow: 9000 }, -620, -1500], [{ top: 170, rad: 420, deep: .6, pow: 1.6, rough: .9, seed: 23, line: 900, snow: 9000 }, 940, -1250], [{ top: 90, rad: 330, deep: .5, pow: 1.6, rough: .8, seed: 29, line: 900, snow: 9000 }, 240, -2100]]].map(([kind, ...tops], n) => {
+    this.places = [['fjord', [{ top: 430, rad: 640, deep: .7, pow: 1.02, rough: .72, seed: 4, line: 60, snow: 400 }, 560, -1430], [{ top: 300, rad: 600, deep: .7, pow: 1.1, rough: .68, seed: 9, line: 70, snow: 330 }, -780, -1420]], ['voss', [{ top: 420, rad: 1080, deep: .6, pow: 1.25, rough: .8, seed: 12, line: 140, snow: 265 }, 380, -1560]], ['japan', [{ top: 420, rad: 1000, deep: .6, fuji: true }, 230, -1720]], ['coast'], ['links', [{ top: 150, rad: 330, deep: .9, pow: 1.15, rough: .35, seed: 31, line: 900, snow: 2000 }, -600, -1300]], ['links'], ['tropic', [{ top: 330, rad: 640, deep: .6, pow: 1.75, rough: .95, seed: 17, line: 900, snow: 9000 }, -620, -1500], [{ top: 170, rad: 420, deep: .6, pow: 1.6, rough: .9, seed: 23, line: 900, snow: 9000 }, 940, -1250], [{ top: 90, rad: 330, deep: .5, pow: 1.6, rough: .8, seed: 29, line: 900, snow: 9000 }, 240, -2100]], ['alps', [{ top: 760, rad: 1050, deep: .75, rough: .8, seed: 12, line: 190, snow: 330, horn: true }, 330, -1720], [{ top: 480, rad: 760, deep: .7, pow: 1.05, rough: .85, seed: 37, line: 170, snow: 300 }, -720, -1600]], ['moon']].map(([kind, ...tops], n) => {
       const g = new T.Group(), ring = Nature.range(kind, rock), list = []; g.add(ring); for (const [o, x, z] of tops) g.add(put(Nature.peak(o, rock), x, z));
       if (n === 4) g.add(put(Places.island(rock), 760, -1250));
-      if (kind !== 'tropic') for (let i = 0; i < 6000 && list.length < (kind === 'links' ? 160 : 1300); i++) { const a = R() * 6.283, q = ring.low + 60 + R() * R() * 900, y = ring.at(a, q); if (y > 4 && y < (kind === 'fjord' ? 105 : 150) && Nature.fbm(Math.sin(a) * q * .006, Math.cos(a) * q * .006) > .36) list.push([Math.sin(a) * q, y, -Math.cos(a) * q, 15 + R() * 13]); }
+      if (kind !== 'tropic' && kind !== 'moon') for (let i = 0; i < 6000 && list.length < (kind === 'links' ? 160 : 1300); i++) { const a = R() * 6.283, q = ring.low + 60 + R() * R() * 900, y = ring.at(a, q); if (y > 4 && y < (kind === 'fjord' ? 105 : kind === 'alps' ? 175 : 150) && Nature.fbm(Math.sin(a) * q * .006, Math.cos(a) * q * .006) > .36) list.push([Math.sin(a) * q, y, -Math.cos(a) * q, 15 + R() * 13]); }
       if (list.length) g.add(Nature.forest(list, this.air)); g.visible = false; this.sky.add(g); return g;
     });
     this.s.add(this.sky);
@@ -96,11 +96,14 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     }, K = Weather.KINDS[kind], steps = [[0, 'dawn'], [.22, 'day'], [.62, 'day'], [.84, 'dusk'], [1, 'sunset']], out = []; let i = 0; while (i < 3 && time > steps[i + 1][0]) i++;
     if (jp) Object.assign(P, { dawn: ['#6f8fba', '#b3bbd4', '#ecd2d6', '#ffc6b4', '#ffc6b4', '#d8cbd0'], day: ['#5585b3', '#92b7d0', '#d2dde3', '#ffe9d6', '#ffe9d6', '#c3cfd5'], dusk: ['#5a7cab', '#a7a9c9', '#ebc0c4', '#ffb18f', '#ffb18f', '#d6bfc2'], sunset: ['#48608f', '#8d90b3', '#dba9a6', '#ff9b70', '#ff9b70', '#c4a9aa'] });
     if (course === 6) Object.assign(P, { dawn: ['#4f86bf', '#a5bfd8', '#f0d3c6', '#ffc79c', '#ffc79c', '#d9d3d2'], day: ['#2b72b8', '#69aede', '#c4e4ee', '#fff0cf', '#fff0cf', '#b9dbe6'], dusk: ['#3f76ae', '#9ab3cc', '#f3cda6', '#ffb56c', '#ffb56c', '#dcc8b4'], sunset: ['#3b558c', '#a184ab', '#f0ac8a', '#ff9558', '#ff9558', '#d9a898'] });
-    const f = Phys.clamp((time - steps[i][0]) / (steps[i + 1][0] - steps[i][0]), 0, 1), low = Math.max(1 - time / .22, (time - .7) / .3, 0), push = c => out.push(c.r, c.g, c.b);
+    if (course === 7) Object.assign(P, { dawn: ['#4a7cb6', '#a4b9d4', '#ecd0c8', '#ffc4a0', '#ffc4a0', '#cfd0d8'], day: ['#2a62a6', '#5f9acb', '#bcd8e8', '#fff1d6', '#fff1d6', '#b3cddd'], dusk: ['#3c69a3', '#8fa9c8', '#eec7ae', '#ffb27a', '#ffb27a', '#d3c3bb'], sunset: ['#3a5288', '#8d84ac', '#e8a595', '#ff9566', '#ff9566', '#c7a5a5'] });
+    if (course === 8) { const k = ['#000000', '#000000', '#000000', '#fff6e8', '#fff6e8', '#000000']; for (const n in P) P[n] = k; time = .3; } // no air, no weather, and a day that lasts for two weeks
+    const f = Phys.clamp((time - steps[i][0]) / (steps[i + 1][0] - steps[i][0]), 0, 1), low = course === 8 ? 0 : Math.max(1 - time / .22, (time - .7) / .3, 0), push = c => out.push(c.r, c.g, c.b);
     for (let n = 0; n < 6; n++) push(C(P[steps[i][1]][n]).lerp(C(P[steps[i + 1][1]][n]), f).lerp(C(P[K.sky][n]), K.k)); // 0-17: five sky colours, then the haze
     push(C('#fff4e0').lerp(C('#ffc793'), low).lerp(C('#dfe6ea'), K.k)); // 18-20 sunlight
-    push(C(['#1f4650', '#1f4353', '#27544f', '#1d5a68', '#2b5560', '#2b5560', '#1a6a80'][course]).lerp(C('#48697a'), K.k * .55)); // 21-23 water
+    push(C(['#1f4650', '#1f4353', '#27544f', '#1d5a68', '#2b5560', '#2b5560', '#1a6a80', '#1d7d88', '#000000'][course]).lerp(C('#48697a'), K.k * .55)); // 21-23 water
     out.push(...K.fog, K.light * (1 - .12 * low), K.cloud, K.rain, K.snow, K.soft, 1 - K.k, kind === 'clear' && ['rain', 'drizzle', 'storm'].includes(from) ? 1 : 0, Phys.clamp(K.fog[1] / 900, .1, 1), Math.sin(Math.PI * (.14 + .72 * time))); // 24 near, 25 far, 26 light, 27 cloud, 28 rain, 29 snow, 30 wet, 31 sun, 32 rainbow, 33 hills, 34 sun height
+    if (course === 8) { out[24] = 9e4; out[25] = 1e5; out[27] = 0; out[34] = .3; }
     return out;
   }
   setWeather(kind, time, from, now) { this.kind = kind; this.want = Scene3D.env(this.hole.look, kind, time, from); if (now || !this.env) { this.env = [...this.want]; this.dirty = true; } }
@@ -108,9 +111,10 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     const T = THREE, E = this.env, W = this.want, k = 1 - Math.exp(-dt * .6); if (!E) return; let move = 0; for (let i = 0; i < E.length; i++) { const d = W[i] - E[i]; if (i < 24) move = Math.max(move, Math.abs(d)); E[i] += d * k; }
     const col = (c, i) => c.setRGB(E[i], E[i + 1], E[i + 2], T.LinearSRGBColorSpace), tmp = this.tmp ??= new T.Color(); this.fl = (this.fl || 0) + 1;
     { const u = this.dome.U; col(u.a.value, 0); col(u.b.value, 3); col(u.c.value, 6); col(u.glow.value, 9); col(u.haze.value, 15); u.cloud.value = E[27]; u.light.value = .42 + .58 * E[26]; u.sunny.value = E[31]; u.clear.value = E[33]; u.turn.value = this.t * .00045; }
+    { const moon = +(this.hole.look === 8); this.dome.U.space.value = moon; this.air.thick.value = moon ? 0 : .00016; Nature.GREEN.dust.value = moon; this.moon = moon; Worlds.tick(this.t); }
     // lightning now and then in a storm
     if (this.kind === 'storm' && this.want === W && E[28] > .7) { this.next -= dt; if (this.next < 0) { this.next = 6 + Math.random() * 9; if (!this.calm) { this.flash = 1; this.bolt(); } this.onThunder?.(); } } this.flash = Math.max(0, this.flash - dt * 3.2); if (this.boltM) this.boltM.visible = this.flash > .45;
-    const L = E[26], fl = this.flash * .55; col(this.s.fog.color, 15); this.s.fog.near = E[24]; this.s.fog.far = E[25]; this.hemi.intensity = (.5 + .5 * (1 - E[31])) * (.3 + .7 * L) + fl; this.sunL.intensity = 1.34 * L * (.16 + .84 * E[31]); col(this.sunL.color, 18);
+    const L = E[26], fl = this.flash * .55; col(this.s.fog.color, 15); this.s.fog.near = E[24]; this.s.fog.far = E[25]; this.hemi.intensity = (.5 + .5 * (1 - E[31])) * (.3 + .7 * L) + fl; this.sunL.intensity = 1.34 * L * (.16 + .84 * E[31]); if (this.moon) { this.hemi.intensity = .17; this.sunL.intensity = 2.6; } col(this.sunL.color, 18);
     const e = .14 + .66 * E[34]; if (this.moved || Math.abs(e - this.toSun.y) > .035) { this.toSun.set(-1, e, -.42); this.aimSun(); } this.dome.U.sun.value.copy(this.toSun); Nature.time.value = this.t % 900; Nature.sway.value = this.calm ? 0 : .25 + .16 * Math.hypot(wind?.x || 0, wind?.z || 0); this.air.clear.value = E[33];
     this.water.uniforms.sky.value.copy(this.s.fog.color); col(this.water.uniforms.deep.value, 21).multiplyScalar(.45 + .55 * L);
     { const u = this.lagoon.uniforms; u.t.value = this.t % 900; u.sky.value.copy(this.s.fog.color); u.deep.value.copy(this.water.uniforms.deep.value); u.sun.value = E[31]; u.light.value = L; }
@@ -210,14 +214,14 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
 
   // Paint the hole from above; used for the whole course and again, sharper, for the green
   paint(x, H) {
-    if (!x.quiet) { x.quiet = true; const memo = {}; for (const k of ['fillStyle', 'strokeStyle']) { const p = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, k); Object.defineProperty(x, k, { set(v) { p.set.call(x, memo[v] ??= Nature.tone(v, .98)); }, get() { return p.get.call(x); } }); } } // the whole ground in calmer colours
+    if (!x.quiet) { x.quiet = true; const memo = {}; for (const k of ['fillStyle', 'strokeStyle']) { const p = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, k); Object.defineProperty(x, k, { set(v) { p.set.call(x, memo[v] ??= H.moon && Math.abs(parseInt(v.slice(1, 3), 16) - parseInt(v.slice(5, 7), 16)) < 24 ? v : Nature.tone(v, .98)); }, get() { return p.get.call(x); } }); } } // the whole ground in calmer colours
     const el = (e, k) => { x.beginPath(); x.ellipse(e[0], e[1], e[2] * k, e[3] * k, 0, 0, 7); };
     const bl = (e, k) => { x.beginPath(); for (let a = 0; a < 6.3; a += .12) { const q = Phys.wob(e, a) * k; x.lineTo(e[0] + Math.cos(a) * e[2] * q, e[1] + Math.sin(a) * e[3] * q); } x.closePath(); };
     const path = to => { x.beginPath(); H.line.forEach((p, i) => { if (to && p[1] < (H.disc ? 0 : 38)) return; x.lineTo(p[0], p[1]); }); };
     const r = Phys.rng(H.seed * 31), L = H.len, TH = Phys.THEMES[H.theme], blot = (n, cols, a, big, ok) => { for (let i = 0; i < n; i++) { const X = (r() - .5) * 240, Z = -45 + r() * (L + 140), k = big * (.4 + r()); if (ok && !ok(X, Z)) continue; x.fillStyle = cols[i % cols.length]; x.globalAlpha = a; x.beginPath(); x.ellipse(X, Z, k, k * (.5 + r() * .5), r() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; };
     x.fillStyle = TH.rough[0]; x.fillRect(-130, -60, 260, L + 180);
     for (let i = 0; i < 2600; i++) { x.fillStyle = r() < .5 ? TH.rough[1] : TH.rough[2]; x.globalAlpha = .5; x.beginPath(); x.ellipse((r() - .5) * 240, -50 + r() * (L + 150), .5 + r() * 2.4, .4 + r() * 1.2, 0, 0, 7); x.fill(); }
-    blot(70, [TH.rough[1], TH.rough[2]], .3, 12); blot(120, [Plants.MIX[H.theme].tall, TH.rough[2], Plants.MIX[H.theme].g[0]], .2, 5); // the rough is never one colour
+    blot(70, [TH.rough[1], TH.rough[2]], .3, 12); blot(120, [Plants.MIX[H.theme].tall, TH.rough[2], Plants.MIX[H.theme].g[0] || TH.rough[1]], .2, 5); // the rough is never one colour
     if (TH.deco === 'heather') { blot(260, ['#8b6592', '#9c7aa0', '#7a6a55'], .42, 3.2); blot(500, ['#a873a8', '#6f8f4a'], .6, .7); }
     if (TH.deco === 'fescue') { blot(420, ['#c9b566', '#b9a65a', '#d6c67e'], .4, 3.4); blot(900, ['#d9c987', '#a8984e'], .55, .6); }
     if (TH.deco === 'moss') { blot(260, ['#5f9a3a', '#2f6330', '#6a5a3c'], .4, 2.6); }
@@ -227,8 +231,9 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     if (litter) for (const t of H.trees) for (let k = 0; k < (TH.deco === 'petals' ? 34 : 14); k++) { x.fillStyle = litter[k % 3]; x.globalAlpha = .7; x.beginPath(); x.arc(t.x + (r() + r() - 1) * t.r * 1.5, t.z + (r() + r() - 1) * t.r * 1.5, .12 + r() * .16, 0, 7); x.fill(); }
     x.globalAlpha = 1;
     if (H.land) for (let i = 0; i < 900; i++) { // a wooded slope outside the course
-      const a = (r() - .5) * 256, b = -50 + r() * (L + 160); if (H.edge(a, b)[1] > .12) { x.fillStyle = r() < .5 ? '#41763f' : '#386b3a'; x.globalAlpha = .7; x.beginPath(); x.ellipse(a, b, 3 + r() * 5, 2 + r() * 4, 0, 0, 7); x.fill(); }
+      const a = (r() - .5) * 256, b = -50 + r() * (L + 160); if (H.edge(a, b)[1] > .12) { x.fillStyle = H.moon ? r() < .5 ? '#94969c' : '#83858b' : r() < .5 ? '#41763f' : '#386b3a'; x.globalAlpha = H.moon ? .25 : .7; x.beginPath(); x.ellipse(a, b, 3 + r() * 5, 2 + r() * 4, 0, 0, 7); x.fill(); }
     }
+    if (H.moon) this.craters(x, H, r, blot);
     for (const e of H.deep) for (let i = 0; i < e[2] * e[3] * .55; i++) { const a = r() * 6.3, q = Math.sqrt(r()); x.fillStyle = [Plants.MIX[H.theme]?.tall || '#b7a75a', TH.rough[1], TH.rough[2]][i % 3]; x.globalAlpha = .75; x.beginPath(); x.ellipse(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .5 + r(), .35 + r() * .5, 0, 0, 7); x.fill(); }
     x.globalAlpha = 1; x.lineCap = x.lineJoin = 'round';
     if (H.par > 3 || H.disc) {
@@ -253,6 +258,7 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
       x.fillStyle = '#83ca5e'; x.fillRect(-4, -5, 8, 10);
     }
     for (const e of H.sand) {
+      if (H.moon) { for (const [k, c] of [[1.42, '#aeb0b5'], [1.25, '#c0c2c7'], [1.08, '#cfd1d5'], [.98, '#9fa1a6'], [.8, '#8a8c92'], [.5, '#7e8086']]) { x.fillStyle = c; bl(e, k); x.fill(); } for (let i = 0; i < 260; i++) { const a = r() * 6.3, q = Math.sqrt(r()) * 1.3; x.fillStyle = i % 2 ? '#b9bbc0' : '#74767c'; x.globalAlpha = .35; x.beginPath(); x.arc(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .05 + r() * .22, 0, 7); x.fill(); } x.globalAlpha = 1; continue; }
       x.fillStyle = '#5c9f43'; bl(e, 1.22); x.fill(); x.fillStyle = '#7cc257'; bl(e, 1.12); x.fill(); // turfed lip
       const SD = H.jp ? ['#5d574a', '#bdb7a8', '#d9d4c6', '#ebe7dc', '#a8a294'] : ['#8f8566', '#ddd2b4', '#f0e7cd', '#fbf5e2', '#d3c8aa']; // white gravel in Japan
       [1.015, .985, .84, .66].forEach((k, i) => { x.fillStyle = SD[i]; bl(e, k); x.fill(); });
@@ -264,14 +270,19 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     for (const e of H.knoll) { x.fillStyle = '#8d9490'; el(e, .66); x.fill(); x.fillStyle = '#a7ada7'; el([e[0] - e[2] * .12, e[1] + e[3] * .1, e[2], e[3]], .4); x.fill(); x.fillStyle = '#5d8a4b'; for (let i = 0; i < 26; i++) { const a = r() * 6.3, q = r() * .6; x.beginPath(); x.ellipse(e[0] + Math.cos(a) * q * e[2], e[1] + Math.sin(a) * q * e[3], .6 + r() * 1.8, .5 + r(), a, 0, 7); x.fill(); } }
     for (const v of H.rivers) for (const [w, c] of [[v.w * 2 + 4.6, '#6d8d45'], [v.w * 2 + 1.4, '#8f8a68'], [v.w * 2, '#4f7468']]) { x.beginPath(); for (let a = -126; a <= (v.ax === 'X' ? 126 : L + 120); a += 3) v.ax === 'X' ? x.lineTo(a, v.at(a)) : x.lineTo(v.at(a), a); x.strokeStyle = c; x.lineWidth = w; x.stroke(); }
     x.globalAlpha = 1;
-    for (const [a, b, c, d, w] of H.roads) { x.lineCap = 'butt'; for (const [k, col] of [[w + 1.2, '#8f8d6a'], [w, '#8d8a83'], [w * .82, '#99968e']]) { x.strokeStyle = col; x.lineWidth = k; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); } }
-    if (H.cart) { x.lineJoin = x.lineCap = 'round'; for (const [k, col] of [[2.9, '#8d8a6a'], [2.3, '#a29d92']]) { x.strokeStyle = col; x.lineWidth = k; x.beginPath(); H.cart.forEach((p, i) => { const n = H.cart[i + 1]; if (!i) x.moveTo(...p); else if (n) x.quadraticCurveTo(...p, (p[0] + n[0]) / 2, (p[1] + n[1]) / 2); else x.lineTo(...p); }); x.stroke(); } }
+    for (const [a, b, c, d, w] of H.roads) { x.lineCap = 'butt'; for (const [k, col] of H.moon ? [[w + 1.2, '#92949a'], [w, '#75777d'], [w * .82, '#82848a']] : [[w + 1.2, '#8f8d6a'], [w, '#8d8a83'], [w * .82, '#99968e']]) { x.strokeStyle = col; x.lineWidth = k; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); } }
+    if (H.cart) { x.lineJoin = x.lineCap = 'round'; for (const [k, col] of H.moon ? [[2.9, '#8b8d93'], [2.3, '#bfc1c6']] : [[2.9, '#8d8a6a'], [2.3, '#a29d92']]) { x.strokeStyle = col; x.lineWidth = k; x.beginPath(); H.cart.forEach((p, i) => { const n = H.cart[i + 1]; if (!i) x.moveTo(...p); else if (n) x.quadraticCurveTo(...p, (p[0] + n[0]) / 2, (p[1] + n[1]) / 2); else x.lineTo(...p); }); x.stroke(); } }
     if (H.trop) return;
     for (const [cx, cz, rx, rz] of H.coves) for (const [k, col] of [[2, H.links ? '#d8cba0' : '#a08f72'], [-2.5, H.links ? '#cdbf95' : '#85765f'], [-6, '#6a6250']]) { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cz, rx + k, rz + k, 0, 0, 7); x.fill(); }
     x.strokeStyle = H.links ? '#ddd0a6' : H.coast ? '#96866b' : '#b9a98a'; x.lineCap = 'butt'; // rocky shore, or a beach
     for (const k of [1, -1]) { const w = H.cliff ? H.cliff * .6 : H.land ? 9 : 13; x.lineWidth = H.links ? 14 : H.cliff ? H.cliff : H.land ? 7 : 9; x.beginPath(); let on = false; for (let z = -60; z < L + 130; z += 3) { const q = H.shore(k, z); if (q < 1e3) { on = true; x.lineTo(k * (q + w), z); } } if (on) x.stroke(); }
     if (H.end) { x.lineWidth = H.links ? 14 : 8; x.beginPath(); x.moveTo(-124, L + H.gr + H.end + (H.cliff || 18) * .55); x.lineTo(124, L + H.gr + H.end + (H.cliff || 18) * .55); x.stroke(); }
     if (!H.land) { x.lineWidth = 9; for (const z of [-34, L + 69]) { x.beginPath(); x.moveTo(-124, z); x.lineTo(124, z); x.stroke(); } }
+  }
+  // The Moon from above: dark seas, bright rays, and craters with pale rims
+  craters(x, H, r, blot) {
+    blot(26, ['#7b7d84', '#858790'], .28, 26); blot(200, ['#b9bbc0', '#7d7f86'], .16, 6); blot(1500, ['#c6c8cc', '#6d6f76'], .3, .5);
+    for (const [a, b, k] of H.craters) { const n = k > 4 ? 26 : 9; x.strokeStyle = '#d9dbde'; for (let i = 0; i < n; i++) { const t = r() * 6.28, q = k * (1.1 + r() * (k > 4 ? 1.5 : 1)); x.globalAlpha = .1 + r() * .12; x.lineWidth = k * (.05 + r() * .12); x.beginPath(); x.moveTo(a + Math.cos(t) * k, b + Math.sin(t) * k); x.lineTo(a + Math.cos(t) * q, b + Math.sin(t) * q); x.stroke(); } for (const [m, c, o] of [[1.3, '#b4b6bb', .35], [1.08, '#cdcfd3', .6], [.94, '#999ba1', .7], [.7, '#83858c', .6], [.4, '#777980', .5]]) { x.globalAlpha = o; x.fillStyle = c; x.beginPath(); x.arc(a, b, k * m, 0, 7); x.fill(); } } x.globalAlpha = 1;
   }
   // Sand along the water: pale and dry higher up, darker where the waves reach, with a line of seaweed between
   beaches(x, H, x0, z0, w, d, per) {
@@ -293,7 +304,7 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
   load(H) {
     const T = THREE, M = Scene3D.mat;
     if (this.world) { this.s.remove(this.world); this.world.traverse(o => { if (o.userData.keep) return o.dispose?.(); o.geometry?.dispose(); if (o.userData.ground) o.material.map.dispose(); if (o.material !== this.water) o.material?.dispose(); }); }
-    const W = this.world = new T.Group(); this.hole = H; this.wet = []; this.places.forEach((g, i) => { g.visible = i === H.look; g.rotation.y = i > 2 && i < 6 && !H.lake && H.end ? Math.PI / 2 : 0; g.scale.x = i > 2 && H.lake?.[0][0] === 'L' ? -1 : 1; }); this.moved = true; this.koi = null; this.glow = new T.MeshLambertMaterial({ color: '#fff0cf', emissive: '#ffb04f' });
+    const W = this.world = new T.Group(); this.hole = H; this.wet = []; this.sea.visible = !H.moon; this.places.forEach((g, i) => { g.visible = i === H.look; g.rotation.y = i > 2 && i < 6 && !H.lake && H.end ? Math.PI / 2 : 0; g.scale.x = i > 2 && H.lake?.[0][0] === 'L' ? -1 : 1; }); this.moved = true; this.koi = null; this.glow = new T.MeshLambertMaterial({ color: '#fff0cf', emissive: '#ffb04f' });
     this.sea.material = H.trop ? this.lagoon : this.water; this.sea.renderOrder = H.trop ? -5 : 0; if (H.trop) { const n = 128, m = 256, u = this.lagoon.uniforms, box = u.box.value.set(-124, -48, 248, H.len + 144), a = new Uint16Array(n * m * 4); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q = Phys.clamp(H.inland(box.x + (i + .5) / n * box.z, box.y + (j + .5) / m * box.w), -200, 60), o = (j * n + i) * 4; a[o] = T.DataUtils.toHalfFloat(q); a[o + 3] = T.DataUtils.toHalfFloat(1); } u.map.value?.dispose(); u.map.value = new T.DataTexture(a, n, m, T.RGBAFormat, T.HalfFloatType); u.map.value.minFilter = u.map.value.magFilter = T.LinearFilter; u.map.value.needsUpdate = true; }
     W.add(this.ground(H, -124, -48, 248, H.len + 144, 3.4, 2, 0, 2));
     const k = H.gr + 4, gx = H.gx - k, gz = H.len - k, green = this.ground(H, gx, gz, k * 2, k * 2, 14, .5, .035, true, !H.disc); this.greenMap(H);

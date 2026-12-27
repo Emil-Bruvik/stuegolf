@@ -72,6 +72,7 @@ const Places = (() => {
   function put(H, W, r, glow) {
     if (H.trop) return tropics(H, W, r, glow);
     for (const w of H.walls) if (!w[5]) W.add(wall(H, w));
+    Worlds.clear(); if (H.alp || H.moon) return Worlds.put(H, W, r);
     if (!H.jp) for (const [kind, x, z, k = 1, turn = 0] of H.props || []) { const g = MAKE[kind](kind === 'row' ? k : undefined); if (kind !== 'row') g.scale.setScalar(k); g.rotation.y = turn; g.position.set(x, H.h(x, z) - (kind === 'stonebridge' ? -.1 : .2), -z); W.add(g); }
     if (H.coast || H.links) { // rocks where the sea meets the land
       const list = [], rock = (x, z, k) => list.push([x, z, k]); for (let i = 0; i < 900 && list.length < (H.coast ? 210 : 60); i++) { const x = (r() - .5) * 236, z = -40 + r() * (H.len + 130), [wet] = H.edge(x, z); if (wet > .72 && wet < .999 || wet === 1 && r() < .1 && H.edge(x * .86, z)[0] < 1) rock(x, z, (H.coast ? 1.2 : .7) + r() * (H.coast ? 3 : 1.4)); }

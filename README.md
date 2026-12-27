@@ -102,6 +102,8 @@ The sky is painted by a program, not a photograph, so that it can follow the wea
 - **North Berwick, Scotland:** Point Garry (out), Sea, Trap, Pit, Perfection, Redan, Gate, Point Garry (in) and Home (par 35), with stone walls to play over and the Bass Rock out at sea.
 - **St Andrews, Scotland:** nine holes from the Old Course (par 35): Burn, Dyke, Short, High, Heathery, Long, Corner of the Dyke, Road and Tom Morris.
 - **Palmeøya, tropical island:** an invented course (par 35). Five holes follow the beach, one goes through the jungle, and three go from island to island: *Three Islands* (par 5) has the tee, the fairway and the green on three different ones, *Little Motu* is a green in the lagoon, and *Two Ways* lets you lay up or go for the second island. The beach can be played from, but the ball does not roll far.
+- **Alpenrose, the Alps:** an invented course (par 35) below a peak in the spirit of the Matterhorn, among golden larches, chalets, cows and flowers, with long drops from tee to fairway. *The Chapel* has an onion spire by the green, a cable car runs along *Gondola*, and *Mirror Lake* follows the water. The air is thin up here: the ball flies a little further and curves less.
+- **Luna Links, the Moon:** an invented course (par 35) of green mats laid out in the dust, with the Earth in a black sky. The players wear space suits. There is no air, so nothing curves and there is no wind or weather; a crooked club face only sends the ball off to the side. The weight is a third of normal (the real Moon has a sixth). Every club still reaches about as far as at home, but the ball stays up twice as long and bounces high. The bunkers are craters. Discs need air, so disc golf on the Moon cheats: they fly as at home, in slow motion.
 - **Disc golf** has its own nine invented holes at each place. The two Scottish places share a set, mirrored.
 
 The three famous courses are fan-made versions, not official ones, and have no connection with the clubs. Order, par and length follow published scorecards as far as they were found, and the well-known hazards follow written descriptions. Exact shapes, slopes, bunker positions, buildings and plants are estimated or invented.
@@ -162,7 +164,7 @@ Grass, ferns, flowers, bushes, logs, stumps and rocks follow the theme of the ho
 
 ## Weather
 
-A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers (no snow at Pebble Beach, and neither snow nor fog on Palmeøya). Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
+A round lasts from morning to sunset, and the weather changes every few shots: sun, clouds, wind, drizzle, rain, thunderstorms, fog and snow showers (no snow at Pebble Beach, and neither snow nor fog on Palmeøya, and no weather at all on the Moon). Wind moves the ball or disc, wet ground gives less roll and slower greens, and fog hides the target.
 
 The dotted line shows the planned shot. With Help on *Lots*, aim and strength already allow for the wind. On *Some*, the line shows the drift but the aiming is up to you. On *None*, the wind is left out of the line. Choose **Always sunny** in the menu for a calm round.
 
@@ -177,6 +179,8 @@ Each course has its own piece, written for this game and played live by the brow
 | Kawasemi, Japan | Koto, bamboo flute, drum and temple bell | Bush warbler, cicadas, wind chime, a bamboo water pipe |
 | Pebble Beach | An easy-going tune on nylon guitar, with flute | Gulls, sea lions, songbirds |
 | North Berwick and St Andrews | A slow air over a drone: harp, flute, fiddle | Skylarks, gulls, sheep |
+| Alpenrose | A ländler for alphorn, fiddle and harp | Cowbells, cows, marmots, songbirds, a church bell far away |
+| Luna Links | Slow chords, glass tones and bells | Radio beeps from the base |
 | Palmeøya | A strummed ukulele, soft steel drums and a marimba | Whistling birds, parrots, gulls, tree frogs in the evening |
 
 The music steps back while someone is about to swing and sounds duller in rain and fog. Birds go quiet in bad weather, and crickets come out in the evening. Shots, bounces and tree hits sound different by club, ground and tree, and each course has its own little tunes for good and bad holes.
@@ -197,6 +201,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `nature.js` | Sky and clouds, mountains, forest, trees, the texture of grass, and the slope grid |
 | `plants.js` | Grass, flowers and bushes, and which grow on which kind of hole (`MIX`) |
 | `places.js` | Stone walls, houses, bridges, sea rocks, the Bass Rock, and the huts, boardwalks and small islands of Palmeøya |
+| `worlds.js` | Everything standing about in the Alps and on the Moon |
 | `cart.js` | The golf cart, its map screen, and where it drives and waits |
 | `sound.js` | The music, the instruments, and the sounds of nature and play |
 | `net.js` | Connects phones and screen |
@@ -206,7 +211,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 
 There is no build step and no server of our own. After a change, raise `VERSION` at the bottom of `index.html`, so that browsers fetch the new files instead of their stored copies. Phones talk to the screen directly over WebRTC. The free public PeerJS service introduces them to each other, and relays the traffic if a direct connection is not possible. Names and swing speeds are kept only in the players' own browsers.
 
-To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN`, `PEBBLE`, `BERWICK`, `ANDREWS` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), the shape of the ground in `SHAPES` (`physics.js`), and the forgiveness is in `swung()` (`game.js`).
+To adjust the feel: club speeds are in `CLUBS` and holes in `FJORD`, `VOSS`, `JAPAN`, `PEBBLE`, `BERWICK`, `ANDREWS`, `TROPIC`, `ALPS`, `MOON` and the matching `_DISC` lists (`physics.js`), the music in `PIECES` (`sound.js`), discs in `DISCS` (`disc.js`), the shape of the ground in `SHAPES` (`physics.js`), and the forgiveness is in `swung()` (`game.js`).
 
 ## Run it locally
 
