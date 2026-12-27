@@ -63,6 +63,16 @@ With two or more players, the menu asks how you play: **Own ball**, **Scramble**
 - A ball in the water or out of bounds only costs the team something if all the balls went the same way: then it is one stroke and one penalty.
 - With two teams, press **Team 1** or **Team 2** beside a name to move that player. The scorecard shows how many of each player's balls were used.
 
+## HD version
+
+`/hd/` is the same game with heavier graphics, for a computer with a proper graphics card: https://emil-bruvik.github.io/stuegolf/hd/. Rules, courses, phones and saved rounds are shared; only the drawing differs. `hd/index.html` reads the normal page and adds three files:
+
+- `hd/material.js`: physically based surfaces instead of matt ones, procedural noise, normal and roughness maps made by the graphics card, soft shadows that widen with distance, and light through leaves, grass, cloth and skin.
+- `hd/scene.js`: a high-dynamic-range sky that lights the course, water with a mirror picture of what stands round it, blades of grass, dust, spray and splashes, and a look for each course.
+- `hd/post.js`: ambient occlusion, shafts of light through haze, bloom, motion blur (camera, club, ball and cart) and the colour grade.
+
+The sky is painted by a program, not a photograph, so that it can follow the weather and the time of day. **Graphics** in the menu picks how much is drawn; *Automatic* steps down when the picture stutters.
+
 ## The courses
 
 - **Stuegolf fjord:** nine invented golf holes on a headland.

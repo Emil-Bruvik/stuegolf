@@ -510,6 +510,7 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
       C.crossVectors(A, B).normalize().multiplyScalar(d * .0024 + .004); tp.setXYZ(i * 2, q[0] + C.x, q[1] + C.y, -q[2] + C.z); tp.setXYZ(i * 2 + 1, q[0] - C.x, q[1] - C.y, -q[2] - C.z);
     }
     tp.needsUpdate = true; this.tracer.geometry.setDrawRange(0, Math.max(0, tr.length - 1) * 6); this.tracer.visible = tr.length > 1;
-    r.render(this.s, this.cam);
+    this.draw(dt, v);
   }
+  draw() { this.r.render(this.s, this.cam); } // hd/scene.js does a good deal more here
 }

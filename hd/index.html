@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Stuegolf HD</title><link rel="icon" href="data:,"></head><body><script>
+// The HD version: the same page, rules and courses as the normal game, drawn by hd/material.js and hd/scene.js instead.
+// The page itself is read from ../index.html, so that the two never drift apart
+fetch('../index.html?t=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+  const page = t.replace(/<head>|(?=<meta charset)/i, m => m + '<base href="../"><script>window.HD = true;<\/script>').replace(/<title>[^<]*/, '<title>Stuegolf HD');
+  document.open(); document.write(page); document.close();
+}).catch(() => { document.body.textContent = 'The page did not load. Check the connection and reload.'; });
+</script></body></html>

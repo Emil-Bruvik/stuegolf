@@ -20,7 +20,7 @@
 
   // ---------- scene ----------
   let view = null, H = null, ball = null, cut = true;
-  try { view = new Scene3D($('view')); } catch (e) { console.error(e); }
+  try { view = new (window.HD ? SceneHD : Scene3D)($('view')); } catch (e) { console.error(e); }
   const course = () => P.COURSES[G ? G.course : set.course][G ? G.sport : set.sport], disc = () => (G ? G.sport : set.sport) === 'disc';
   const loadHole = i => { H = P.build(i, G ? G.course : set.course, G ? G.sport : set.sport); H.basket = disc(); H.basketY = H.h(H.cup.x, H.cup.z); view?.load(H); if (!G) sky(true); cut = true; };
 
@@ -446,7 +446,7 @@
   }
 
   loadHole(course().tour); home(); requestAnimationFrame(frame);
-  if (!view) note('This browser cannot draw 3D graphics, so the course will not show.');
+  if (!view) note(window.HD ? 'The HD version does not run on this device. Open the normal version instead.' : 'This browser cannot draw 3D graphics, so the course will not show.');
   if (!touch || store.get('code', sessionStorage)) openLobby();
   if (store.get('go', sessionStorage)) { store.set('go', null, sessionStorage); start(); }
   if (location.hostname === 'localhost') window.dev = { tee, get view() { return view; }, get G() { return G; }, get S() { return S; }, get H() { return H; }, get net() { return net; }, get ball() { return ball; }, sky, set, setAngle, setStyle, line, home, swung, advance, paint, plan, aim, nextTurn, loadHole, stop() { run = false; } };
