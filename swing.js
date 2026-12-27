@@ -39,14 +39,14 @@ class SwingSensor {
     addEventListener('deviceorientation', e => { if (e.beta !== null) this.turn(at(e), SwingSensor.euler(e.alpha || 0, e.beta, e.gamma)); });
   }
   rate(t, w) { this.seen++; this.w = w; this.calmW = (this.calmW ?? w) * .75 + w * .25; if (this.state !== 'off' && this.q) { this.settle(t); if (this.mode === 'swing') this.swing(t); } }
-  turn(t, q) { this.prev = this.q; this.q = q; this.fresh = true; if (this.state !== 'off') { if (this.flat) this.onTilt(SwingSensor.tilt(q)); if (this.mode !== 'swing' && this.state !== 'settle') this.stroke(t, q); } }
+  turn(t, q) { this.prev = this.q; this.q = q; this.fresh = true; if (this.mode === 'swing' && this.track && this.state !== 'off') { this.track.push([t, q]); if (this.track.length > 500) this.track.shift(); } if (this.state !== 'off') { if (this.flat) this.onTilt(SwingSensor.tilt(q)); if (this.mode !== 'swing' && this.state !== 'settle') this.stroke(t, q); } }
 
   set(s) { if (s !== this.state) { this.state = s; this.onState(s); } }
   get flat() { return this.mode === 'throw' || this.mode === 'toss'; }
   // side: which way a right- or left-hander's chosen throw spins, used when the movement itself does not show it
   arm(mode, side = 1) { this.mode = mode; this.side = side; this.still = null; this.log = []; this.max = 0; this.best = 999; this.hit = null; this.top0 = null; this.set('settle'); }
   disarm() { this.set('off'); }
-  zero(t) { this.q0 = this.q; this.d0 = SwingSensor.top(this.q); this.calm = t; this.log = []; this.max = 0; this.dir = null; this.fwd = 0; this.yaw = null; }
+  zero(t) { this.q0 = this.q; this.d0 = SwingSensor.top(this.q); this.calm = t; this.log = []; this.track = []; this.max = 0; this.dir = null; this.fwd = 0; this.yaw = null; }
 
   settle(t) {
     if (this.state !== 'settle') return; const lim = this.mode === 'swing' ? 22 : 26;
@@ -62,7 +62,7 @@ class SwingSensor {
     const a = S.ang(S.top(this.q), this.d0);
     if (this.state === 'ready') {
       if (w > 6 || a > 8) this.calm = t; // small shifts are followed only while truly standing still
-      if (t - (this.calm ?? t) > 300) { this.q0 = this.q; this.d0 = S.top(this.q); }
+      if (t - (this.calm ?? t) > 300) { this.q0 = this.q; this.d0 = S.top(this.q); this.track = []; }
       else if (a > 32) { this.max = a; this.best = 999; this.set('back'); }
       return;
     }
@@ -80,7 +80,24 @@ class SwingSensor {
     // wrist turn = the part of the rotation since address that is around the club itself
     const r = S.mul(q, S.inv(this.q0)); let face = 2 * Math.atan2(S.dot(r, this.d0), r[3]) * 180 / Math.PI;
     if (face > 180) face -= 360; if (face < -180) face += 360;
-    this.set('off'); this.onSwing({ speed, face: Math.max(-45, Math.min(45, face)) });
+    this.set('off'); this.onSwing({ speed, face: Math.max(-45, Math.min(45, face)), ...this.measure() });
+  }
+  // The way the club took, against the perfect plane: the one through the ball and the target line, as the phone stood at address.
+  //   arc    pairs: how far round the swing (degrees, 0 = the ball, minus = back) and how far off the plane (plus = above and outside it)
+  //   path   the way the club was moving at the ball, plus = from in to out
+  //   match  0 to 100, how close the downswing kept to the plane; hand: 1 right-handed, -1 left-handed; low: how steeply the club hung at address
+  measure() {
+    const S = SwingSensor, D = 180 / Math.PI, d0 = this.d0, T0 = this.track || [], hit = this.hit.t, P = T0.map(([t, q]) => [t, S.top(q)]); if (P.length < 10) return {};
+    const h = Math.hypot(d0[0], d0[1]), v = -d0[2]; if (h < .17 || v < .1) return {}; // hanging straight down, or held level: there is no telling where the ball is
+    const f = [d0[0] / h, d0[1] / h, 0], at = P.findIndex(p => p[0] >= hit), i = at < 0 ? P.length - 1 : at, a = P[Math.max(0, i - 2)][1], b = P[Math.min(P.length - 1, i + 1)][1], hand = (b[0] - a[0]) * -f[1] + (b[1] - a[1]) * f[0] >= 0 ? 1 : -1;
+    const T = [-f[1] * hand, f[0] * hand, 0], n = [f[0] * v, f[1] * v, h]; let last = 0;
+    const A = P.map(([t, d]) => { let o = Math.atan2(S.dot(d, T), S.dot(d, d0)) * D; o -= 360 * Math.round((o - last) / 360); last = o; return [t, o, Math.asin(Math.max(-1, Math.min(1, S.dot(d, n)))) * D]; });
+    let top = 0; for (let k = 0; k <= i; k++) if (A[k][1] < A[top][1]) top = k; if (A[top][1] > -20) return {};
+    let near = A.filter((p, k) => k > top && Math.abs(p[1]) < 42); if (near.length < 3) near = A.slice(Math.max(top, i - 2), i + 2); if (near.length < 2) return {};
+    const m = k => near.reduce((s, p) => s + p[k], 0) / near.length, mx = m(1), my = m(2); let xy = 0, xx = 0; for (const p of near) { xy += (p[1] - mx) * (p[2] - my); xx += (p[1] - mx) ** 2; } if (!xx) return {};
+    const path = Math.max(-25, Math.min(25, Math.atan(v * xy / xx) * D)), way = A.filter((p, k) => k >= top && p[1] > -120 && p[1] < 25), off = Math.sqrt(way.reduce((s, p) => s + p[2] * p[2], 0) / (way.length || 1)), e = Math.sqrt(.6 * off * off + .4 * path * path);
+    const keep = A.slice(A.findIndex(p => p[1] < -4) < 0 ? 0 : Math.max(0, A.findIndex(p => p[1] < -4) - 1)), step = Math.max(1, Math.ceil(keep.length / 56)), arc = []; keep.forEach((p, k) => { if (k % step === 0 || p === A[top] || k === keep.length - 1) arc.push(Math.round(p[1]), Math.round(p[2] * 10) / 10); });
+    return { path: Math.round(path * 10) / 10, match: Math.round(100 / (1 + (e / 16) ** 2)), hand, low: Math.round(Math.asin(Math.min(1, v)) * D), arc };
   }
 
   // ---------- putts and throws: follow one signed angle back and then forward through zero ----------

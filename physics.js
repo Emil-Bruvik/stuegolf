@@ -541,15 +541,22 @@ const Phys = (() => {
   const lean = (H, p, dir) => { const e = 1.4, s = Math.sin(dir) * e, c = Math.cos(dir) * e; return [(H.h(p.x + s, p.z + c) - H.h(p.x - s, p.z - c)) / (2 * e), (H.h(p.x + c, p.z - s) - H.h(p.x - c, p.z + s)) / (2 * e)]; };
 
   // dir: radians from +z towards +x. p: 0..1.1. face: degrees, + is right.
-  function strike(H, pos, dir, p, face, club, lie = 1) {
+  // How much of the swing reaches the ball from this lie. Long grass wraps round the club: worst for the woods and long irons, least for a wedge
+  const steep = club => club < 2 ? 0 : CLUBS[club].wedge ? 1 : .3 + .5 * (club - 2) / (SAND - 5), HOLD = { rough: [.76, .93], deep: [.55, .84] };
+  const hold = (kind, club) => { const k = HOLD[kind], s = SURF[kind].lie; return !k || club === PUTTER ? s : k[0] + (k[1] - k[0]) * steep(club); };
+  // ... and how much more it twists the club, so that a crooked swing costs more
+  const twist = (kind, club) => club === PUTTER ? 1 : 1 + ({ rough: .35, deep: .8, sand: .15, beach: .15 }[kind] || 0) * (1 - .55 * steep(club));
+
+  // face = where the club face looks, path = which way the club moves, both in degrees to the right. The ball starts mostly where the face looks and curves away from the path
+  function strike(H, pos, dir, p, face, club, lie = 1, path = 0) {
     const c = CLUBS[club], putt = club === PUTTER, v = putt ? Math.sqrt(2 * SURF.green.mu * puttM(p)) : c.v * p * lie;
     const sand = !putt && !H.flat && (H.open ?? H.surf(pos.x, pos.z) === 'sand'), [rise, side] = putt || H.flat || sand ? [0, 0] : lean(H, pos, dir);
     const a = Math.max(5, c.loft + (sand ? c.open || 0 : 0) + clamp(rise * 34, -9, 10)) * Math.PI / 180; // a wedge is opened up in a bunker; an uphill lie sends the ball higher
-    const d = dir + (putt ? face : face * .6) * Math.PI / 180;
+    const d = dir + (putt ? face : face * .6 + path * .15) * Math.PI / 180;
     return {
       x: pos.x, z: pos.z, y: H.h(pos.x, pos.z) + (putt ? 0 : .02),
       vx: Math.sin(d) * Math.cos(a) * v, vz: Math.cos(d) * Math.cos(a) * v, vy: Math.sin(a) * v,
-      tilt: putt ? 0 : clamp(face * .9 - clamp(side * 40, -9, 9), -40, 40) * Math.PI / 180, // ball above the feet: it curves left
+      tilt: putt ? 0 : clamp(face * .9 - path * .78 - clamp(side * 40, -9, 9), -40, 40) * Math.PI / 180, // ball above the feet: it curves left
       mode: putt ? 'roll' : 'air', carry: null, x0: pos.x, z0: pos.z, apex: 0, t: 0, ev: [], stick: !putt, skip: under(H, pos),
     };
   }
@@ -643,11 +650,13 @@ const Phys = (() => {
     return (a + b) / 2;
   }
 
+  // The club that goes furthest from here: out of long grass that is no longer a wood
+  const longest = (kind, on = 'fairway') => { let b = first(kind); for (let c = b; c <= SAND; c++) if (full(c, hold(kind, c), on) > full(b, hold(kind, b), on)) b = c; return b; };
   // Club and strength for a shot of `dist` metres (height included) towards dir. In a bunker the ball must clear the lip.
   function choose(H, pos, dir, dist, kind, soft) {
-    const lie = SURF[kind].lie, long = first(kind), on = soft ? 'green' : 'fairway'; let club = long;
-    for (let c = long; c <= SAND; c++) if (full(c, lie, on) >= dist * 1.02) club = c; // the lob wedge is the player's own choice, unless a bunker calls for it
-    const fits = c => { const b = strike(H, pos, dir, Math.min(1, need(c, dist, lie, on)), 0, c, lie); while (moving(b) && !b.lip && Math.hypot(b.x - pos.x, b.z - pos.z) < 22) step(H, b, 1 / 120); return !b.lip; };
+    const long = first(kind), on = soft ? 'green' : 'fairway'; let club = longest(kind, on);
+    for (let c = long; c <= SAND; c++) if (full(c, hold(kind, c), on) >= dist * 1.02) club = c; // the lob wedge is the player's own choice, unless a bunker calls for it
+    const fits = c => { const b = strike(H, pos, dir, Math.min(1, need(c, dist, hold(kind, c), on)), 0, c, hold(kind, c)); while (moving(b) && !b.lip && Math.hypot(b.x - pos.x, b.z - pos.z) < 22) step(H, b, 1 / 120); return !b.lip; };
     if (kind === 'sand') while (club < PUTTER - 1 && !fits(club)) club++;
     return club;
   }
@@ -676,6 +685,6 @@ const Phys = (() => {
   // The flight of a perfect shot, for drawing: points, and where it ends
   function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], solid: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, trees, bump, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { hold, twist, longest, MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, trees, bump, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

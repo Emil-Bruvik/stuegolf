@@ -40,13 +40,14 @@
   // hy = planned release angle, + is hyzer. path = the planned disc flight. sol = aim and strength that suit it
   const S = { dir: 0, club: 0, shot: 0, target: null, dist: 0, need: 1, kind: 'tee', off: 0, plays: 0, putt: false, hy: 0, path: null };
   // wedges can be hit low or high: the club number the physics uses
+  const held = (c = stick()) => P.hold(S.kind, c >= 20 ? c % 20 : c); // how much of the swing gets through the grass to the ball
   const stick = () => S.club + (P.CLUBS[S.club]?.wedge && !disc() ? S.shot * 20 : 0), shots = () => !disc() && !S.putt && !!P.CLUBS[S.club].wedge;
   const me = () => G.balls[G.cur], who = () => G.players[G.cur], cupD = b => Math.hypot(H.cup.x - b.x, H.cup.z - b.z);
   const spinOf = p => p.sk.hand * (p.style === 'fh' ? -1 : 1), rise = () => H.basketY - H.h(me().x, me().z);
   function lineTo(b, far) { let best = 1e9, t = H.cup; for (const most of [far * 1.05, 1e9]) if (best > 1e8) for (const p of H.line) { const e = Math.hypot(p[0] - b.x, p[1] - b.z); if (p[1] > b.z && e < most && Math.abs(e - far) < best && !H.cut(p[0], p[1]) && ![-13, -7, 0, 7, 13].some(k => ['water', 'sand', 'beach'].includes(H.surf(p[0], p[1] + k)))) { best = Math.abs(e - far); t = { x: p[0], z: p[1] }; } } return t; }
   function plan() {
     const b = me(), d = cupD(b); S.kind = H.surf(b.x, b.z); if (S.kind === 'water' || S.kind === 'out') S.kind = 'rough'; S.off = 0; S.shot = 0; S.path = null;
-    const lie = P.SURF[S.kind].lie, far = disc() ? Disc.full(Disc.DRIVER) * .97 : P.full(P.first(S.kind), lie, 'fairway');
+    const reach = P.longest(S.kind), far = disc() ? Disc.full(Disc.DRIVER) * .97 : P.full(reach, held(reach), 'fairway');
     S.target = d > far ? lineTo(b, far * (disc() ? .93 : .97)) : H.cup; // out of reach: play along the fairway
     S.dist = Math.hypot(S.target.x - b.x, S.target.z - b.z); S.dir = Math.atan2(S.target.x - b.x, S.target.z - b.z);
     S.plays = S.kind === 'green' && !disc() ? S.dist : Math.max(3, S.dist + (H.h(S.target.x, S.target.z) - H.h(b.x, b.z)) * (disc() ? 1.4 : 1)); // uphill plays longer, downhill shorter
@@ -56,7 +57,7 @@
     }
     S.putt = S.kind === 'green'; S.club = S.putt ? P.PUTTER : P.choose(H, b, S.dir, S.plays, S.kind, S.target === H.cup);
     calc(true); S.side = false;
-    if (S.kind === 'sand') { const e = !P.leaves(H, b, S.dir, S.need, stick(), lie) && P.escape(H, b, S.dir); if (e) { S.side = true; S.club = e.club; S.target = { x: e.x, z: e.z }; S.dist = Math.hypot(e.x - b.x, e.z - b.z); S.dir = e.dir; S.need = e.p; S.wet = false; S.plays = P.reach(stick(), e.p, lie, 'fairway'); S.path = P.flight(H, b, S.dir, S.need, stick(), lie, windy()); return; } } // the wall is too steep: play out to the side
+    if (S.kind === 'sand') { const e = !P.leaves(H, b, S.dir, S.need, stick(), held()) && P.escape(H, b, S.dir); if (e) { S.side = true; S.club = e.club; S.target = { x: e.x, z: e.z }; S.dist = Math.hypot(e.x - b.x, e.z - b.z); S.dir = e.dir; S.need = e.p; S.wet = false; S.plays = P.reach(stick(), e.p, held(), 'fairway'); S.path = P.flight(H, b, S.dir, S.need, stick(), held(), windy()); return; } } // the wall is too steep: play out to the side
     // the planned shot would end in water or sand: lay up shorter instead, if that helps
     if (S.wet && !S.putt) { const was = [S.target, S.dist, S.dir, S.club]; for (const k of [.86, .68, .5]) { S.target = lineTo(b, Math.min(far, d) * k); S.dist = Math.hypot(S.target.x - b.x, S.target.z - b.z); if (S.target === H.cup || S.dist < 30) break; S.dir = Math.atan2(S.target.x - b.x, S.target.z - b.z); S.club = P.choose(H, b, S.dir, Math.max(3, S.dist + H.h(S.target.x, S.target.z) - H.h(b.x, b.z)), S.kind); calc(true); if (!S.wet) return; } [S.target, S.dist, S.dir, S.club] = was; calc(true); }
   }
@@ -73,16 +74,16 @@
   function calc(up) {
     if (disc()) return line(S.hy); const b = me(); S.putt = S.club === P.PUTTER;
     if (S.putt) { S.need = P.puttP(P.puttNeed(H, b, S.dir, S.dist + .35)); return; } // meant to roll just past the hole
-    const lie = P.SURF[S.kind].lie, head = Math.atan2(S.target.x - b.x, S.target.z - b.z), full = +set.help === 2; // Lots also turns the aim into the wind; Some leaves that to the player
-    let s = P.solve(H, b, S.target, stick(), lie, windy(), full ? undefined : head); if (up && s.p > 1.02 && S.club > P.first(S.kind) && S.kind !== 'sand') { S.club--; s = P.solve(H, b, S.target, stick(), lie, windy(), full ? undefined : head); }
-    S.wet = s.wet || s.thin && S.kind !== 'tee'; S.need = s.p; S.dir = s.dir + S.off * Math.PI / 180; S.plays = P.reach(stick(), s.p, lie, 'fairway'); S.path = P.flight(H, b, S.dir, S.need, stick(), lie, windy());
+    const head = Math.atan2(S.target.x - b.x, S.target.z - b.z), full = +set.help === 2; // Lots also turns the aim into the wind; Some leaves that to the player
+    let s = P.solve(H, b, S.target, stick(), held(), windy(), full ? undefined : head); const o = S.club - 1; if (up && s.p > 1.02 && S.club > P.first(S.kind) && S.kind !== 'sand' && P.full(o, held(o), 'fairway') > P.full(stick(), held(), 'fairway')) { S.club--; s = P.solve(H, b, S.target, stick(), held(), windy(), full ? undefined : head); }
+    S.wet = s.wet || s.thin && S.kind !== 'tee'; S.need = s.p; S.dir = s.dir + S.off * Math.PI / 180; S.plays = P.reach(stick(), s.p, held(), 'fairway'); S.path = P.flight(H, b, S.dir, S.need, stick(), held(), windy());
   }
   // The aim line and the slope grid can be switched on and off at any time
   const slopes = () => !!G && !disc() && G.phase === 'aim' && (S.putt || S.dist < 26);
   function flip(k) { set[k] = +set[k] ? '0' : '1'; save(); G ? draw() : home(); }
   const setClub = v => pickClub(S.club - v);
   function pickClub(i) { if (G?.phase !== 'aim' || disc() && S.putt) return; S.club = clamp(i, 0, disc() ? Disc.PUTTER : P.PUTTER); if (disc()) { retarget(); line(null); } else calc(); draw(); }
-  function setAim(v) { if (G?.phase !== 'aim') return; const u = S.putt ? .5 : 1.5; S.off += v * u; S.dir += v * u * Math.PI / 180; if (disc()) line(S.hy); else if (!S.putt) S.path = P.flight(H, me(), S.dir, S.need, stick(), P.SURF[S.kind].lie, windy()); draw(); }
+  function setAim(v) { if (G?.phase !== 'aim') return; const u = S.putt ? .5 : 1.5; S.off += v * u; S.dir += v * u * Math.PI / 180; if (disc()) line(S.hy); else if (!S.putt) S.path = P.flight(H, me(), S.dir, S.need, stick(), held(), windy()); draw(); }
   function setAngle(v) { if (G?.phase === 'aim' && shots()) { S.shot = [1, 0, 2][clamp([1, 0, 2].indexOf(S.shot) + v, 0, 2)]; calc(); return draw(); } if (G?.phase !== 'aim' || !disc() || S.putt) return; line(clamp(S.hy + v * 10, -40, 40)); draw(); }
   function setStyle() { if (G?.phase !== 'aim' || !disc()) return; who().style = who().style === 'fh' ? 'bh' : 'fh'; line(null); draw(); }
   const angle = h => (h = Math.round(h), Math.abs(h) < 3 ? 'Flat' : `${Math.abs(h)}° ${h > 0 ? 'hyzer' : 'anhyzer'}`), styleName = p => p.style === 'fh' ? 'Forehand' : 'Backhand';
@@ -108,7 +109,7 @@
       },
       data(f, d) {
         if (d.t === 'swing') {
-          const num = (k, a, b) => Number.isFinite(d[k]) ? clamp(d[k], a, b) : 0, t = { face: num('face', -45, 45), bank: num('bank', -80, 80), nose: num('nose', -60, 60), spin: d.spin === -1 ? -1 : 1 };
+          const num = (k, a, b) => Number.isFinite(d[k]) ? clamp(d[k], a, b) : 0, t = { face: num('face', -45, 45), bank: num('bank', -80, 80), nose: num('nose', -60, 60), spin: d.spin === -1 ? -1 : 1, arc: d.arc, path: d.path, match: d.match, hand: d.hand, low: d.low };
           if (Number.isFinite(d.p)) { if (G?.phase === 'aim' && may(f.pid)) swung({ p: clamp(d.p, 0, P.MAX), face: t.face }); }
           else if (Number.isFinite(d.speed)) {
             t.speed = clamp(d.speed, 0, 2500); if (G) { if (G.phase === 'aim' && may(f.pid)) swung(t); return; }
@@ -137,7 +138,7 @@
       if (!mine) { f.send({ t: 'bye' }); continue; }
       const base = { t: 's', sport: disc() ? 'disc' : 'golf', sk: mine.sk, ...(G?.phase === 'ride' ? { next: `hole ${G.hi + 1}` } : {}) };
       f.send(!G ? { ...base, ph: 'lobby', c: mine.c, can: ready().length > 0 } : {
-        ...base, ph: G.phase === 'wait' ? 'fly' : G.phase, c: who().c, late: i < 0, who: who().name, own: who().pid === f.pid, mine: may(f.pid), club: tool().name, ...(G.phase === 'aim' && may(f.pid) ? { bag: bag(), ci: S.club, top: most(), vl: +set.line > 0, vg: slopes() ? +set.grid > 0 : null } : {}), putt: S.putt, need: +S.need.toFixed(3), ask: asks(), learn: learning(),
+        ...base, ph: G.phase === 'wait' ? 'fly' : G.phase, c: who().c, late: i < 0, who: who().name, own: who().pid === f.pid, mine: may(f.pid), club: tool().name, ...(G.phase === 'aim' && may(f.pid) ? { bag: bag(), ci: S.club, top: most(), vl: +set.line > 0, vg: slopes() ? +set.grid > 0 : null } : {}), putt: S.putt, need: +S.need.toFixed(3), ask: asks(), lay: G.phase === 'aim' ? heavy() : '', learn: learning(),
         shot: shots(), hy: shots() ? P.SHOTS[S.shot].name + ' shot' : angle(S.hy), style: styleName(who()), spin: spinOf(who()), dist: G.phase === 'aim' || G.phase === 'result' && !me().done && !(G.team && team().done) ? +cupD(me()).toFixed(1) : null, say: G.phase === 'end' ? $('card').querySelector('h2').textContent : L?.say || '', line: L && G.phase === 'result' ? L.line : '', score: i >= 0 ? `${G.team ? G.team.length > 1 ? `Team ${sideOf(i) + 1}` : 'Team' : 'You'}: ${vs(sideOf(i))}` : '',
         ...(G.phase === 'pick' ? { balls: choices(team()).map(ballInfo), mine: choosing(f.pid), side: G.team.length > 1 ? `Team ${sideOf(G.cur) + 1}` : 'The team' } : {}),
       });
@@ -235,9 +236,9 @@
   // Help pulls the strength towards what was planned, less and less the further off it is. Going all out from far away is left alone
   const helped = (p, help) => { const d = S.need - p, all = d < 0 && S.target !== H.cup; return all ? p : p + d * [0, .3, .6][help] * (1 - P.smooth(.14, .34, Math.abs(d))); };
   // From a phone: speed in degrees per second, with face (golf) or bank, nose and spin (disc). From a flick: p, 0..1.4, and face
-  function swung({ speed, face = 0, p, bank = 0, nose = 0, spin }) {
+  function swung({ speed, face = 0, p, bank = 0, nose = 0, spin, ...rest }) {
     if (!G || G.phase !== 'aim') return;
-    const pl = who(), help = +set.help, b = me(), lie = P.SURF[S.kind].lie, moved = p === undefined, needM = S.putt ? P.puttM(S.need) : 0; let L;
+    const pl = who(), help = +set.help, b = me(), lie = held(), moved = p === undefined, needM = S.putt ? P.puttM(S.need) : 0; let L;
     if (disc()) {
       if (S.putt) {
         const m = puttStrength(speed, p, needM, 'dt', 250, 5, 1.1), sp = spinOf(pl); ball = Disc.putt(H, b, S.dir, m, moved ? clamp(bank, -30, 30) : 0, sp, rise()); ball.catch = [.24, .3, .37][help];
@@ -252,16 +253,17 @@
       }
       L.speed = Math.hypot(ball.vx, ball.vy, ball.vz) * 3.6;
     } else {
-      let raw;
+      let raw, way = 0;
       if (S.putt) { const m = puttStrength(speed, p, needM, 'touch', 90, 3, 1.3); p = P.puttP(m); L = { putt: true, m, needM, face }; raw = p; }
       else {
         if (moved) { if (learning()) { learnt('full', clamp(speed, ...LIM.full)); SFX.join(); flash('Speed learned. Next one counts.'); draw(); return; } p = speed / pl.sk.full; }
-        p = clamp(p, .04, P.MAX); raw = p; p = helped(p, help); L = { raw, face }; face *= 1 + 1.6 * Math.max(0, raw - 1); // an all-out swing is harder to keep straight
+        p = clamp(p, .04, P.MAX); raw = p; p = helped(p, help); const w = moved && SwingPath.clean(rest); L = { raw, face, way: w && { ...w, face } }; face *= 1 + 1.6 * Math.max(0, raw - 1); // an all-out swing is harder to keep straight
+        if (w) { way = w.path * w.hand; p *= 1 - [.14, .07, .03][help] * (1 - P.smooth(30, 85, w.match)); } // off the plane the ball is met less cleanly
       }
-      ball = P.strike(H, b, S.dir, p, face * (S.putt ? [.3, .15, .06][help] : [1, .5, .25][help]), stick(), lie); L.speed = Math.hypot(ball.vx, ball.vy, ball.vz) * 3.6;
+      const less = S.putt ? [.3, .15, .06][help] : [1, .5, .25][help] * P.twist(S.kind, S.club); ball = P.strike(H, b, S.dir, p, face * less, stick(), lie, way * less); L.speed = Math.hypot(ball.vx, ball.vy, ball.vz) * 3.6;
     }
     if (!disc()) { const q = { ...ball, ev: [] }; let near = 9; while (P.moving(q) && q.t < 40) { P.step(H, q, 1 / 240, G.wind); if (q.mode === 'roll') near = Math.min(near, cupD(q)); } ball.close = q.mode === 'holed' || near < .4; } // then the camera goes to the hole with it
-    b.n++; G.phase = 'fly'; ball.start = { x: b.x, z: b.z, kind: S.kind }; show('tell', false); G.last = L; ball.wait = view?.swing(clamp(p ?? S.need, .1, 1)) || 0; const club = S.club, kind = S.kind, dir = S.dir; // the ball leaves when the club gets there
+    b.n++; G.phase = 'fly'; ball.start = { x: b.x, z: b.z, kind: S.kind }; show('tell', false); G.last = L; if (view) view.man.path = L.way ? L.way.path : 0; if (L.way) SwingPath.show($('plane'), L.way); ball.wait = view?.swing(clamp(p ?? S.need, .1, 1)) || 0; const club = S.club, kind = S.kind, dir = S.dir; // the ball leaves when the club gets there
     ball.go = () => { (disc() ? SFX.toss : S.putt ? SFX.putt : SFX.hit)(p ?? .5, club, kind); if (view && !disc() && !L.putt) { if (kind === 'sand') view.spray('sand', b.x, b.z, dir, 45); else if (club > 1 && kind !== 'tee') view.spray('turf', b.x, b.z, dir, 9 + 12 * (p ?? .5)); } }; Sound.hush(false); Sound.dip(1.5); draw();
   }
 
@@ -284,7 +286,7 @@
       fin = T ? counted(b) : b.done ? b.n : 0; const by = T && fin && team().by !== G.cur ? G.players[team().by].name : ''; if (T && fin && !by && ball.tap) G.balls[G.cur].tapped = true;
       if (fin) { G.scores[sideOf(G.cur)][G.hi] = fin; if (say !== 'Picked up') { const r = fin - par; say = fin === 1 ? disc() ? 'Ace!' : 'Hole in one!' : r <= -3 ? 'Albatross!' : ['Eagle!', 'Birdie!', 'Par', 'Bogey', 'Double bogey'][r + 2] || `${fin} shots`; if (ball.tap || by) say = `${by ? by + ' taps in' : 'Tapped in'}, ${say.toLowerCase().replace('!', '')}`; } }
     }
-    const where = `${m1(L.total)} m`; L.line = L.putt ? (m === 'holed' && !ball.tap ? `Strength for ${m1(L.m)} m.` : `Strength for ${m1(L.m)} m, needed ${m1(L.needM)} m.`) : disc() ? `${where}. ${L.style === 'fh' ? 'Forehand' : 'Backhand'}, ${angle(L.hy).toLowerCase()}, ${Math.round(L.raw * 100)}% speed.` : `Carry ${m1(L.carry)} m. Face ${faceOf(L.face).toLowerCase()}.`;
+    const where = `${m1(L.total)} m`; L.line = L.putt ? (m === 'holed' && !ball.tap ? `Strength for ${m1(L.m)} m.` : `Strength for ${m1(L.m)} m, needed ${m1(L.needM)} m.`) : disc() ? `${where}. ${L.style === 'fh' ? 'Forehand' : 'Backhand'}, ${angle(L.hy).toLowerCase()}, ${Math.round(L.raw * 100)}% speed.` : `Carry ${m1(L.carry)} m. Face ${faceOf(L.face).toLowerCase()}${L.way ? `, path ${SwingPath.pathOf(L.way)}, ${L.way.match}% on plane` : ''}.`;
     if (m === 'holed' && disc() && view) view.rattle = 1.4;
     // a little tune for how it went, in the style of the course
     if (fin) { const r = fin - par; if (fin === 1) Sound.tune('ace'); else if (r < 0) Sound.tune('great'); else if (r === 0) Sound.tune('ok'); else if (r > 1) Sound.tune('sad'); } else if (G.pin && b.left < 5) Sound.tune(b.left ? 'great' : 'ace'); else if (m === 'water' || m === 'out') Sound.tune('sad'); else if (k0 === 'green' && s.kind !== 'green') Sound.tune('ok');
@@ -314,10 +316,12 @@
   const lift = () => { const c = Math.round((H.h(H.cup.x, H.cup.z) - H.h(me().x, me().z)) * 100); return c ? `${Math.abs(c)} cm ${c > 0 ? 'up' : 'down'}` : 'level'; }; // how much higher the hole lies
   // how the ball lies on the slope, when it matters for the shot
   const stance = () => { if (disc() || S.putt || ['sand', 'tee'].includes(S.kind)) return ''; const [u, a] = P.lean(H, me(), S.dir); return Math.abs(u) < .07 && Math.abs(a) < .07 ? '' : Math.abs(u) >= Math.abs(a) ? u > 0 ? 'uphill lie' : 'downhill lie' : a > 0 ? 'curves left' : 'curves right'; };
+  // how much harder the swing must be than from the fairway
+  const heavy = () => { const k = !disc() && !S.putt && ['rough', 'deep'].includes(S.kind) ? Math.round((1 / held() - 1) * 100) : 0; return k ? `${P.SURF[S.kind].name}: ${k}% harder` : ''; };
   const climb = () => { const b = me(), d = Math.round((disc() ? H.basketY : H.h(H.cup.x, H.cup.z)) - H.h(b.x, b.z)); return Math.abs(d) > 1 && cupD(b) > 25 ? `${Math.abs(d)} m ${d > 0 ? 'up' : 'down'}` : ''; };
   const tool = () => disc() ? Disc.DISCS[S.club] : P.CLUBS[stick()], learning = () => !S.putt && !(disc() ? who().sk[who().style] : who().sk.full);
   // the whole bag, longest first, with how far each goes from this lie
-  const bag = () => disc() ? S.putt ? [] : Disc.DISCS.map((c, i) => `${c.name}, ${Math.round(Disc.full(i))} m`) : P.CLUBS.slice(0, P.PUTTER + 1).map((c, i) => i === P.PUTTER ? c.name : `${c.name}, ${Math.round(P.full(i, P.SURF[S.kind].lie, 'fairway'))} m`);
+  const bag = () => disc() ? S.putt ? [] : Disc.DISCS.map((c, i) => `${c.name}, ${Math.round(Disc.full(i))} m`) : P.CLUBS.slice(0, P.PUTTER + 1).map((c, i) => i === P.PUTTER ? c.name : `${c.name}, ${Math.round(P.full(i, held(i), 'fairway'))} m`);
   const verb = () => S.putt ? 'Putt' : disc() ? 'Throw' : 'Swing', asks = () => S.putt ? `Putt ${m1(P.puttM(S.need))} m` : `${verb()} about ${Math.round(S.need * 100)}%` + (disc() ? `, ${angle(S.hy).toLowerCase()}` : '');
   const faceOf = f => (f = Math.round(f), f ? `${Math.abs(f)}° ${f < 0 ? 'left' : 'right'}` : 'Square');
   function draw() {
@@ -327,13 +331,13 @@
     show('codechip', !!(net && code)); text($('codechip').children[0], code);
     $('who').children[0].style.background = COLORS[p.c]; text($('who').children[1], G.pin ? p.name : pickP ? 'Which ball do you play?' : `${p.name}, ${G.team ? G.team.length > 1 ? `Team ${sideOf(G.cur) + 1} ` : 'team ' : ''}shot ${aimP ? b.n + 1 : G.team ? Math.max(1, team().done ? team().n : b.n) : b.n}`); $('dist').replaceChildren(...(pickP || G.phase === 'result' && (b.done || G.team && team().done) ? [] : [...(S.putt && aimP && !disc() ? [small(lift())] : climb() ? [small(climb())] : []), m1(d) + ' m']));
     show('views', aimP); show('vgrid', slopes()); for (const k of ['line', 'grid']) $('v' + k).setAttribute('aria-pressed', +set[k] > 0);
-    show('aimui', aimP); show('after', G.phase === 'result'); $('bar').hidden = !aimP && !pickP && G.phase !== 'result'; show('picks', pickP);
+    show('aimui', aimP); show('after', G.phase === 'result'); if (!['fly', 'wait', 'result'].includes(G.phase) || !G.last?.way) show('plane', false); $('bar').hidden = !aimP && !pickP && G.phase !== 'result'; show('picks', pickP);
     if (pickP) $('picks').replaceChildren(...choices(team()).map((i, k) => { const e = document.createElement('button'), dot = document.createElement('i'), s = document.createElement('span'), q = ballInfo(i); dot.style.background = COLORS[G.players[i].c]; s.append(q.name, small(q.at)); if (!k) { e.className = 'best'; s.append(small('Suggested')); } e.append(dot, s); e.onclick = () => G?.phase === 'pick' && take(i); return e; }));
     if (aimP) {
-      const lie = P.SURF[S.kind].lie, put = S.putt;
+      const lie = held(), put = S.putt;
       $('clubn').replaceChildren(c.name, small(disc() ? c.hy ? `${Math.round(Disc.full(S.club))} m on hyzer` : `up to ${Math.round(Disc.full(S.club))} m` : put ? slope() : `up to ${Math.round(P.full(stick(), lie, 'fairway'))} m`));
       fill('clubs', bag(), S.club);
-      $('aimn').replaceChildren(S.off ? `${Math.abs(S.off)}° ${S.off < 0 ? 'left' : 'right'}` : S.side ? 'Out sideways' : S.target === H.cup ? disc() ? 'Basket' : 'At the pin' : 'Fairway', small([Math.abs(S.plays - S.dist) > 1.5 && !put ? `Plays ${Math.round(S.plays)} m` : disc() && S.kind === 'green' ? 'Circle' : P.SURF[S.kind].name, stance()].filter(Boolean).join(', ')));
+      $('aimn').replaceChildren(S.off ? `${Math.abs(S.off)}° ${S.off < 0 ? 'left' : 'right'}` : S.side ? 'Out sideways' : S.target === H.cup ? disc() ? 'Basket' : 'At the pin' : 'Fairway', small([Math.abs(S.plays - S.dist) > 1.5 && !put ? `Plays ${Math.round(S.plays)} m` : disc() && S.kind === 'green' ? 'Circle' : heavy() || P.SURF[S.kind].name, stance()].filter(Boolean).join(', ')));
       meter('meter', S.need, pull || 0, pull ? S.putt ? m1(P.puttM(pull)) + ' m' : Math.round(pull * 100) + '%' : asks(), most());
       show('discrow', disc() || shots()); show('style', disc()); $('angm').setAttribute('aria-label', disc() ? 'Less hyzer' : 'Lower shot'); $('angp').setAttribute('aria-label', disc() ? 'More hyzer' : 'Higher shot'); if (shots()) $('angn').replaceChildren(P.SHOTS[S.shot].name + ' shot', small(P.SHOTS[S.shot].say)); if (disc()) { text($('angn'), angle(S.hy)); $('angn').append(small(S.putt ? 'Keep it flat' : c.hy && S.hy < 10 ? 'Needs hyzer' : 'Angle')); $('style').replaceChildren(styleName(p), small(p.sk.hand > 0 ? 'Right-handed' : 'Left-handed')); }
       show('swing', motion.can && !n); text($('swing'), learning() ? `Take a full practice ${disc() ? 'throw' : 'swing'}` : `${verb()} with this phone`);

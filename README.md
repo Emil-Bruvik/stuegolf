@@ -53,6 +53,16 @@ Hold the phone flat like a disc, top edge towards the screen, wait for the beep 
 
 The dotted line shows a flight that misses the trees, with the release angle to aim for. Change angle, disc, aim or throwing style to plan another. Inside the 10 m circle you putt.
 
+## The swing
+
+When you swing with a phone, the game follows the whole movement and compares it with a perfect one: a club that stays on the plane through the ball and the target line, as you stood at address. A small card in the corner draws both while the ball is in the air, and the same picture shows on your phone. Green is on plane, yellow and red are further off. The little circle is the ball seen from above: which way the club moved, and where the face looked.
+
+- **Path and face together shape the shot.** The ball starts mostly where the face looks and curves away from the path. Out to in with a square face curves right for a right-hander.
+- **Off the plane, the ball is met less cleanly** and loses a little distance. *Help* decides how much of all this counts: a quarter on Lots, half on Some, everything on None.
+- **Long grass holds the club back.** In the rough you must swing 8 to 32 % harder than from the fairway, in heavy rough 19 to 82 %, least with a wedge and most with a wood. The screen and the phone say how much. It also twists the club, so a crooked swing costs more.
+
+Stand as you would with a club, with the phone's top edge pointing down at the ball. If it hangs straight down there is no telling where the ball is, and the card stays away. Drag and flick has no path. The measuring is in `SwingSensor.measure()`, the picture in `path.js`, and the grass in `hold` and `twist` in `physics.js`.
+
 ## Scramble
 
 With two or more players, the menu asks how you play: **Own ball**, **Scramble** or, from four players, **Two teams**. It works in golf and disc golf, but not in Nearest the pin.
