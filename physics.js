@@ -675,6 +675,18 @@ const Phys = (() => {
     }
     shot(dir, p); const bad = wet; shot(dir, p * .94); return { dir, p, wet: bad, thin: pond }; // thin: a slightly weak shot ends in the water. wet: no strength keeps it out of trouble
   }
+  // Out of bounds or in the water: a drop beside the place where the ball last crossed the edge, no nearer the hole, on ground one can stand on. Null when there is none
+  function drop(H, p) {
+    const far = Math.hypot(p.x - H.cup.x, p.z - H.cup.z), bad = (x, z) => ['water', 'out'].includes(H.surf(x, z)), cost = { fairway: 0, tee: 0, rough: 1, beach: 2, deep: 3 };
+    for (const r of [0, 1, 1.7, 2.6, 4, 6, 9, 13, 18]) { let best = null; for (let i = 0; i < (r ? 20 : 1); i++) {
+      const a = i * .31416, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, k = cost[H.surf(x, z)], d = Math.hypot(x - H.cup.x, z - H.cup.z); if (k === undefined || d < far - .4 || H.trees.some(t => Math.hypot(t.x - x, t.z - z) < 1.8)) continue;
+      const [u, v] = lean(H, { x, z }, 0); if (Math.hypot(u, v) > .4) continue; let near = false; for (let j = 0; j < 8; j++) near ||= bad(x + Math.sin(j * .785) * 1.3, z + Math.cos(j * .785) * 1.3); if (near) continue;
+      const s = k + Math.max(0, d - far) * .15; if (!best || s < best.s) best = { s, x, z }; }
+      if (best) return { x: best.x, z: best.z }; }
+    // nowhere to stand there: then in the middle of the hole, as far out as the ball got
+    for (let z = Math.min(H.len, p.z + 40); z > -2; z -= 1.5) { const x = H.mid(z); if (Math.hypot(x - H.cup.x, z - H.cup.z) >= far - .4 && ['fairway', 'rough', 'tee'].includes(H.surf(x, z)) && !bad(x, z + 3)) return { x, z }; }
+    return null;
+  }
   // Does this shot leave the bunker? Then where it ends, otherwise null
   function leaves(H, pos, dir, p, club, lie) { const b = strike(H, pos, dir, p, 0, club, lie); while (moving(b) && b.t < 16) step(H, b, 1 / 120); return b.mode !== 'holed' && (b.mode !== 'stop' || b.lip || H.surf(b.x, b.z) === 'sand') ? null : b; }
   // Up against a steep face: the way out that is closest to the direction wanted, even sideways or backwards
@@ -685,6 +697,6 @@ const Phys = (() => {
   // The flight of a perfect shot, for drawing: points, and where it ends
   function flight(H, pos, dir, p, club, lie, wind) { const F = { ...H, trees: [], solid: [], cup: { x: 1e9, z: 1e9 } }, b = strike(F, pos, dir, p, 0, club, lie), path = []; let i = 0; while (moving(b) && b.t < 16) { if (b.mode === 'air' && b.carry === null && i++ % 9 === 0) path.push([b.x, b.y, b.z]); step(F, b, 1 / 90, wind); } path.push([b.x, b.y, b.z]); return path; }
 
-  return { hold, twist, longest, MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, trees, bump, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
+  return { drop, hold, twist, longest, MAX, MAX_DISC, CUP, DEEP, BALL, sink, toLine, walls, SPECIES, THEMES, trees, bump, under, solve, leaves, escape, flight, choose, puttM, puttP, puttNeed, blob, wob, CLUBS, PUTTER, first, SHOTS, lean, SURF, COURSES, build, strike, step, moving, full, need, reach, clamp, smooth, rng, ell };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

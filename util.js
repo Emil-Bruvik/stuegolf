@@ -86,3 +86,7 @@ function flick(el, { ok, pull, hit, top = () => 1.1 }) {
   });
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { if (g) { g = null; pull(null); } });
 }
+
+// The outfits, shown as small pictures to pick from. The shirt gets the player's own colour
+const FITS = ['Classic', 'Summer', 'Tour', 'Links', 'Heritage', 'Winter', 'Safari', 'Shorts'];
+const fitPics = (now, pick) => FITS.map((n, i) => { const b = document.createElement('button'), m = new Image(); m.src = `people/pick${i}.webp?v=${VERSION}`; m.alt = ''; b.append(m, n); b.setAttribute('aria-pressed', i === now); b.onclick = () => pick(i); return b; });

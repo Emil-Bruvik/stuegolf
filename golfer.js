@@ -30,22 +30,31 @@ class Person {
     c.add(...Object.values(this.heads)); g.add(c);
     this.disc = new T.Group(); g.add(this.disc);
     const sh = this.shade = new T.Mesh(new T.CircleGeometry(.5, 24), shadow); sh.rotation.x = -Math.PI / 2; g.add(sh);
+    this.old = [this.trunk, this.seat, this.belt, this.neck, this.collar, ...this.legs, ...this.arms, ...this.sleeves].map(l => l.mesh).concat(h, this.buckle, this.placket, ...this.hands, ...this.shoes); this.bodies = {};
     this.phase = 'idle'; this.b = 0; this.clock = 0; this.kind = 'iron'; this.amp = 1;
   }
 
   // What the player wears: n picks the outfit, col is the player's own colour
   dress(n, col) {
+    const F = Body.FITS, i = (n % F.length + F.length) % F.length, id = this.suit || i, key = id + col; if (this.key !== key) {
+      this.key = key; const have = this.bodies[id], put = b => { if (this.key !== key) return; for (const q of Object.values(this.bodies)) q.g.visible = q === b; b.colour(col); this.body = b; this.plain(false); this.uncast(); };
+      if (have) put(have); else { this.body = null; for (const q of Object.values(this.bodies)) q.g.visible = false; this.plain(false); this.uncast(); Body.ready(id).then(m => { const b = this.bodies[id] ??= new Body(m, id === 'astro' ? Body.ASTRO : F[i]); if (!b.g.parent) { this.g.add(b.g); b.g.visible = false; } put(b); }).catch(() => { if (this.key === key) this.plain(true); }); }
+    }
     if (this.worn === n + col) return; this.worn = n + col; const [hat, shades, hc, legs, strap, shoe, sole, skin, hair] = [[0, 1, '#66727d', '#e4e1d8', '#5a3222', '#f1efe8', '#6b5a48', '#d69a74', '#3b2a20'], [1, 0, '#f0eee6', '#c2ac86', '#4a3426', '#f1efe8', '#b9b3a6', '#e2ab88', '#6b4a2e'], [2, 1, '#f0eee6', '#2f3c4d', '#22262b', '#6d4630', '#2f241c', '#8a5a3f', '#1d1614'], [3, 0, '#cdbf9f', '#7d8388', '#2a2d30', '#f1efe8', '#3c4248', '#edbd9b', '#a5743c'], [0, 0, '#7a5b44', '#39465a', '#6a4430', '#7a4d33', '#33261d', '#c48662', '#2a1e18'], [1, 1, '#2c3a4a', '#e4e1d8', '#22262b', '#2c3238', '#e8e5dc', '#b37650', '#241a16']][n % 6];
     this.hats.forEach((q, i) => { q.visible = i === hat; }); this.shades.visible = !!shades; const c = new THREE.Color(col), l = (c.r + c.g + c.b) / 3; c.lerp(new THREE.Color(l, l, l), .22).multiplyScalar(.8); this.shirt.color.copy(c); this.trim.color.copy(c).multiplyScalar(.62);
     for (const [m, h] of [[this.hat, hc], [this.brimM, hc], [this.cloth, legs], [this.strap, strap], [this.leather, shoe], [this.sole, sole], [this.skin, skin], [this.hair, hair]]) m.color.set(h);
   }
+  // The simple figure stands in where the real one cannot be loaded
+  plain(on) { this.simple = on; for (const m of this.old) m.visible = on; }
+  headless(on) { if (this.body) this.body.off = on; if (this.simple) this.head.visible = this.neck.mesh.visible = this.collar.mesh.visible = !on; }
+  uncast() { if (this.twins) { this._cast.clear(); this.twins.length = 0; } }
   // The player's own shadow: the whole body pressed flat onto the slope he stands on, away from the sun
   get cast() {
     if (this._cast) return this._cast; const G = this._cast = new THREE.Group(); G.matrixAutoUpdate = false; this.dark = new THREE.MeshBasicMaterial({ color: '#0c2118', transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); this.twins = []; return G;
   }
   shadow(sun, n, foot, k) {
     const G = this.cast, L = sun.clone().normalize(), N = this.V(...n).normalize(), d = N.dot(foot) + .025, q = N.dot(L); this.dark.opacity = k; G.visible = k > .03 && q > .05; this.g.updateMatrixWorld(true); this.shade.visible = k < .2; if (!G.visible) return;
-    if (!this.twins.length) this.g.traverse(m => { if (m.isMesh && m !== this.shade) { const t = new THREE.Mesh(m.geometry, this.dark); t.matrixAutoUpdate = false; t.frustumCulled = false; t.renderOrder = 2; this.twins.push([m, t]); G.add(t); } });
+    if (!this.twins.length) this.g.traverse(m => { if (m.isMesh && m !== this.shade && !(m.isSkinnedMesh && m.parent !== this.body?.g)) { const t = m.isSkinnedMesh ? new THREE.SkinnedMesh(m.geometry, this.dark) : new THREE.Mesh(m.geometry, this.dark); if (m.isSkinnedMesh) { t.bindMode = 'detached'; t.bind(m.skeleton, new THREE.Matrix4()); } t.matrixAutoUpdate = false; t.frustumCulled = false; t.renderOrder = 2; this.twins.push([m, t]); G.add(t); } });
     const a = [L.x, L.y, L.z], b = [N.x, N.y, N.z], e = (i, j) => (i === j ? 1 : 0) - a[i] * b[j] / q; G.matrix.set(e(0, 0), e(0, 1), e(0, 2), a[0] * d / q, e(1, 0), e(1, 1), e(1, 2), a[1] * d / q, e(2, 0), e(2, 1), e(2, 2), a[2] * d / q, 0, 0, 0, 1); G.matrixWorldNeedsUpdate = true;
     for (const [m, t] of this.twins) { let v = true; for (let o = m; o && o !== this.g; o = o.parent) v &&= o.visible; t.visible = v; if (v) t.matrix.copy(m.matrixWorld); }
   }
@@ -72,16 +81,18 @@ class Person {
     const hd = top.clone().addScaledVector(S, .085).addScaledVector(this.up, .07).addScaledVector(cf, .035), f = look.clone().sub(hd).normalize(), hu = S.clone().lerp(this.up, .5).normalize();
     this.neck.set([[top.clone().addScaledVector(S, -.03), cl, cf, .052, .054], [top.clone().lerp(hd, .5), cl, cf, .047, .05], [hd.clone(), cl, cf, .046, .05]]); this.collar.set([[top.clone().addScaledVector(S, -.025), cl, cf, .074, .074], [top.clone().addScaledVector(S, .004), cl, cf, .064, .066], [top.clone().addScaledVector(S, .022), cl, cf, .058, .062]]);
     const x = hu.clone().cross(f).normalize(), y = f.clone().cross(x); this.head.position.copy(hd); this.head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, f));
+    const pose = [];
     for (const i of [0, 1]) {
       const q = p.feet[i], yaw = q.yaw * Math.PI / 180, lift = q.lift || 0, ff = V(Math.cos(yaw), 0, Math.sin(yaw)), shoe = this.shoes[i], toe = V(q.x, q.y || 0, q.z), tip = lift * 1.15;
       shoe.position.copy(toe); shoe.quaternion.setFromAxisAngle(this.up, -yaw).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -tip));
-      const an = V(-.125, .095, 0).applyQuaternion(shoe.quaternion).add(toe), pole = ff.clone().addScaledVector(hf, .7), kn = Person.joint(hips[i], an, .425, .42, pole);
+      const an = V(-.125, .095, 0).applyQuaternion(shoe.quaternion).add(toe), pole = ff.clone().addScaledVector(hf, .7); pose.push({ position: toe, quaternion: shoe.quaternion, pole, yaw: Math.PI / 2 - yaw }); if (this.body) continue; const kn = Person.joint(hips[i], an, .425, .42, pole);
       this.legs[i].limb(hips[i], kn, an, pole, [[-.02, .05], [.06, .086], [.2, .086], [.35, .081], [.46, .072], [.54, .069], [.62, .069], [.74, .067], [.86, .065], [.97, .066], [1.03, .068], [1.032, .045]]);
       const h = hands[i], el = Person.joint(sh[i], h.at, .285, .265, h.pole);
       this.arms[i].limb(sh[i], el, h.at, h.pole, [[.1, .04], [.25, .042], [.4, .04], [.48, .037], [.54, .037], [.62, .041], [.7, .04], [.8, .034], [.92, .026], [1, .024], [1.02, .01]]);
       this.sleeves[i].limb(sh[i], el, h.at, h.pole, [[-.03, .01], [-.022, .034], [.0, .05], [.05, .058], [.17, .057], [.31, .059], [.315, .042]]);
       const hand = this.hands[i]; hand.position.copy(h.at); if (h.q) hand.quaternion.copy(h.q); else hand.quaternion.setFromUnitVectors(V(0, -1, 0), h.at.clone().sub(el).normalize());
     }
+    if (this.body) this.body.pose(this.J, hands, this.head.quaternion.clone(), pose, this.bare);
     this.shade.position.set(p.at.x + .08, .025, p.at.z); this.shade.scale.set(.8, 1.1, 1);
   }
 
@@ -102,8 +113,8 @@ class Person {
     const K = this.K = Person.GOLF[kind], n = Phys.PUTTER, w = club >= n - 4 && club < n; this.kind = kind; this.amp = amp; this.ground = ground; const rad = Math.PI / 180;
     const L = kind === 'putt' ? .8 : club === 0 ? 1.03 : club === 1 ? .98 : w ? .79 : .935 - (club - 2) * .0165, lie = (kind === 'putt' ? 71 : club === 0 ? 51 : club === 1 ? 54 : w ? 62 : 56 + (club - 2) * .75) * rad; this.L = L;
     for (const k in this.heads) this.heads[k].visible = k === (kind === 'putt' ? 'putter' : club === 0 ? 'driver' : club === 1 ? 'wood' : w ? 'wedge' : 'iron');
-    for (const k in this.heads) this.heads[k].position.y = -L; this.shaft.scale.y = L - .02; this.shaft.position.y = -L / 2; this.club.visible = true; this.disc.visible = false; this.hands[0].children[0].material = this.hands[0].children[1].material = kind === 'putt' ? this.skin : this.white;
-    const lean = kind === 'chip' ? -.07 : kind === 'pitch' ? -.03 : kind === 'putt' || kind === 'driver' || kind === 'flop' ? 0 : -.03, H = this.V(-Math.cos(lie) * L - .035, Math.sin(lie) * L, lean), a = (kind === 'putt' ? 4 : 13) * rad, R = kind === 'putt' ? .45 : .475;
+    for (const k in this.heads) this.heads[k].position.y = -L; this.shaft.scale.y = L - .02; this.shaft.position.y = -L / 2; this.club.visible = true; this.disc.visible = false; this.bare = kind === 'putt'; this.hands[0].children[0].material = this.hands[0].children[1].material = kind === 'putt' ? this.skin : this.white;
+    const lean = kind === 'chip' ? -.07 : kind === 'pitch' ? -.03 : kind === 'putt' || kind === 'driver' || kind === 'flop' ? 0 : -.03, H = this.V(-Math.cos(lie) * L - .035, Math.sin(lie) * L, lean), a = (kind === 'putt' ? 4 : 13) * rad, R = kind === 'putt' ? .49 : .54;
     this.H0 = H; this.C0 = this.V(H.x - Math.sin(a) * R, H.y + Math.cos(a) * R, K.fwd * .55); this.bend = Math.acos(Phys.clamp((this.C0.y - K.low) / .455, .5, .985)); this.P0 = this.V(this.C0.x - Math.sin(this.bend) * .455, K.low, K.fwd * .8);
     this.toBall = this.V(-.035, 0, 0).sub(H).normalize(); this.fix = null; this.phase = 'idle'; this.b = 0; this.want = 0; this.clock = 0;
     this.fix = this.V(); const e = this.golf(this.mix(1, 1), true); this.fix.set(-.035, 0, 0).sub(e); // so that the club meets the ball exactly
@@ -132,7 +143,7 @@ class Person {
     const cd = this.toBall.clone().multiplyScalar(Math.cos(ps)); cd.z += Math.sin(ps);
     // the player's own path: from inside, the club comes down closer to the body and goes out past the ball; from outside, the other way round. At the ball itself nothing moves
     if (this.path && !dry && (this.phase === 'down' || this.phase === 'thru')) { const k = Math.tan(this.path * 1.4 * rad) * (this.phase === 'down' ? Phys.smooth(0, .4, this.clock / this.down) : 1 - Phys.smooth(.35, .8, this.clock / this.thru)); cd.x -= cd.z * k; G.x -= (G.z - this.H0.z) * k; } if (this.phase === 'idle' || this.phase === 'back') { const k = 1 - Phys.smooth(0, .3, this.b); cd.lerp(V(-.035, 0, 0).sub(G).normalize(), k); } cd.normalize();
-    for (let n = 0; n < 3; n++) for (const [i, k] of [[0, -.02], [1, .07]]) { const q = G.clone().addScaledVector(cd, k), e = q.clone().sub(j.sh[i]), l = e.length(), m = .542; if (l > m) G.addScaledVector(e, (m - l) / l); }
+    for (let n = 0; n < 3; n++) for (const [i, k] of [[0, -.02], [1, .07]]) { const q = G.clone().addScaledVector(cd, k), e = q.clone().sub(j.sh[i]), l = e.length(), m = .59; if (l > m) G.addScaledVector(e, (m - l) / l); }
     if (dry) return G.clone().addScaledVector(cd, this.L);
     const toe = this.toBall.clone().cross(V(0, 0, 1)); if (toe.x < 0) toe.negate(); const y = cd.clone().negate(), zz = toe.clone().cross(y).normalize(), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(zz), y, zz)); this.club.position.copy(G); this.club.quaternion.copy(q);
     if (near < .5 && Math.abs(o.th + o.ck) < 60) { const low = G.y + cd.y * this.L; if (low < .004) { this.club.position.y += .004 - low; G.y += .004 - low; } } // never into the ground
@@ -150,7 +161,7 @@ class Person {
     fh: { t: [.6, .22, .7], feet: [[-.12, -.3, 262], [.12, .28, 300]], hip: [285, 312, 275, 258, 250], chest: [292, 330, 285, 258, 236], lean: [.08, .06, .12, .12, .1], sz: [.03, .1, -.03, -.09, -.13], lift: [0, 0, .3, .55, .8], d: [[.34, 1.06, -.16], [.5, 1.2, .42], [.44, 1.02, .04], [.6, 1.04, -.42], [.12, 1.22, -.6]], o: [[-.2, 1.02, -.3], [-.38, 1.18, -.4], [-.36, 1.08, -.12], [-.4, 1.02, .08], [-.34, .98, .16]] },
     toss: { t: [.5, .26, .5], feet: [[-.08, .26, 285], [.08, -.22, 262]], hip: [272, 268, 270, 270, 272], chest: [268, 262, 268, 272, 276], lean: [.1, .22, .14, .08, .06], sz: [.02, .06, -.02, -.08, -.1], lift: [0, 0, .2, .5, .7], d: [[.04, 1.0, -.34], [.0, .82, -.2], [.05, 1.06, -.42], [.1, 1.3, -.68], [.12, 1.42, -.68]], o: [[-.18, .98, -.3], [-.26, .86, -.02], [-.3, .9, .02], [-.34, .94, .1], [-.34, .92, .12]] },
   };
-  setupThrow(kind, hand, ground) { this.K = Person.THROW[kind]; this.kind = kind; this.ground = ground; this.g.scale.x = hand; this.club.visible = false; this.disc.visible = true; this.hands[0].children[0].material = this.hands[0].children[1].material = this.skin; this.phase = 'idle'; this.b = 0; this.want = 0; this.clock = 0; }
+  setupThrow(kind, hand, ground) { this.bare = true; this.K = Person.THROW[kind]; this.kind = kind; this.ground = ground; this.g.scale.x = hand; this.club.visible = false; this.disc.visible = true; this.hands[0].children[0].material = this.hands[0].children[1].material = this.skin; this.phase = 'idle'; this.b = 0; this.want = 0; this.clock = 0; }
   // where the disc leaves the hand, seen from the middle of the body
   get release() { const d = this.K.d[3]; return [d[0] * this.g.scale.x, d[2]]; }
   throwing(bank) {
@@ -161,8 +172,9 @@ class Person {
     const foot = ([x, z, yaw], up) => ({ x, z, yaw: yaw + up * (this.kind === 'bh' ? 60 : -14), lift: up, y: this.ground ? Phys.clamp(this.ground(x * this.g.scale.x, z), -.2, .2) : 0 }), rear = K.feet[0][1] > K.feet[1][1] ? 0 : 1;
     const j = this.frame({ at, spine, hip, chest, feet: [foot(K.feet[0], rear === 0 ? lift : 0), foot(K.feet[1], rear === 1 ? lift : 0)] });
     const d = V(get(K.d, 0), get(K.d, 1) + br, get(K.d, 2)), o = V(get(K.o, 0), get(K.o, 1) + br, get(K.o, 2)); for (const [p, m] of [[d, 1], [o, 0]]) { const e = p.clone().sub(j.sh[m]), l = e.length(); if (l > .542) p.addScaledVector(e, (.542 - l) / l); }
-    const side = j.cl.clone().multiplyScalar(-1); this.draw([{ at: o, pole: V(0, -1, 0).addScaledVector(j.cf, -.4).addScaledVector(j.cl, .5) }, { at: d, pole: this.kind === 'bh' ? V(0, -.5, 0).addScaledVector(side, .8).addScaledVector(j.cf, .4) : V(0, -1, 0).addScaledVector(j.cf, -.3).addScaledVector(side, .25) }], V(-.3, 1.3, -6).lerp(V(-.5, 1.1, .6), this.kind === 'bh' ? s(.3, 1, Math.min(u, 2 - Math.min(2, u) + .0001 > 1 ? 1 : 1)) * (u < 1 ? s(.2, 1, u) : 1 - s(1, 1.7, u)) * .55 : 0));
-    const out = d.clone().sub(j.sh[1]); out.y = 0; out.normalize(); this.disc.position.copy(d).addScaledVector(out, .1); this.disc.visible = this.phase !== 'thru'; this.disc.rotation.set(0, 0, (bank || 0) * Math.PI / 180);
+    const side = j.cl.clone().multiplyScalar(-1), out = d.clone().sub(j.sh[1]); out.y = 0; out.normalize(); const hold = this.phase === 'thru' ? {} : (() => { const e = this.kind === 'fh' ? .9 : .15, p = this.up.clone().cross(out).applyAxisAngle(out, -e), y = this.up.clone().applyAxisAngle(out, -e); return { axis: y, palm: p, tilt: 0 }; })(), low = d.clone().addScaledVector(this.up, hold.axis ? -.03 : 0);
+    this.draw([{ at: o, pole: V(0, -1, 0).addScaledVector(j.cf, -.4).addScaledVector(j.cl, .5) }, { at: low, ...hold, pole: this.kind === 'bh' ? V(0, -.5, 0).addScaledVector(side, .8).addScaledVector(j.cf, .4) : V(0, -1, 0).addScaledVector(j.cf, -.3).addScaledVector(side, .25) }], V(-.3, 1.3, -6).lerp(V(-.5, 1.1, .6), this.kind === 'bh' ? s(.3, 1, Math.min(u, 2 - Math.min(2, u) + .0001 > 1 ? 1 : 1)) * (u < 1 ? s(.2, 1, u) : 1 - s(1, 1.7, u)) * .55 : 0));
+    this.disc.position.copy(d).addScaledVector(out, .1); this.disc.visible = this.phase !== 'thru'; this.disc.rotation.set(0, 0, (bank || 0) * Math.PI / 180);
   }
 
   // ---------- time ----------

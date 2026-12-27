@@ -55,13 +55,17 @@ The dotted line shows a flight that misses the trees, with the release angle to 
 
 ## The swing
 
-When you swing with a phone, the game follows the whole movement and compares it with a perfect one: a club that stays on the plane through the ball and the target line, as you stood at address. A small card in the corner draws both while the ball is in the air, and the same picture shows on your phone. Green is on plane, yellow and red are further off. The little circle is the ball seen from above: which way the club moved, and where the face looked.
+When you swing with a phone, the game follows the whole movement and compares it with a perfect one: a club that swings a little steeper than it lay at address (about 7° above that plane a quarter turn from the ball) and comes back down onto the target line at the ball. A small card in the corner draws both while the ball is in the air, and the same picture shows on your phone. Green is on plane, yellow and red are further off. The little circle is the ball seen from above: which way the club moved, and where the face looked.
 
 - **Path and face together shape the shot.** The ball starts mostly where the face looks and curves away from the path. Out to in with a square face curves right for a right-hander.
 - **Off the plane, the ball is met less cleanly** and loses a little distance. *Help* decides how much of all this counts: a quarter on Lots, half on Some, everything on None.
 - **Long grass holds the club back.** In the rough you must swing 8 to 32 % harder than from the fairway, in heavy rough 19 to 82 %, least with a wedge and most with a wood. The screen and the phone say how much. It also twists the club, so a crooked swing costs more.
 
 Stand as you would with a club, with the phone's top edge pointing down at the ball. If it hangs straight down there is no telling where the ball is, and the card stays away. Drag and flick has no path. The measuring is in `SwingSensor.measure()`, the picture in `path.js`, and the grass in `hold` and `twist` in `physics.js`.
+
+## Water and out of bounds
+
+One penalty stroke, and the ball is dropped where it last crossed the edge: never nearer the hole, never in sand or on a green, clear of trees and not on a steep slope. If you would rather play the same shot again, press **Hit again from the same spot instead** on the screen or the phone; the stroke count is the same. When there is no fair place to drop, for example after a tee shot that was over water all the way, the ball goes back to where it was hit. The rule is `drop` in `physics.js`.
 
 ## Map and strength
 
@@ -97,7 +101,7 @@ The sky is painted by a program, not a photograph, so that it can follow the wea
 - **Pebble Beach, USA:** the 4th to the 10th along the cliffs, then the 17th and 18th (par 35).
 - **North Berwick, Scotland:** Point Garry (out), Sea, Trap, Pit, Perfection, Redan, Gate, Point Garry (in) and Home (par 35), with stone walls to play over and the Bass Rock out at sea.
 - **St Andrews, Scotland:** nine holes from the Old Course (par 35): Burn, Dyke, Short, High, Heathery, Long, Corner of the Dyke, Road and Tom Morris.
-- **Palmeøya, tropical island:** an invented course (par 35). Five holes follow the beach, one goes through the jungle, and three go from island to island: *Three Islands* (par 5) has the tee, the fairway and the green on three different ones, *Little Motu* is a green in the lagoon, and *Two Ways* lets you lay up or go for the second island. A ball in the sea costs one shot and is played again from where it was hit. The beach can be played from, but the ball does not roll far.
+- **Palmeøya, tropical island:** an invented course (par 35). Five holes follow the beach, one goes through the jungle, and three go from island to island: *Three Islands* (par 5) has the tee, the fairway and the green on three different ones, *Little Motu* is a green in the lagoon, and *Two Ways* lets you lay up or go for the second island. The beach can be played from, but the ball does not roll far.
 - **Disc golf** has its own nine invented holes at each place. The two Scottish places share a set, mirrored.
 
 The three famous courses are fan-made versions, not official ones, and have no connection with the clubs. Order, par and length follow published scorecards as far as they were found, and the well-known hazards follow written descriptions. Exact shapes, slopes, bunker positions, buildings and plants are estimated or invented.
@@ -142,11 +146,13 @@ Every wedge can be hit three ways. **Low** lands early and runs, good for a long
 
 The golfer has hips, knees, shoulders, elbows and wrists, and a separate swing for each kind of shot: driver, irons, pitch, chip, flop, bunker and putt. When your phone notices that you start your backswing, so does the player on the screen, and the ball leaves when the club reaches it. In disc golf the same body throws backhand, forehand and putts, right- or left-handed.
 
-Six outfits follow the players' colours: flat cap, cap, visor or bucket hat, some with sunglasses.
+There are eight outfits, each with its own person: **Classic, Summer, Tour, Links, Heritage, Winter, Safari** and **Shorts**. Tap the small picture beside a name in the menu, or choose on your phone after joining. The shirt gets the player's own colour, and the phone remembers the choice.
+
+The people are skinned models (`people.js` and the folder `people/`). Bodies, clothes, hair and skin come from [MakeHuman](http://www.makehumancommunity.org) by way of the npm package `ara3d-data`, both released as CC0. Collars, hats, gloves, grips, cloth folds and shirt patterns are made for this game by the scripts in `tools/`. If a model cannot be loaded, a simple built-in figure plays instead.
 
 ## The look
 
-Natural, slightly painted landscape: soft clouds, craggy mountains in the haze, wooded hills, trees with real branches and leaf clumps, muted greens, and long shadows from the sun, which moves through the round. Everything is made by the code (`nature.js`); there are no image or model files. On a slow screen the game steps down by itself: fewer pixels, then no plants, then no shadows.
+Natural, slightly painted landscape: soft clouds, craggy mountains in the haze, wooded hills, trees with real branches and leaf clumps, muted greens, and long shadows from the sun, which moves through the round. Everything but the people is made by the code (`nature.js`). On a slow screen the game steps down by itself: fewer pixels, then no plants, then no shadows.
 
 Greens are mown in two directions, with a real hole: a white cup under a band of cut earth. For shorter putts the flag is taken out and laid aside, and the camera goes to the hole when the ball gets near it.
 
@@ -187,6 +193,7 @@ The music steps back while someone is about to swing and sounds duller in rain a
 | `weather.js` | Kinds of weather and how one follows another |
 | `scene.js` | Draws the course, sky and weather (three.js) |
 | `golfer.js` | The player's body and every swing and throw (`GOLF` and `THROW`) |
+| `people.js` | The skinned people and their outfits, posed by the joints from `golfer.js` |
 | `nature.js` | Sky and clouds, mountains, forest, trees, the texture of grass, and the slope grid |
 | `plants.js` | Grass, flowers and bushes, and which grow on which kind of hole (`MIX`) |
 | `places.js` | Stone walls, houses, bridges, sea rocks, the Bass Rock, and the huts, boardwalks and small islands of Palmeøya |

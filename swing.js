@@ -82,8 +82,10 @@ class SwingSensor {
     if (face > 180) face -= 360; if (face < -180) face += 360;
     this.set('off'); this.onSwing({ speed, face: Math.max(-45, Math.min(45, face)), ...this.measure() });
   }
-  // The way the club took, against the perfect plane: the one through the ball and the target line, as the phone stood at address.
-  //   arc    pairs: how far round the swing (degrees, 0 = the ball, minus = back) and how far off the plane (plus = above and outside it)
+  // The perfect swing is steeper than the club lay at address: the hands rise, and the club with them, the more the further round it is. Degrees above the address plane
+  static plane(round) { return 15 * (1 - Math.cos(round * Math.PI / 180)) / 2; }
+  // The way the club took, against the perfect plane: through the ball and along the target line.
+  //   arc    pairs: how far round the swing (degrees, 0 = the ball, minus = back) and how far above the plane the club lay in at address (see plane)
   //   path   the way the club was moving at the ball, plus = from in to out
   //   match  0 to 100, how close the downswing kept to the plane; hand: 1 right-handed, -1 left-handed; low: how steeply the club hung at address
   measure() {
@@ -95,7 +97,7 @@ class SwingSensor {
     let top = 0; for (let k = 0; k <= i; k++) if (A[k][1] < A[top][1]) top = k; if (A[top][1] > -20) return {};
     let near = A.filter((p, k) => k > top && Math.abs(p[1]) < 42); if (near.length < 3) near = A.slice(Math.max(top, i - 2), i + 2); if (near.length < 2) return {};
     const m = k => near.reduce((s, p) => s + p[k], 0) / near.length, mx = m(1), my = m(2); let xy = 0, xx = 0; for (const p of near) { xy += (p[1] - mx) * (p[2] - my); xx += (p[1] - mx) ** 2; } if (!xx) return {};
-    const path = Math.max(-25, Math.min(25, Math.atan(v * xy / xx) * D)), way = A.filter((p, k) => k >= top && p[1] > -120 && p[1] < 25), off = Math.sqrt(way.reduce((s, p) => s + p[2] * p[2], 0) / (way.length || 1)), e = Math.sqrt(.6 * off * off + .4 * path * path);
+    const path = Math.max(-25, Math.min(25, Math.atan(v * xy / xx) * D)), way = A.filter((p, k) => k >= top && p[1] > -120 && p[1] < 25), off = Math.sqrt(way.reduce((s, p) => s + (p[2] - S.plane(p[1])) ** 2, 0) / (way.length || 1)), e = Math.sqrt(.6 * off * off + .4 * path * path);
     const keep = A.slice(A.findIndex(p => p[1] < -4) < 0 ? 0 : Math.max(0, A.findIndex(p => p[1] < -4) - 1)), step = Math.max(1, Math.ceil(keep.length / 56)), arc = []; keep.forEach((p, k) => { if (k % step === 0 || p === A[top] || k === keep.length - 1) arc.push(Math.round(p[1]), Math.round(p[2] * 10) / 10); });
     return { path: Math.round(path * 10) / 10, match: Math.round(100 / (1 + (e / 16) ** 2)), hand, low: Math.round(Math.asin(Math.min(1, v)) * D), arc };
   }

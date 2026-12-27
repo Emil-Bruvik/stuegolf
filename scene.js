@@ -405,8 +405,8 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     const eye = new T.Vector3(), look = new T.Vector3(); let ease = 3, b = v.ball;
     const g = (x, z) => H.h(x, z), aim = v.mode === 'aim';
     if (v.mode === 'ride') { // from outside while it drives off, from the seat when it arrives
-      const C = this.cart, q = v.ride; this.speed = C.drive(q.t, dt); if (q.part) { const p = C.n > 1 ? .3 : -.3, r = C.riders[C.n > 1 ? 1 : 0]; if (C.n > 1) r.g.visible = false; else r.head.visible = r.neck.mesh.visible = r.collar.mesh.visible = false; C.g.updateMatrixWorld(); eye.set(p, 1.53, C.n > 1 ? .12 : -.04).applyMatrix4(C.g.matrixWorld); look.set(p * .55 + C.turn * 2.2, 1.36, -4).applyMatrix4(C.g.matrixWorld); }
-      else { C.riders.forEach(r => { r.head.visible = r.neck.mesh.visible = r.collar.mesh.visible = true; }); const [X, Z] = H.film; eye.set(X, g(X, Z) + 1.7, -Z); look.copy(C.g.position); look.y += .95; }
+      const C = this.cart, q = v.ride; this.speed = C.drive(q.t, dt); if (q.part) { const p = C.n > 1 ? .3 : -.3, r = C.riders[C.n > 1 ? 1 : 0]; if (C.n > 1) r.g.visible = false; else r.headless(true); C.g.updateMatrixWorld(); eye.set(p, 1.53, C.n > 1 ? .12 : -.04).applyMatrix4(C.g.matrixWorld); look.set(p * .55 + C.turn * 2.2, 1.36, -4).applyMatrix4(C.g.matrixWorld); }
+      else { C.riders.forEach(r => r.headless(false)); const [X, Z] = H.film; eye.set(X, g(X, Z) + 1.7, -Z); look.copy(C.g.position); look.y += .95; }
     } else if (v.mode === 'tour') {
       const a = this.t * .05, R = 62; const y = Math.max(0, g(H.gx, H.len)); eye.set(H.gx + Math.sin(a) * R, 25 + y, -H.len + Math.cos(a) * R + 14); look.set(H.gx, 3 + y, -H.len - 8); ease = 50;
     } else if (v.mode === 'pick' && v.picks.length) { // from above and behind, with all the balls of the team in the picture
@@ -459,9 +459,9 @@ gl_FragColor = vec4(c, max(mix(.2, .985, smoothstep(0., 15., off)) + f * .25, fo
     const os = v.others || []; while (this.others.children.length < os.length) this.others.add(new T.Mesh(this.ball.geometry, new T.MeshBasicMaterial()));
     this.others.children.forEach((m, i) => { const q = os[i]; m.visible = !!q; if (!q) return; const y = g(q.x, q.z), R = Math.max(.035, dc(q.x, y, q.z) * .0045); m.scale.setScalar(R); m.position.set(q.x, y + R + .03, -q.z); m.material.color.set(q.color); m.geometry = DG ? this.discG : this.ball.geometry; if (DG) m.scale.setScalar(Math.max(1.2, dc(q.x, y, q.z) * .05)); });
     // golfer
-    const P = this.man; P.g.visible = !!b && !!this.manKey && v.mode !== 'tour';
+    const P = this.man; P.g.visible = !!b && !!this.manKey && v.mode !== 'tour' && (!P.key || !!P.body || !!P.simple);
     if (b && aim) {
-      this.shirt = P.shirt; P.dress(v.look || 0, v.color); this.discM.color.set(v.color); const sn = Math.sin(v.dir), cs = Math.cos(v.dir), key = [H.name, H.seed, v.shot, v.club, v.lefty].join();
+      this.shirt = P.shirt; P.suit = H.look === 8 ? 'astro' : null; P.dress(v.look || 0, v.color); this.discM.color.set(v.color); const sn = Math.sin(v.dir), cs = Math.cos(v.dir), key = [H.name, H.seed, v.shot, v.club, v.lefty].join();
       if (!v.hold) {
         const local = (x, z) => g(P.g.position.x + x * cs - z * sn, -(P.g.position.z + x * sn + z * cs)) - P.g.position.y;
         if (this.manKey !== key || ['thru', 'down', 'rush'].includes(P.phase)) { this.manKey = key; DG ? P.setupThrow(v.shot, v.lefty ? -1 : 1, local) : P.setup(v.shot, v.club, v.amp, local); } P.amp = v.amp;

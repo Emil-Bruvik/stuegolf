@@ -49,7 +49,7 @@ float getShadow(sampler2D map, vec2 size, float bias, float radius, vec4 co) { r
   }
   #endif
   #ifdef HD_SKIN
-  { float nl = dot(geometry.normal, directLight.direction); vec3 w = saturate((nl + vec3(.42, .2, .12)) / (1. + vec3(.42, .2, .12))) - saturate(nl); reflectedLight.directDiffuse += hdSun * hdLit * w * material.diffuseColor * vec3(1., .55, .42) * .8; float rim = pow(1. - saturate(dot(geometry.normal, geometry.viewDir)), 3.); reflectedLight.directDiffuse += hdSun * hdLit * rim * vec3(.35, .12, .07) * .35; }
+  { float nl = dot(geometry.normal, directLight.direction); vec3 w = saturate((nl + vec3(.42, .2, .12)) / (1. + vec3(.42, .2, .12))) - saturate(nl); reflectedLight.directDiffuse += hdSun * hdLit * w * material.diffuseColor * vec3(.9, .5, .4) * .55; float rim = pow(1. - saturate(dot(geometry.normal, geometry.viewDir)), 3.); reflectedLight.directDiffuse += hdSun * hdLit * rim * (material.diffuseColor * vec3(1., .5, .38)) * .3; }
   #endif
 ` + s.slice(b); }
 

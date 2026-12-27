@@ -33,10 +33,10 @@ class Cart {
     this.g.position.set(x, (h(.85, 0) + h(-.75, 0)) / 2 + .02, -z); this.g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(R, U, F.negate())); this.x = x; this.z = z; this.a = a;
   }
   // people: outfits [[look, colour], ...]; the first one drives
-  board(people) { this.riders.forEach((p, i) => { p.g.visible = !!people[i]; if (!people[i]) return; p.dress(...people[i]); p.hands[0].children[0].material = p.hands[0].children[1].material = p.skin; }); this.n = Math.min(2, people.length); this.pose(0, 0); }
+  board(people, suit) { this.riders.forEach((p, i) => { p.g.visible = !!people[i]; if (!people[i]) return; p.suit = suit; p.bare = true; p.dress(...people[i]); p.hands[0].children[0].material = p.hands[0].children[1].material = p.skin; }); this.n = Math.min(2, people.length); this.pose(0, 0); }
   pose(turn, t) {
     this.spin.rotation.z = -turn * 1.6; this.riders.forEach((p, i) => { if (!p.g.visible) return; const V = p.V, b = Math.sin(t * 2.1 + i) * .006, lean = turn * .05; p.frame({ at: V(0, .83 + b, .16), spine: V(lean, 1, .1).normalize(), hip: -90, chest: -90, feet: [{ x: -.1, z: -.56, y: .4, yaw: -96, lift: 0 }, { x: .12, z: -.58, y: .4, yaw: -84, lift: 0 }] });
-      const rim = a => V(Math.sin(a) * .17, 0, 0).add(V(0, Math.cos(a) * .17 * Math.cos(.95), -Math.cos(a) * .17 * Math.sin(.95))).add(V(0, 1.075, -.43)), hands = i ? [{ at: V(-.12, .93, -.18), pole: V(-.6, -1, .2) }, { at: V(.13, .93, -.2), pole: V(.6, -1, .2) }] : [{ at: rim(-1.15 + turn * .5), pole: V(-.7, -1, .1) }, { at: rim(1.15 + turn * .5), pole: V(.7, -1, .1) }];
+      const rim = a => V(Math.sin(a) * .17, 0, 0).add(V(0, Math.cos(a) * .17 * Math.cos(.95), -Math.cos(a) * .17 * Math.sin(.95))).add(V(0, 1.075, -.43)), grab = (a, k) => ({ at: rim(a), tilt: 0, axis: V(Math.cos(a), -Math.sin(a) * Math.cos(.95), Math.sin(a) * Math.sin(.95)).multiplyScalar(k), palm: V(-Math.sin(a) * .6, -.5, -.8), pole: V(-k * .7, -1, .1) }), hands = i ? [{ at: V(-.12, .93, -.18), pole: V(-.6, -1, .2) }, { at: V(.13, .93, -.2), pole: V(.6, -1, .2) }] : [grab(-1.15 + turn * .5, 1), grab(1.15 + turn * .5, -1)];
       p.draw(hands, V(turn * 2.5 + (i ? Math.sin(t * .6) * 1.6 : 0), 1.3, -6)); p.shade.visible = false; });
   }
   // a smooth drive along points; seconds = how long. Slows down at the end (stop) or starts gently

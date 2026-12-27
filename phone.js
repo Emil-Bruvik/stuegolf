@@ -12,7 +12,7 @@
   $('savename').onclick = setName; $('myname').onkeydown = e => { if (e.key === 'Enter') setName(); };
   $('rename').onclick = () => { delete me.name; keep(); location.reload(); };
   $('joinas').onclick = async () => {
-    wake(); stayAwake(); const m = motion.start(); $('joinas').disabled = true; link = Net.join(code, () => ({ pid: me.pid, name: me.name, sk: me.sk || { full: me.full } }), { // iOS needs the motion request inside this tap
+    wake(); stayAwake(); const m = motion.start(); $('joinas').disabled = true; link = Net.join(code, () => ({ pid: me.pid, name: me.name, sk: me.sk || { full: me.full }, fit: me.fit }), { // iOS needs the motion request inside this tap
       up() { up = true; draw(); },
       down(w) { up = false; why = w; sensor.disarm(); draw(); },
       data(d) {
@@ -40,6 +40,8 @@
     show('cmeter', !!(go && (v.vp !== false || flicks))); show('cpicks', !!go); show('cdisc', !!(go && (dg || v.shot))); show('cviews', !!go); if (go) { text($('cline'), v.vl ? 'Hide aim line' : 'Show aim line'); show('cgrid', typeof v.vg === 'boolean'); text($('cgrid'), v.vg ? 'Hide grid' : 'Show grid'); show('cpower', typeof v.vp === 'boolean'); text($('cpower'), v.vp ? 'Hide strength' : 'Show strength'); } show('cstyle', !!dg); $('cangm').setAttribute('aria-label', dg ? 'Less hyzer' : 'Lower shot'); $('cangp').setAttribute('aria-label', dg ? 'More hyzer' : 'Higher shot'); show('chand', !!(dg && (lobby || go && v.own))); text($('chand'), sk.hand < 0 ? 'Left hand' : 'Right hand'); show('clearn', !!(go && v.own && !v.putt && motion.on && !v.learn)); show('cgo', !!(lobby && v.can)); show('cscore', !!(live && v.score)); text($('cscore'), live && v.score ? v.score : '');
     { const b = live && v.ph === 'pick' && v.mine && Array.isArray(v.balls) ? v.balls.slice(1) : []; show('cballs', b.length > 0); $('cballs').replaceChildren(...b.map(q => { const e = document.createElement('button'), s = document.createElement('small'); s.textContent = String(q.at); e.append(`${q.name}’s ball`, s); e.onclick = () => { if (performance.now() - since > 350) send({ t: 'ctl', k: 'ball', v: q.i }); }; return e; })); }
     if (mine && (!live || !['fly', 'wait', 'result', 'aim'].includes(v.ph) || aim && performance.now() - swungAt > 3000)) mine = null; if (!mine) show('cplane', false);
+    show('cfits', !!lobby); if (lobby && $('cfits').dataset.now !== String(v.fit)) { $('cfits').dataset.now = v.fit; $('cfits').replaceChildren(...fitPics(v.fit, i => { me.fit = i; keep(); send({ t: 'ctl', k: 'fit', v: i }); })); }
+    show('cagain', !!(live && v.ph === 'result' && v.redo));
     if (!up) { const d = DOWN[why] || ['Connecting', 'One moment.']; return put(...d, false); }
     if (!v) return put('Connecting', 'One moment.', false);
     if (lobby) return flicks ? put('You are in', 'Watch the big screen. When it is your turn, drag down here and flick up.', false) : put(taught ? 'You are in' : `Practice ${move}`, taught ? `Your ${move === 'throw' ? 'throwing' : 'swing'} speed is saved. Tap here to teach it again.` : `Tap, then make a full, comfortable ${move}. The game learns your speed.`, true);
@@ -65,6 +67,7 @@
   motion.onSwing = r => { const w = !r.spin && V?.ph === 'aim' && !V.putt && !V.learn && SwingPath.clean(r); mine = w ? { ...w, face: r.face } : null; swungAt = performance.now(); if (mine) SwingPath.show($('cplane'), mine); send({ t: 'swing', speed: +r.speed.toFixed(1), face: +r.face.toFixed(1), ...(w ? { arc: w.arc, path: w.path, match: w.match, hand: w.hand, low: w.low } : {}), ...(r.spin ? { spin: r.spin, bank: +r.bank.toFixed(1), nose: +r.nose.toFixed(1) } : {}) }); };
   flick($('cswing'), { top: () => +V?.top || 1.1, ok: () => !motion.on && up && V?.ph === 'aim' && V.mine, pull: p => { pulled = p; draw(); }, hit: ({ p, face }) => send({ t: 'swing', p: +p.toFixed(3), face: +face.toFixed(1) }) });
   hold('caiml', () => send({ t: 'ctl', k: 'aim', v: -1 })); hold('caimr', () => send({ t: 'ctl', k: 'aim', v: 1 }));
+  $('cagain').onclick = () => { if (performance.now() - since > 350) send({ t: 'ctl', k: 'again' }); };
   $('cline').onclick = () => send({ t: 'ctl', k: 'line' }); $('cgrid').onclick = () => send({ t: 'ctl', k: 'grid' }); $('cpower').onclick = () => send({ t: 'ctl', k: 'power' });
   $('cclubs').onchange = e => send({ t: 'ctl', k: 'pick', v: +e.target.value }); $('cclubm').onclick = () => send({ t: 'ctl', k: 'club', v: -1 }); $('cclubp').onclick = () => send({ t: 'ctl', k: 'club', v: 1 });
   $('cangm').onclick = () => send({ t: 'ctl', k: 'angle', v: -1 }); $('cangp').onclick = () => send({ t: 'ctl', k: 'angle', v: 1 }); $('cstyle').onclick = () => send({ t: 'ctl', k: 'style' }); $('chand').onclick = () => send({ t: 'ctl', k: 'hand' });
