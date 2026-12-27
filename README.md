@@ -63,6 +63,12 @@ When you swing with a phone, the game follows the whole movement and compares it
 
 Stand as you would with a club, with the phone's top edge pointing down at the ball. If it hangs straight down there is no telling where the ball is, and the card stays away. Drag and flick has no path. The measuring is in `SwingSensor.measure()`, the picture in `path.js`, and the grass in `hold` and `twist` in `physics.js`.
 
+## Map and strength
+
+The hole from above is in the bottom left corner: flag, every ball, the planned line, and the shot as it flies.
+
+**Strength** in the menu, or the button on the screen or phone (key `p`), decides whether you are told how hard to hit. Hidden: no percentage, no mark on the bar, no "plays like" distance and nothing about how much the rough costs. You still see the distance to the hole, the wind, the height difference, and how far each club normally goes. The panel after a putt still says what was needed.
+
 ## Scramble
 
 With two or more players, the menu asks how you play: **Own ball**, **Scramble** or, from four players, **Two teams**. It works in golf and disc golf, but not in Nearest the pin.

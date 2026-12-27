@@ -15,7 +15,7 @@ function note(s) { text($('note').firstElementChild, s); show('note', true); }
 $('note').lastElementChild.onclick = () => show('note', false);
 
 const meter = (id, need, fill, label, top = 1.1) => { // top = the strength at the right-hand end
-  const m = $(id), t = m.children[2]; m.children[0].style.width = clamp(fill, 0, top) / top * 100 + '%'; m.children[1].style.left = need / top * 100 + '%';
+  const m = $(id), t = m.children[2]; m.children[0].style.width = clamp(fill, 0, top) / top * 100 + '%'; m.children[1].hidden = need === null; m.children[1].style.left = need / top * 100 + '%';
   text(t, label); const far = need / top > .5; t.style.textAlign = far ? 'left' : 'right'; t.style.color = far && fill > .2 ? '#fff' : 'var(--ink)';
 };
 // Tap once, or hold to repeat
